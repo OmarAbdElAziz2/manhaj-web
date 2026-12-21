@@ -451,3 +451,8 @@ table.table tr:hover td { background: color-mix(in srgb, var(--surface-2) 40%, t
 .code-row { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .6rem 0; border-bottom: 1px dashed var(--line); flex-wrap: wrap; }
 .code-row:last-child { border-bottom: 0; }
 .code-big { font-family: ui-monospace, monospace; font-weight: 700; letter-spacing: .12em; font-size: 1.05rem; }
+
+/* sidebar icons must never blow up */
+.sidebar svg, .mobile-nav svg, .topbar svg { width: 1.15rem; height: 1.15rem; flex: none; }
+.side-footer { display: flex; align-items: center; gap: .5rem; }
+.side-footer svg { width: 1.15rem; height: 1.15rem; }
