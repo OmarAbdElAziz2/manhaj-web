@@ -371,6 +371,7 @@ export default function AdminConsole() {
         {passMsg && <Notice tone={passMsg.includes("✓") ? "ok" : "error"}>{passMsg}</Notice>}
         <div className="row" style={{ gap: ".5rem", flexWrap: "wrap" }}>
           <Input
+            id="admin-new-pass"
             dir="ltr"
             type="password"
             placeholder="كلمة السر الجديدة"
@@ -380,10 +381,12 @@ export default function AdminConsole() {
           />
           <Button
             size="sm"
-            disabled={newPass.length < 6}
             onClick={async () => {
+              const dom = (document.getElementById("admin-new-pass") as HTMLInputElement | null)?.value || "";
+              const value = newPass || dom;
+              if (value.length < 6) { setPassMsg("٦ حروف على الأقل"); return; }
               try {
-                await api("/auth/password", { method: "POST", body: { password: newPass } });
+                await api("/auth/password", { method: "POST", body: { password: value } });
                 setPassMsg("اتغيرت ✓");
                 setNewPass("");
               } catch (e: any) {
