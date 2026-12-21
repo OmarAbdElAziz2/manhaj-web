@@ -237,6 +237,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   });
   const groups = navFor(role, auth?.tenantSlug).map((g) => ({ ...g, items: keep(g.items) })).filter((g) => g.items.length > 0);
   const mobile = mobileNavFor(role, auth?.tenantSlug).filter((i) => keep([i]).length > 0);
+  const offHref = Object.entries(FEATURE_BY_HREF).find(([href, f]) => (pathname || "").startsWith(href) && off.includes(f));
   const tenantName = auth?.tenantName || auth?.tenantSlug || (role === "platform_admin" ? "منهاج · تحكم المنصّة" : role ? "أكاديميتي" : "منهاج");
 
   const onLogout = () => {
@@ -304,7 +305,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
         <main className="page-body fade-in">
           {role === "teacher" && <SubscriptionStrip key={pathname || "x"} />}
-          {children}
+          {offHref ? (
+            <div className="card" style={{ maxWidth: 620, margin: "2rem auto", textAlign: "center" }}>
+              <h2 style={{ marginTop: 0 }}>الميزة دي مش مفعّلة في باقتك</h2>
+              <p className="muted" style={{ marginBottom: "1rem" }}>
+                الصفحة اللي بتحاول تفتحها مربوطة بميزة مش ضمن الباقة الحالية لأكاديميتك.
+                كلّم إدارة المنصة لو محتاج تفعّلها، أو بص على صفحة الباقة.
+              </p>
+              <div className="row" style={{ gap: ".5rem", justifyContent: "center" }}>
+                <Link href="/dashboard/subscription/" className="btn btn-primary">الباقة والاشتراك</Link>
+                <Link href="/dashboard/" className="btn btn-ghost">رجوع للوحة</Link>
+              </div>
+            </div>
+          ) : children}
         </main>
         <nav className="mobile-nav" aria-label="تنقل رئيسي">
           {mobile.map((item) => (
