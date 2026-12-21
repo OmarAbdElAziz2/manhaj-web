@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { api, errorMessage, getStoredAuth, setStoredAuth } from "@/lib/api";
+import { api, errorMessage, getStoredAuth, setStoredAuth, go } from "@/lib/api";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notice } from "@/components/ui";
 import { num } from "@/lib/format";
 import { CURRENCY_SYMBOL, priceLabel } from "@/lib/course";
@@ -99,7 +99,7 @@ export default function StoreClient() {
       setMe(stored);
       setAuthMsg(mode === "login" ? "دخلت ✓" : "حسابك اتعمل ✓");
       const home = res.role === "parent" ? "/parent" : "/learn";
-      setTimeout(() => { window.location.href = `/manhaj-web${home}/`; }, 600);
+      setTimeout(() => { go(`${home}/`); }, 600);
       setForm({ name: "", email: "", phone: "", password: "" });
     } catch (e: any) {
       if (e?.code === "AMBIGUOUS_EMAIL") {

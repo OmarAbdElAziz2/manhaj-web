@@ -121,7 +121,7 @@ export default function AuthPage() {
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() => { setStoredAuth(null); window.location.href = "/auth/"; }}
+                onClick={() => { setStoredAuth(null); window.location.href = `${BASE_PATH}/auth/`; }}
               >
                 خروج من الجلسة الحالية
               </Button>

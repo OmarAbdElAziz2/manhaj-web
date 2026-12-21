@@ -1,6 +1,14 @@
 const RAW_BASE = process.env.NEXT_PUBLIC_API_BASE || "http://localhost:4000";
 export const API_BASE = RAW_BASE.replace(/\/+$/, "");
 
+/** المسار الأساسي للنشر (GitHub Pages بيفصل الموقع تحت /manhaj-web) */
+export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
+
+/** انتقال كامل لمسار داخل التطبيق مع مراعاة المسار الأساسي */
+export function go(path: string) {
+  window.location.href = `${BASE_PATH}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
 const STORAGE_KEY = "mh_auth";
 
 export type StoredAuth = {

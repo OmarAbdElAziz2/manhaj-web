@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
-import { api } from "@/lib/api";
+import { api, go } from "@/lib/api";
 import { ROLE_LABEL } from "@/lib/format";
 import { Logo } from "./ui";
 
@@ -208,7 +208,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     // بنقفل الجلسة محليًا فورًا وبعدين ننتقل نقلة كاملة —
     // كده الخروج مش بيتعلق لو السيرفر اتأخر أو الصفحة كانت في نص تحميل
     logout().catch(() => {});
-    window.location.href = "/auth/";
+    go("/auth/");
   };
 
   return (

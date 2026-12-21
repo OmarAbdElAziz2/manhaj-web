@@ -4,7 +4,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useRequireAuth } from "@/lib/auth";
-import { api, errorMessage } from "@/lib/api";
+import { api, errorMessage, go } from "@/lib/api";
 import { arDateTime, clockLabel, num, percent } from "@/lib/format";
 import { Badge, Button, Card, EmptyState, ErrorBox, Loading, Notice, PageHeader, ProgressBar } from "@/components/ui";
 import { Guard } from "@/components/Guard";
@@ -320,7 +320,7 @@ function ExamInner() {
         </Card>
 
         <div className="row-between">
-          <Button variant="ghost" onClick={() => { if (confirm("لو خرجت من الامتحان المحاولة هتفضل مفتوحة. تحب تخرج؟")) window.location.href = "/learn/"; }}>
+          <Button variant="ghost" onClick={() => { if (confirm("لو خرجت من الامتحان المحاولة هتفضل مفتوحة. تحب تخرج؟")) go("/learn/"); }}>
             خروج
           </Button>
           <Button onClick={submit} disabled={submitting}>
