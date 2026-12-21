@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { api, errorMessage, setStoredAuth } from "@/lib/api";
+import { api, errorMessage, getStoredAuth, setStoredAuth } from "@/lib/api";
 import { Button, Card, Field, Input, Logo, Notice } from "@/components/ui";
 
 type Any = any;
@@ -25,6 +25,7 @@ export default function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [needCode, setNeedCode] = useState(false);
+  const [blocked, setBlocked] = useState("");
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -32,6 +33,7 @@ export default function AuthPage() {
     setNext(q.get("next") || "");
     const as = q.get("as");
     if (as === "signup") setMode("signup");
+    setBlocked(q.get("blocked") || "");
   }, []);
 
   const go = (role?: string) => {
@@ -107,6 +109,21 @@ export default function AuthPage() {
           <button className={`tab ${mode === "signup" ? "active" : ""}`} onClick={() => { setMode("signup"); setErr(""); }}>حساب مدرس جديد</button>
         </div>
 
+        {blocked && (
+          <Notice tone="warn">
+            الجلسة الحالية دورها «{blocked === "teacher" ? "مدرس" : blocked === "student" ? "طالب" : blocked === "platform_admin" ? "سوبر أدمن" : blocked}».
+            {" "}مش ممكن تفتح صفحة دور تاني بنفس الجلسة — اخرج الأول.
+            <div style={{ marginTop: ".5rem" }}>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => { setStoredAuth(null); window.location.href = "/auth/"; }}
+              >
+                خروج من الجلسة الحالية
+              </Button>
+            </div>
+          </Notice>
+        )}
         {err && <Notice tone="error">{err}</Notice>}
 
         {mode === "signup" && (

@@ -120,7 +120,8 @@ export function useRequireAuth(roles?: string[]) {
     }
     if (roles && roles.length && auth.role && !roles.includes(auth.role)) {
       setDenied(true);
-      router.replace("/");
+      // دور واحد بس لكل جلسة: بنرفض الصفحة وبنسيب له الخروج من صفحة الدخول
+      router.replace(`/auth/?blocked=${encodeURIComponent(auth.role)}&next=${encodeURIComponent(pathname || "/")}`);
     } else {
       setDenied(false);
     }
