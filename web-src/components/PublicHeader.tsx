@@ -20,6 +20,7 @@ export function PublicHeader({
     { href: `${API_BASE}/directory`, label: "دليل الأكاديميات" },
     { href: "/contests", label: "المسابقات" },
     { href: "/status", label: "الحالة" },
+    { href: "/docs", label: "الدليل" },
   ];
   return (
     <header className="pub-header">
@@ -45,7 +46,7 @@ export function PublicHeader({
 export function PublicFooter() {
   return (
     <footer style={{ borderTop: "1px solid var(--line)", padding: "1.2rem", textAlign: "center", color: "var(--muted)", fontSize: ".78rem" }}>
-      منهاج — منصّة متعددة المستأجرين للمدرسين والسناتر · بيانات المعاينة توضيحية
+      منهاج — منصّة متعددة المستأجرين للمدرسين والسناتر · <Link href="/docs/">الدليل الكامل</Link> · <a href={`${API_BASE}/directory`}>دليل الأكاديميات</a>
     </footer>
   );
 }

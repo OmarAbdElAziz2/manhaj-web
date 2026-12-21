@@ -49,6 +49,7 @@ export default function HomePage() {
           { href: "/contests", label: "المسابقات" },
           { href: "/status", label: "الحالة" },
           { href: "/start", label: "ابدأ مجانًا" },
+          { href: "/docs", label: "الدليل" },
         ]}
         cta={{ href: "/auth/", label: "دخول" }}
       />
