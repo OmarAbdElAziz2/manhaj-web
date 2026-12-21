@@ -48,8 +48,12 @@ export default function CoursePage() {
   useEffect(() => { load(); }, [load]);
 
   const chapters: { title: string; units: Node[] }[] = course?.chapters || [];
-  const lessonCount = chapters.reduce((n, ch) => n + ch.units.reduce((m, u) => m + u.lessons.length, 0), 0);
-  const freeCount = chapters.reduce((n, ch) => n + ch.units.reduce((m, u) => m + u.lessons.filter((l) => l.free).length, 0), 0);
+  const treeCount = chapters.reduce((n, ch) => n + ch.units.reduce((m, u) => m + u.lessons.length, 0), 0);
+  const treeFree = chapters.reduce((n, ch) => n + ch.units.reduce((m, u) => m + u.lessons.filter((l) => l.free).length, 0), 0);
+  // لو الشجرة فاضية بنحسب من قايمة الدروس نفسها — عشان العدد ميطلعش صفر وكورس فيه درس
+  const flatLessons: any[] = (course?.lessons || []) as any[];
+  const lessonCount = treeCount || flatLessons.length;
+  const freeCount = treeCount ? treeFree : flatLessons.filter((l) => l?.free).length;
 
   const enroll = async () => {
     setBusy(true);
