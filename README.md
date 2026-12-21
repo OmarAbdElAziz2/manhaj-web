@@ -1,41 +1,33 @@
-# manhaj-web - منهاج frontend (Next.js 14, static export)
+# manhaj-web — منهاج (Next.js 14 static export)
 
-Frontend for منهاج, the multi-tenant Egyptian EdTech platform, rebuilt as a real
-Next.js 14 App Router source project.
+منصة تعليمية متعددة الأكاديميات: كل مدرس له أكاديميته وطلابه ودخوله المنفصل.
 
-- **Live site:** https://omarabdelaziz2.github.io/manhaj-web/
-- **API it talks to:** https://manhaj-eta.vercel.app (repo `manhaj-api`)
+- **الموقع:** https://omarabdelaziz2.github.io/manhaj-web/
+- **الـAPI:** https://manhaj-eta.vercel.app (ريبو `manhaj-api`)
+- **الدليل الكامل:** `DOCS.md` في نفس الريبو — كل صفحة، كل دور، الداتا موديل، الـAPI، والنشر.
 
-## Layout
+## الجديد في هذا البناء
 
-- `docs/` - the built static site GitHub Pages serves (basePath `/manhaj-web`, `.nojekyll` included).
-- `web-src/` - the source: `app/`, `components/`, `lib/`, configs.
-- `DEPLOY-PAGES.md` - deploy notes for this bundle.
+- **باني كورسات كامل** (`/dashboard/builder`): أبواب/وحدات/دروس، سحب وإفلات، نسخ، حذف، أنواع دروس (فيديو/ملف/شرح/اختبار)، إعدادات كورس كاملة (سعر، خصم، سعة، مواعيد، شهادة، ظهور)، حفظ تلقائي.
+- **اسأل المعلم** (`/learn/ask` للطالب، `/dashboard/questions` للمدرس).
+- **الواجبات** (`/dashboard/assignments` + `/learn/assignments`).
+- **الحصص المباشرة** (`/dashboard/meetings` + `/learn/meetings` + `/meet`) — غرفة فيديو مدمجة بلا حساب خارجي.
+- **بانل المدرس** (`/dashboard`) بإحصائيات ومبيعات.
+- **مركز تحكم السوبر أدمن** (`/admin`).
+- **متجر الأكاديمية** (`/s/?t=<slug>`) وصفحة كورس كاملة (`/course/?id=…`).
 
-## Routes (43)
-
-Landing, auth, plans, start, status, contests, me, offline, course, learn, learn/lesson,
-learn/exam, parent, teacher, dashboard (home, courses, course, builder, exams, exam, students,
-students/detail, money, settings, themes, contests), admin (home, billing, tenants), and the
-public storefront `/s/<slug>/` with its course pages.
-
-## Build
+## التطوير
 
 ```bash
 cd web-src
 npm ci
-NEXT_PUBLIC_API_BASE=https://manhaj-eta.vercel.app NEXT_PUBLIC_BASE_PATH=/manhaj-web npx next build
+NEXT_PUBLIC_API_BASE=https://manhaj-eta.vercel.app \
+NEXT_PUBLIC_BASE_PATH=/manhaj-web \
+NEXT_PUBLIC_MEETING_DOMAIN=meet.jit.si \
+npx next build
 rm -rf ../docs && cp -r out ../docs && touch ../docs/.nojekyll
 ```
 
-Both env values are build-time: rebuild whenever either changes.
+## النشر
 
-## CORS requirement
-
-The API only answers allowlisted origins once the hardened build is deployed. `CORS_ORIGINS` on
-the Vercel API project must then include `https://omarabdelaziz2.github.io`, or the pages render
-but every API call is refused.
-
-## Pages
-
-Settings - Pages - Deploy from a branch - `main` / `/docs`.
+GitHub Pages — Settings → Pages → Deploy from a branch → `main` / `/docs`.

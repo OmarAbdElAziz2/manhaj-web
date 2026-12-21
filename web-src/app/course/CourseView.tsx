@@ -1,0 +1,275 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { api, errorMessage, getStoredAuth } from "@/lib/api";
+import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notice } from "@/components/ui";
+import { num } from "@/lib/format";
+import { CURRENCY_SYMBOL, KIND_ICON, KIND_LABEL, Lesson, lessonDuration } from "@/lib/course";
+
+type Any = any;
+
+type Node = { title: string; lessons: { id?: string; _id?: string; title: string; free?: boolean; durationSec?: number; kind?: string }[] };
+
+export default function CoursePage() {
+  const params = useSearchParams();
+  const id = params.get("id") || "";
+  const slug = params.get("t") || getStoredAuth()?.tenantSlug || "";
+  const [course, setCourse] = useState<Any>(null);
+  const [enrolled, setEnrolled] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState("");
+  const [msg, setMsg] = useState("");
+  const [coupon, setCoupon] = useState("");
+  const [busy, setBusy] = useState(false);
+  const auth = getStoredAuth();
+
+  const load = useCallback(async () => {
+    if (!id) { setErr("محتاج رقم الكورس في اللينك"); setLoading(false); return; }
+    try {
+      if (auth?.token) {
+        const res = await api<Any>(`/courses/${id}`);
+        setCourse(normalize(res.course));
+        setEnrolled(!res.preview);
+        setPreview(!!res.preview);
+      } else {
+        const res = await api<Any>(`/public/courses/${id}`, { query: { tenant: slug }, token: null });
+        setCourse(normalize(res.course));
+      }
+    } catch (e: any) {
+      setErr(errorMessage(e));
+    } finally {
+      setLoading(false);
+    }
+  }, [id, slug, auth?.token]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const chapters: { title: string; units: Node[] }[] = course?.chapters || [];
+  const lessonCount = chapters.reduce((n, ch) => n + ch.units.reduce((m, u) => m + u.lessons.length, 0), 0);
+  const freeCount = chapters.reduce((n, ch) => n + ch.units.reduce((m, u) => m + u.lessons.filter((l) => l.free).length, 0), 0);
+
+  const enroll = async () => {
+    setBusy(true);
+    setErr("");
+    setMsg("");
+    try {
+      const res = await api<Any>("/enrollments", { method: "POST", body: { courseId: id } });
+      const price = Number(course?.price || 0);
+      if (price > 0) {
+        await api("/payments/intent", { method: "POST", body: { courseId: id, method: "instapay" } });
+        setMsg("تم إنشاء طلب الدفع — الأكاديمية هتأكد التحويل وتفتح الكورس. الدروس المجانية مفتوحة حالًا.");
+      } else {
+        setMsg("اتسجلت في الكورس ✓ — تقدر تبدأ فورًا.");
+      }
+      setEnrolled(true);
+      await load();
+    } catch (e: any) {
+      setErr(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const redeem = async () => {
+    if (!coupon.trim()) return;
+    setBusy(true);
+    try {
+      await api("/coupons/redeem", { method: "POST", body: { code: coupon.trim(), courseId: id } });
+      setMsg("الكوبون اتقبل ✓ — الكورس مفتوح.");
+      setCoupon("");
+      await load();
+    } catch (e: any) {
+      setErr(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (loading) return <Loading />;
+  if (!course) return <Card><ErrorBox message={err || "الكورس مش موجود"} onRetry={load} /></Card>;
+
+  const price = Number(course.price || 0);
+  const finalPrice = Math.round((price - (price * Number(course.discountPercent || 0)) / 100) * 100) / 100;
+  const sym = CURRENCY_SYMBOL[course.currency || "EGP"] || "ج.م";
+
+  return (
+    <div className="pub-shell">
+      <header className="pub-header">
+        <div className="pub-header-inner">
+          <Link href={slug ? `/s/?t=${slug}` : "/"} className="btn btn-ghost btn-sm">← رجوع</Link>
+          <Link href="/" className="btn btn-primary btn-sm">منهاج</Link>
+        </div>
+      </header>
+
+      <main className="pub-main">
+        {err && <ErrorBox message={err} onRetry={load} />}
+        {msg && <Notice>{msg}</Notice>}
+        {preview && <Notice tone="warn">دي معاينة: بتشوف الدروس المجانية بس. اشترك عشان تفتح الباقي.</Notice>}
+
+        <section className="store-hero">
+          <div>
+            <div className="chips" style={{ marginBottom: ".5rem" }}>
+              {course.grade && <Badge>{course.grade}</Badge>}
+              {course.subject && <Badge>{course.subject}</Badge>}
+              {course.level && <Badge>{course.level}</Badge>}
+              {course.certificate && <Badge tone="brand">شهادة إتمام</Badge>}
+            </div>
+            <h1>{course.title}</h1>
+            {course.subtitle && <p className="muted">{course.subtitle}</p>}
+            <div className="builder-meta" style={{ marginTop: ".8rem" }}>
+              <span><b>{num(chapters.length)}</b> باب</span>
+              <span><b>{num(lessonCount)}</b> درس</span>
+              <span><b>{num(freeCount)}</b> معاينة مجانية</span>
+              {course.instructor?.name && <span>المدرس: <b>{course.instructor.name}</b></span>}
+            </div>
+          </div>
+
+          <Card className="buy-card">
+            <div className="row-between">
+              <strong className="tabular" style={{ fontSize: "1.35rem" }}>
+                {finalPrice > 0 ? `${num(finalPrice)} ${sym}` : "مجاني"}
+              </strong>
+              {Number(course.discountPercent) > 0 && <Badge tone="accent">-{num(course.discountPercent)}٪</Badge>}
+            </div>
+            {Number(course.discountPercent) > 0 && <div className="tiny muted">بدل {num(price)} {sym}</div>}
+
+            {!auth ? (
+              <>
+                <p className="small muted">سجل دخول طالب عشان تشترك وتتابع تقدمك.</p>
+                <Link className="btn btn-primary btn-block" href={`/s/?t=${slug}#join`}>دخول / حساب جديد</Link>
+              </>
+            ) : enrolled ? (
+              <Link className="btn btn-primary btn-block" href="/learn">كمّل الكورس</Link>
+            ) : (
+              <>
+                <Button className="btn-block" onClick={enroll} disabled={busy}>
+                  {busy ? "لحظة…" : price > 0 ? "اطلب الاشتراك" : "اشترك مجانًا"}
+                </Button>
+                {price > 0 && (
+                  <>
+                    <Field label="عندك كوبون؟">
+                      <Input value={coupon} onChange={(e) => setCoupon(e.target.value)} placeholder="كود الخصم" />
+                    </Field>
+                    <Button variant="ghost" size="sm" className="btn-block" onClick={redeem} disabled={busy || !coupon.trim()}>استخدم الكوبون</Button>
+                  </>
+                )}
+              </>
+            )}
+            <ul className="tiny muted" style={{ marginTop: ".6rem", display: "grid", gap: ".25rem" }}>
+              <li>• وصول كامل لكل الدروس والملفات</li>
+              <li>• اسأل المعلم في أي وقت</li>
+              <li>• واجبات وتصحيح</li>
+              <li>• حصص مباشرة</li>
+            </ul>
+          </Card>
+        </section>
+
+        <div className="split">
+          <div className="stack">
+            {course.description && (
+              <Card>
+                <h2 className="card-title">عن الكورس</h2>
+                <p className="small" style={{ whiteSpace: "pre-wrap" }}>{course.description}</p>
+              </Card>
+            )}
+
+            <Card>
+              <div className="row-between">
+                <h2 className="card-title">المحتوى</h2>
+                <span className="tiny muted">{lessonCount} درس</span>
+              </div>
+              {chapters.length === 0 && <EmptyState title="المحتوى بيتجهّز">المدرس لسه بيضيف الدروس.</EmptyState>}
+              {chapters.map((ch, ci) => (
+                <details key={ci} open={ci === 0} className="curriculum">
+                  <summary>
+                    <strong>{ch.title}</strong>
+                    <span className="tiny muted">{ch.units.reduce((n, u) => n + u.lessons.length, 0)} درس</span>
+                  </summary>
+                  {ch.units.map((u, ui) => (
+                    <div key={ui} className="cur-unit">
+                      <div className="tiny muted" style={{ padding: ".3rem .2rem" }}>{u.title}</div>
+                      {u.lessons.map((l, li) => {
+                        const lid = l.id || l._id;
+                        const locked = !enrolled && !l.free;
+                        return (
+                          <div className="cur-lesson" key={li}>
+                            <span className={`kind-chip kind-${l.kind || "video"}`}>{KIND_ICON[l.kind || "video"]}</span>
+                            <span style={{ flex: 1 }}>{l.title}</span>
+                            {l.free && <Badge tone="accent">معاينة</Badge>}
+                            <span className="tiny muted tabular">{lessonDuration(l.durationSec)}</span>
+                            {locked ? (
+                              <span className="tiny muted">🔒</span>
+                            ) : (
+                              <Link className="tiny" style={{ color: "var(--brand)" }} href={`/learn/lesson/?id=${lid}`}>افتح</Link>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </details>
+              ))}
+            </Card>
+
+            {(course.faq || []).length > 0 && (
+              <Card>
+                <h2 className="card-title">أسئلة متكررة</h2>
+                {(course.faq || []).map((f: Any, i: number) => (
+                  <details key={i} className="faq-item">
+                    <summary>{f.q}</summary>
+                    <p className="small muted">{f.a}</p>
+                  </details>
+                ))}
+              </Card>
+            )}
+          </div>
+
+          <div className="stack">
+            {(course.outcomes || []).length > 0 && (
+              <Card>
+                <h2 className="card-title">هتطلع بإيه؟</h2>
+                <ul className="timeline">
+                  {(course.outcomes || []).map((o: string, i: number) => (
+                    <li className="t-item" key={i}><span className="t-dot" /><span className="small">{o}</span></li>
+                  ))}
+                </ul>
+              </Card>
+            )}
+            {course.instructor?.name && (
+              <Card>
+                <h2 className="card-title">المدرس</h2>
+                <div className="row" style={{ gap: ".6rem" }}>
+                  <span className="avatar">{course.instructor.name[0]}</span>
+                  <div>
+                    <strong className="small">{course.instructor.name}</strong>
+                    <div className="tiny muted">{course.instructor.bio || "مدرس على منهاج"}</div>
+                  </div>
+                </div>
+              </Card>
+            )}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+function normalize(raw: Any): Any {
+  if (!raw) return null;
+  const chapters = (raw.chapters || []).map((ch: Any) => ({
+    title: ch.title,
+    units: (ch.units || []).length
+      ? ch.units.map((u: Any) => ({
+          title: u.title,
+          lessons: (u.lessons || []).map((l: Any) => ({ ...l, id: l.id || l._id })),
+        }))
+      : [{
+          title: "دروس",
+          lessons: (raw.lessons || []).filter((l: Any) => String(l.unitId) === String(ch._id)).map((l: Any) => ({ ...l, id: l._id })),
+        }],
+  }));
+  return { ...raw, chapters };
+}

@@ -1,0 +1,195 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { api, errorMessage, getStoredAuth, setStoredAuth } from "@/lib/api";
+import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notice } from "@/components/ui";
+import { num } from "@/lib/format";
+import { CURRENCY_SYMBOL, priceLabel } from "@/lib/course";
+
+type Any = any;
+
+export default function StoreClient() {
+  const params = useSearchParams();
+  const slug = params.get("t") || "";
+  const [data, setData] = useState<Any>(null);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState("");
+  const [mode, setMode] = useState<"login" | "signup">("signup");
+  const [form, setForm] = useState({ name: "", email: "", phone: "", password: "" });
+  const [busy, setBusy] = useState(false);
+  const [authMsg, setAuthMsg] = useState("");
+  const [me, setMe] = useState<Any>(getStoredAuth());
+
+  const load = useCallback(async () => {
+    if (!slug) { setErr("محتاج كود الأكاديمية في اللينك: /s/?t=code"); setLoading(false); return; }
+    try {
+      const res = await api<Any>("/public/teacher", { query: { tenant: slug }, token: null });
+      setData(res);
+    } catch (e: any) {
+      setErr(errorMessage(e));
+    } finally {
+      setLoading(false);
+    }
+  }, [slug]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const submitAuth = async () => {
+    setBusy(true);
+    setAuthMsg("");
+    try {
+      const body: Any = mode === "login"
+        ? { email: form.email, password: form.password, tenantSlug: slug }
+        : { role: "student", tenantSlug: slug, name: form.name, email: form.email, phone: form.phone, password: form.password };
+      const res = await api<Any>(`/auth/${mode}`, { method: "POST", body, token: null });
+      const stored = {
+        token: res.token, userId: res.userId, tenantId: res.tenantId,
+        role: res.role, name: form.name, tenantSlug: slug, tenantName: data?.tenant?.name,
+      };
+      setStoredAuth(stored);
+      setMe(stored);
+      setAuthMsg(mode === "login" ? "دخلت ✓" : "حسابك اتعمل ✓");
+      setForm({ name: "", email: "", phone: "", password: "" });
+    } catch (e: any) {
+      setAuthMsg(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const tenant = data?.tenant;
+  const courses: Any[] = data?.courses || [];
+  const stats = data?.stats || {};
+  const brand = tenant?.site?.brandColor || undefined;
+
+  if (loading) return <Loading />;
+
+  return (
+    <div className="pub-shell" style={brand ? ({ ["--brand" as any]: brand }) : undefined}>
+      <header className="pub-header">
+        <div className="pub-header-inner">
+          <div className="row" style={{ gap: ".6rem" }}>
+            <span className="logo-mark">{tenant?.name?.trim()?.[0] || "م"}</span>
+            <div>
+              <strong>{tenant?.name || "أكاديمية"}</strong>
+              <div className="tiny muted">منصة تعليمية على منهاج</div>
+            </div>
+          </div>
+          <nav className="row" style={{ gap: ".5rem" }}>
+            <a className="btn btn-ghost btn-sm" href="#courses">الكورسات</a>
+            <a className="btn btn-ghost btn-sm" href="#join">{me ? "حسابي" : "دخول / تسجيل"}</a>
+            <Link className="btn btn-primary btn-sm" href="/">منهاج</Link>
+          </nav>
+        </div>
+      </header>
+
+      <main className="pub-main">
+        {err && <ErrorBox message={err} onRetry={load} />}
+
+        <section className="store-hero">
+          <div>
+            <Badge tone="brand">{tenant?.kind === "academy" ? "أكاديمية" : "مدرس"}</Badge>
+            <h1 style={{ marginTop: ".6rem" }}>{tenant?.name || "أكاديمية"}</h1>
+            <p className="muted">
+              {tenant?.site?.content?.tagline || "كورسات منظمة، متابعة مستمرة، وحصص مباشرة — كل حاجة في مكان واحد."}
+            </p>
+            <div className="row" style={{ marginTop: "1rem", gap: ".5rem", flexWrap: "wrap" }}>
+              <a className="btn btn-primary" href="#courses">اتفرج على الكورسات</a>
+              <a className="btn btn-ghost" href="#join">{me ? "روح لمساحتي" : "اعمل حساب طالب"}</a>
+            </div>
+            <div className="builder-meta" style={{ marginTop: "1rem" }}>
+              <span><b>{num(stats.courses || courses.length)}</b> كورس</span>
+              <span><b>{num(stats.students || 0)}</b> طالب</span>
+              <span><b>{num(stats.contests || 0)}</b> مسابقة</span>
+            </div>
+          </div>
+          <div className="hero-card">
+            <h3>ليه تنضم؟</h3>
+            <ul className="timeline" style={{ marginTop: ".6rem" }}>
+              <li className="t-item"><span className="t-dot" /><span>دروس فيديو وملفات وشرح مكتوب لكل درس</span></li>
+              <li className="t-item"><span className="t-dot" /><span>اسأل المعلم في أي وقت — المساعد بيجاوب من المحتوى</span></li>
+              <li className="t-item"><span className="t-dot" /><span>واجبات بتتصحح، وحصص مباشرة من غير أي برنامج</span></li>
+              <li className="t-item"><span className="t-dot" /><span>تقدمك وشهادتك في حسابك</span></li>
+            </ul>
+          </div>
+        </section>
+
+        <section id="courses">
+          <div className="row-between" style={{ marginBottom: ".8rem" }}>
+            <h2>الكورسات</h2>
+            <span className="tiny muted">{courses.length} كورس منشور</span>
+          </div>
+          {courses.length === 0 ? (
+            <Card><EmptyState title="مفيش كورسات منشورة لسه">المدرس لسه بيجهّز المحتوى.</EmptyState></Card>
+          ) : (
+            <div className="meet-grid">
+              {courses.map((c: Any) => (
+                <Card key={c.id} className="meet-card">
+                  <div className="row-between">
+                    <Badge>{c.grade || "عام"}</Badge>
+                    <strong className="tabular">
+                      {c.price > 0 ? `${num(c.price)} ${CURRENCY_SYMBOL.EGP}` : "مجاني"}
+                    </strong>
+                  </div>
+                  <strong>{c.title}</strong>
+                  <div className="tiny muted">{c.subtitle || c.subject || ""}</div>
+                  <div className="tiny muted">{num(c.lessons)} درس • {num(c.freeLessons)} معاينة مجانية</div>
+                  <Link className="btn btn-primary btn-sm" href={`/course/?id=${c.id}&t=${slug}`}>التفاصيل والاشتراك</Link>
+                </Card>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section id="join" className="split" style={{ marginTop: "1.4rem" }}>
+          <Card>
+            <h2 className="card-title">{me ? "أنت مسجل" : mode === "signup" ? "اعمل حساب طالب" : "دخول الطلاب"}</h2>
+            {me ? (
+              <div className="stack">
+                <p className="small">مسجل باسم <b>{me.name || "طالب"}</b> في {tenant?.name}.</p>
+                <div className="row" style={{ gap: ".5rem", flexWrap: "wrap" }}>
+                  <Link className="btn btn-primary btn-sm" href="/learn">روح لمساحتي</Link>
+                  <Button size="sm" variant="ghost" onClick={() => { setStoredAuth(null); setMe(null); }}>خروج</Button>
+                </div>
+                <p className="tiny muted">
+                  حسابك هنا منفصل تمامًا: بياناتك ودرجاتك وشاتك مع المدرس بتخص {tenant?.name} بس — مش بتظهر في أكاديمية تانية.
+                </p>
+              </div>
+            ) : (
+              <div className="stack">
+                {authMsg && <Notice tone={authMsg.includes("✓") ? "ok" : "error"}>{authMsg}</Notice>}
+                <div className="tabs" style={{ margin: 0 }}>
+                  <button className={`tab ${mode === "signup" ? "active" : ""}`} onClick={() => setMode("signup")}>حساب جديد</button>
+                  <button className={`tab ${mode === "login" ? "active" : ""}`} onClick={() => setMode("login")}>عندي حساب</button>
+                </div>
+                {mode === "signup" && (
+                  <Field label="الاسم"><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
+                )}
+                <Field label="الإيميل"><Input dir="ltr" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
+                {mode === "signup" && (
+                  <Field label="الموبايل"><Input dir="ltr" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
+                )}
+                <Field label="الباسورد" hint="٦ حروف على الأقل"><Input dir="ltr" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>
+                <Button onClick={submitAuth} disabled={busy || !form.email || !form.password || (mode === "signup" && !form.name)}>
+                  {busy ? "لحظة…" : mode === "signup" ? "اعمل الحساب" : "دخول"}
+                </Button>
+                <p className="tiny muted">التسجيل هنا بيدخلك على أكاديمية {tenant?.name} بس.</p>
+              </div>
+            )}
+          </Card>
+
+          <Card>
+            <h2 className="card-title">تواصل</h2>
+            <p className="small muted">لو عندك سؤال قبل الاشتراك، كلم الأكاديمية.</p>
+            <div className="stack-sm" style={{ marginTop: ".6rem" }}>
+              <div className="list-item"><span className="small">كود الأكاديمية</span><code className="code-inline">{slug}</code></div>
+              <div className="list-item"><span className="small">الموقع</span><span className="small muted">منهاج</span></div>
+            </div>
+          </Card>
+        </section>
+      </main>
+    </div>
+  );
+}

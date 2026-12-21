@@ -1,0 +1,199 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { api, errorMessage } from "@/lib/api";
+import { useRequireAuth } from "@/lib/auth";
+import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, PageHeader, Select, Textarea } from "@/components/ui";
+import { arDate, num } from "@/lib/format";
+import { Course, lessonsOf, sortByOrder, unitsOf } from "@/lib/course";
+
+type Any = any;
+
+export default function AssignmentsPage() {
+  const { auth, ready } = useRequireAuth(["teacher"]);
+  const [data, setData] = useState<{ assignments: Any[]; submissions: Any[]; students: Any[] }>({ assignments: [], submissions: [], students: [] });
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState("");
+  const [open, setOpen] = useState<string | null>(null);
+  const [form, setForm] = useState({ courseId: "", scope: "unit", scopeId: "", title: "", instructions: "", dueAt: "", maxMark: "10" });
+  const [grading, setGrading] = useState<Record<string, { mark: string; comment: string }>>({});
+
+  const load = useCallback(async () => {
+    try {
+      const [a, c] = await Promise.all([api<Any>("/assignments"), api<{ courses: Course[] }>("/courses")]);
+      setData({ assignments: a.assignments || [], submissions: a.submissions || [], students: a.students || [] });
+      const list = c.courses || [];
+      setCourses(list);
+      setForm((f) => ({ ...f, courseId: f.courseId || list[0]?._id || "" }));
+    } catch (e: any) {
+      setErr(errorMessage(e));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { if (ready && auth) load(); }, [ready, auth, load]);
+
+  const course = courses.find((c) => String(c._id) === String(form.courseId));
+  const scopeOptions = useMemo(() => {
+    if (!course) return [] as { id: string; label: string }[];
+    if (form.scope === "unit") return unitsOf(course, "").length ? sortByOrder(course.units).map((u) => ({ id: u._id, label: u.title })) : [];
+    return sortByOrder(course.lessons).map((l) => ({ id: l._id, label: l.title }));
+  }, [course, form.scope]);
+
+  useEffect(() => {
+    if (scopeOptions.length && !scopeOptions.some((o) => o.id === form.scopeId)) {
+      setForm((f) => ({ ...f, scopeId: scopeOptions[0].id }));
+    }
+  }, [scopeOptions, form.scopeId]);
+
+  const create = async () => {
+    setErr("");
+    try {
+      await api("/assignments", {
+        method: "POST",
+        body: {
+          courseId: form.courseId,
+          scope: form.scope,
+          scopeId: form.scopeId,
+          title: form.title,
+          instructions: form.instructions,
+          dueAt: form.dueAt || null,
+          maxMark: Number(form.maxMark) || 10,
+        },
+      });
+      setForm({ ...form, title: "", instructions: "", dueAt: "" });
+      await load();
+    } catch (e: any) {
+      setErr(errorMessage(e));
+    }
+  };
+
+  const grade = async (submissionId: string) => {
+    const g = grading[submissionId];
+    if (!g) return;
+    try {
+      await api(`/submissions/${submissionId}/grade`, { method: "POST", body: { mark: Number(g.mark) || 0, comment: g.comment } });
+      await load();
+    } catch (e: any) {
+      setErr(errorMessage(e));
+    }
+  };
+
+  if (!ready || loading) return <Loading />;
+
+  const nameOf = (sid: string) => data.students.find((s: Any) => String(s._id) === String(sid))?.name || "طالب";
+
+  return (
+    <div className="stack">
+      <PageHeader title="الواجبات" subtitle="كلّف الطلاب بواجب على درس أو وحدة، وصحّح التسليمات من هنا." />
+      {err && <ErrorBox message={err} onRetry={load} />}
+
+      <Card>
+        <h2 className="card-title">واجب جديد</h2>
+        <div className="form-grid">
+          <Field label="الكورس">
+            <Select value={form.courseId} onChange={(e) => setForm({ ...form, courseId: e.target.value })}>
+              {courses.map((c) => <option key={c._id} value={c._id}>{c.title}</option>)}
+            </Select>
+          </Field>
+          <Field label="على إيه">
+            <Select value={form.scope} onChange={(e) => setForm({ ...form, scope: e.target.value })}>
+              <option value="unit">وحدة كاملة</option>
+              <option value="lesson">درس واحد</option>
+            </Select>
+          </Field>
+          <Field label={form.scope === "unit" ? "الوحدة" : "الدرس"}>
+            <Select value={form.scopeId} onChange={(e) => setForm({ ...form, scopeId: e.target.value })}>
+              {scopeOptions.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+            </Select>
+          </Field>
+          <Field label="آخر ميعاد"><Input type="date" value={form.dueAt} onChange={(e) => setForm({ ...form, dueAt: e.target.value })} /></Field>
+        </div>
+        <Field label="عنوان الواجب"><Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="حل تمارين ١ إلى ٥" /></Field>
+        <Field label="التعليمات"><Textarea rows={3} value={form.instructions} onChange={(e) => setForm({ ...form, instructions: e.target.value })} placeholder="اكتب المطلوب بالتفصيل…" /></Field>
+        <Field label="الدرجة من"><Input inputMode="numeric" value={form.maxMark} onChange={(e) => setForm({ ...form, maxMark: e.target.value })} /></Field>
+        <div className="form-actions">
+          <Button onClick={create} disabled={!form.title.trim() || !form.courseId || !form.scopeId}>نشر الواجب</Button>
+        </div>
+      </Card>
+
+      {data.assignments.length === 0 ? (
+        <Card><EmptyState title="مفيش واجبات">اعمل أول واجب من الفورم فوق.</EmptyState></Card>
+      ) : (
+        <div className="stack">
+          {data.assignments.map((a: Any) => {
+            const subs = data.submissions.filter((s: Any) => String(s.assignmentId) === String(a._id));
+            const pending = subs.filter((s: Any) => s.status === "pending");
+            const isOpen = open === a._id;
+            return (
+              <Card key={a._id}>
+                <div className="row-between" style={{ cursor: "pointer" }} onClick={() => setOpen(isOpen ? null : a._id)}>
+                  <div>
+                    <strong>{a.title}</strong>
+                    <div className="tiny muted">
+                      {a.dueAt ? `تسليم قبل ${arDate(a.dueAt)}` : "بلا موعد"} • من {a.maxMark} درجة
+                    </div>
+                  </div>
+                  <div className="row">
+                    <Badge tone={pending.length ? "warn" : "ok"}>{pending.length} للتصحيح</Badge>
+                    <Badge>{subs.length} تسليم</Badge>
+                  </div>
+                </div>
+                {isOpen && (
+                  <div style={{ marginTop: ".8rem" }}>
+                    {a.instructions && <p className="small muted" style={{ whiteSpace: "pre-wrap" }}>{a.instructions}</p>}
+                    {subs.length === 0 ? (
+                      <p className="muted small">محدش سلّم لسه.</p>
+                    ) : (
+                      <div className="table-wrap">
+                        <table className="data-table">
+                          <thead><tr><th>الطالب</th><th>سلّم</th><th>متأخر</th><th>الدرجة</th><th>تصحيح</th></tr></thead>
+                          <tbody>
+                            {subs.map((s: Any) => (
+                              <tr key={s._id}>
+                                <td>{nameOf(s.studentId)}</td>
+                                <td className="tiny">{s.submittedAt ? arDate(s.submittedAt) : "—"}</td>
+                                <td>{s.late ? <Badge tone="danger">متأخر</Badge> : <Badge tone="ok">في الوقت</Badge>}</td>
+                                <td className="tabular">{s.status === "graded" ? `${num(s.mark)}/${num(a.maxMark)}` : "—"}</td>
+                                <td>
+                                  {s.status === "graded" ? (
+                                    <span className="tiny muted">{s.comment || "مصحح"}</span>
+                                  ) : (
+                                    <div className="row" style={{ gap: ".3rem" }}>
+                                      <input
+                                        className="field"
+                                        style={{ width: 64 }}
+                                        inputMode="numeric"
+                                        placeholder="درجة"
+                                        value={grading[s._id]?.mark ?? ""}
+                                        onChange={(e) => setGrading({ ...grading, [s._id]: { mark: e.target.value, comment: grading[s._id]?.comment || "" } })}
+                                      />
+                                      <input
+                                        className="field"
+                                        style={{ width: 120 }}
+                                        placeholder="تعليق"
+                                        value={grading[s._id]?.comment ?? ""}
+                                        onChange={(e) => setGrading({ ...grading, [s._id]: { mark: grading[s._id]?.mark || "", comment: e.target.value } })}
+                                      />
+                                      <Button size="sm" onClick={() => grade(s._id)}>حفظ</Button>
+                                    </div>
+                                  )}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </Card>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

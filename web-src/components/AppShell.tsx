@@ -24,6 +24,9 @@ const ICONS: Record<string, React.ReactNode> = {
   logout: <><path d="M10 4H5v16h5" /><path d="M14 8l4 4-4 4M18 12H9" /></>,
   store: <><path d="M4 9.5 5.5 4h13L20 9.5" /><path d="M4 9.5h16V20H4z" /><path d="M9 20v-5.5h6V20" /></>,
   child: <><circle cx="12" cy="7" r="3" /><path d="M6 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5" /></>,
+  chat: <><path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-6a8 8 0 0 1 8-8h2a8 8 0 0 1 8 3z" /><path d="M8.5 11h7M8.5 15h4" /></>,
+  video: <><rect x="2.5" y="6" width="13" height="12" rx="2.5" /><path d="M15.5 11l6-3.5v9l-6-3.5" /></>,
+  clip: <><path d="M9 3h6l1 3H8z" /><rect x="4" y="6" width="16" height="15" rx="2.5" /><path d="M8.5 11h7M8.5 15h5" /></>,
 };
 
 export function Icon({ name }: { name: string }) {
@@ -45,6 +48,9 @@ function navFor(role?: string, tenantSlug?: string): { group?: string; items: Na
           { href: "/dashboard/courses", label: "الكورسات", icon: "book" },
           { href: "/dashboard/exams", label: "الامتحانات", icon: "exam" },
           { href: "/dashboard/students", label: "الطلاب", icon: "users" },
+          { href: "/dashboard/assignments", label: "الواجبات", icon: "clip" },
+          { href: "/dashboard/questions", label: "أسئلة الطلاب", icon: "chat" },
+          { href: "/dashboard/meetings", label: "الحصص المباشرة", icon: "video" },
           { href: "/dashboard/money", label: "المدفوعات والكوبونات", icon: "money" },
           { href: "/dashboard/contests", label: "المسابقات", icon: "trophy" },
         ],
@@ -66,6 +72,9 @@ function navFor(role?: string, tenantSlug?: string): { group?: string; items: Na
       group: "مساحة الطالب",
       items: [
         { href: "/learn", label: "مساحتي", icon: "home", exact: true },
+        { href: "/learn/ask", label: "اسأل المعلم", icon: "chat" },
+        { href: "/learn/assignments", label: "واجباتي", icon: "clip" },
+        { href: "/learn/meetings", label: "حصصي", icon: "video" },
         { href: "/me", label: "حسابي وكورساتي", icon: "book" },
         { href: "/contests", label: "المسابقات", icon: "trophy" },
         { href: storeHref, label: "متجر الأكاديمية", icon: "store" },
@@ -113,7 +122,8 @@ function mobileNavFor(role?: string, tenantSlug?: string): NavItem[] {
       { href: "/dashboard/courses", label: "الكورسات", icon: "book" },
       { href: "/dashboard/exams", label: "الامتحانات", icon: "exam" },
       { href: "/dashboard/students", label: "الطلاب", icon: "users" },
-      { href: "/dashboard/money", label: "الفلوس", icon: "money" },
+      { href: "/dashboard/assignments", label: "واجبات", icon: "clip" },
+      { href: "/dashboard/meetings", label: "حصص", icon: "video" },
     ];
   }
   if (role === "student") {

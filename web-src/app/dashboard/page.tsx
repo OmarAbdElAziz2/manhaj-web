@@ -1,190 +1,255 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage } from "@/lib/api";
-import { money, num, arDate, PAYMENT_STATUS_LABEL } from "@/lib/format";
-import { Badge, Button, Card, EmptyState, ErrorBox, Loading, PageHeader, ProgressBar, Stat } from "@/components/ui";
+import { useRequireAuth } from "@/lib/auth";
+import { Badge, Button, Card, EmptyState, ErrorBox, Loading, PageHeader, ProgressBar } from "@/components/ui";
+import { money, num, arDate } from "@/lib/format";
+import { Course, courseStats, priceLabel, sortByOrder } from "@/lib/course";
 
-export default function DashboardHome() {
-  const { auth, ready, authed } = useRequireAuth(["teacher"]);
-  const [data, setData] = useState<any>(null);
+type Any = any;
+
+export default function TeacherHome() {
+  const { auth, ready } = useRequireAuth(["teacher"]);
+  const [data, setData] = useState<{
+    courses: Course[]; students: Any[]; wallet: Any; exams: Any[]; tenant: Any;
+    invoices: Any[]; contests: Any[]; insights: Any; meetings: Any[]; assignments: Any;
+  } | null>(null);
+  const [err, setErr] = useState("");
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<any>(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [courses, students, wallet, exams, tenant, invoices, contests] = await Promise.allSettled([
-        api("/courses"),
-        api("/students"),
-        api("/wallet"),
-        api("/exams"),
-        api("/tenant"),
-        api("/invoices"),
-        api("/contests"),
-      ]);
-      const pick = (r: any, fallback: any) => (r.status === "fulfilled" ? r.value : fallback);
-      const firstErr = [courses, students, wallet].find((r) => r.status === "rejected") as any;
-      if (firstErr) throw firstErr.reason;
-      setData({
-        courses: pick(courses, { courses: [] }).courses || [],
-        students: pick(students, { students: [] }).students || [],
-        wallet: pick(wallet, {}) || {},
-        exams: pick(exams, { exams: [], attempts: [] }) || {},
-        tenant: pick(tenant, { tenant: null }).tenant || null,
-        invoices: pick(invoices, { invoices: [] }).invoices || [],
-        contests: pick(contests, { contests: [] }).contests || [],
-      });
-    } catch (e) {
-      setError(e);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
 
   useEffect(() => {
-    if (ready && authed) load();
-  }, [ready, authed, load]);
+    if (!ready || !auth) return;
+    (async () => {
+      const get = async (path: string) => {
+        try { return await api<Any>(path); } catch { return null; }
+      };
+      const [courses, students, wallet, exams, tenant, invoices, contests, insights, meetings, assignments] =
+        await Promise.all([
+          get("/courses"), get("/students"), get("/wallet"), get("/exams"), get("/tenant"),
+          get("/invoices"), get("/contests"), get("/tutor/insights"), get("/meetings"), get("/assignments"),
+        ]);
+      setData({
+        courses: courses?.courses || [],
+        students: students?.students || [],
+        wallet: wallet || {},
+        exams: exams?.exams || [],
+        tenant: tenant?.tenant || null,
+        invoices: invoices?.invoices || [],
+        contests: contests?.contests || [],
+        insights: insights || null,
+        meetings: meetings?.meetings || [],
+        assignments: assignments || null,
+      });
+      setLoading(false);
+    })();
+  }, [ready, auth]);
 
-  if (!ready || !authed) return <Loading />;
-  if (loading) return <Loading text="بجيب بيانات أكاديميتك…" />;
-  if (error) return <ErrorBox message={errorMessage(error)} onRetry={load} />;
-  const { courses, students, wallet, exams, tenant, invoices, contests } = data;
-  const paidInvoices = invoices.filter((i: any) => i.status === "paid");
-  const avgProgress = courses.length
-    ? Math.round(courses.reduce((n: number, c: any) => n + (Number(c.progressPct) || 0), 0) / courses.length)
-    : 0;
-  const attemptsCount = (exams.attempts || []).length;
-  const tenantName = tenant?.name || auth?.tenantName || "أكاديميتك";
+  const months = useMemo(() => {
+    const entries: Any[] = data?.wallet?.entries || [];
+    const now = new Date();
+    const out = [] as { label: string; total: number }[];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const label = new Intl.DateTimeFormat("ar-EG", { month: "short" }).format(d);
+      const total = entries
+        .filter((e) => e.type === "sale")
+        .filter((e) => {
+          const at = new Date(e.at);
+          return at.getFullYear() === d.getFullYear() && at.getMonth() === d.getMonth();
+        })
+        .reduce((n, e) => n + Math.abs(Number(e.amountEgp ?? e.amount ?? 0)), 0);
+      out.push({ label, total });
+    }
+    return out;
+  }, [data]);
+
+  if (!ready || (loading && !data)) return <Loading />;
+  if (!data) return <ErrorBox message={err || "مقدرناش نجيب البيانات"} />;
+
+  const { courses, students, wallet, meetings, insights, assignments } = data;
+  const publishedCourses = courses.filter((c) => c.published);
+  const totalLessons = courses.reduce((n, c) => n + (c.lessons?.length || 0), 0);
+  const escalated: Any[] = insights?.queue || [];
+  const pendingSubs: Any[] = (assignments?.submissions || []).filter((s: Any) => s.status === "pending");
+  const upcoming = meetings
+    .filter((m: Any) => m.status !== "ended" && new Date(m.startsAt).getTime() > Date.now() - 3600_000)
+    .sort((a: Any, b: Any) => +new Date(a.startsAt) - +new Date(b.startsAt))
+    .slice(0, 3);
+  const maxMonth = Math.max(1, ...months.map((m) => m.total));
+
+  const readiness = [
+    { ok: courses.length > 0, label: "فيه كورس واحد على الأقل", href: "/dashboard/builder" },
+    { ok: publishedCourses.length > 0, label: "كورس منشور للطلاب", href: "/dashboard/builder" },
+    { ok: totalLessons > 0, label: "دروس جوه الكورسات", href: "/dashboard/builder" },
+    { ok: students.length > 0, label: "طلاب مسجلين", href: "/dashboard/students" },
+    { ok: !!data.tenant?.site?.published, label: "صفحة الأكاديمية منشورة", href: "/dashboard/builder" },
+  ];
+  const readinessPct = Math.round((readiness.filter((r) => r.ok).length / readiness.length) * 100);
 
   return (
     <div className="stack">
       <PageHeader
-        title={`أهلاً، ${auth?.name || "أستاذ"}`}
-        subtitle={`${tenantName}${tenant?.slug ? ` · ${tenant.slug}.minhaj.app` : ""}`}
-        actions={
-          <>
-            <Link href="/dashboard/exams/" className="btn btn-ghost">ولّد امتحان</Link>
-            <Link href="/dashboard/courses/" className="btn btn-primary">كورس جديد</Link>
-          </>
-        }
+        title={`أهلاً ${auth?.name || ""}`}
+        subtitle={data.tenant?.name ? `${data.tenant.name} — ${data.tenant.plan === "trial" ? "باقة تجريبية" : data.tenant.plan}` : undefined}
+        actions={<>
+          <Link className="btn btn-ghost btn-sm" href="/dashboard/builder">باني الكورسات</Link>
+          <Link className="btn btn-primary btn-sm" href="/dashboard/meetings">+ حصة مباشرة</Link>
+        </>}
       />
 
-      <div className="stat-grid">
-        <Stat label="الكورسات" value={num(courses.length)} hint={`${courses.filter((c: any) => c.published).length} منشور`} accent />
-        <Stat label="الطلاب" value={num(students.length)} hint="مسجلين في الأكاديمية" />
-        <Stat label="الرصيد المتاح" value={`${money(wallet.available)} ج`} hint={`محجوز: ${money(wallet.held)} ج`} />
-        <Stat label="إجمالي المبيعات" value={`${money(wallet.grossSales)} ج`} hint={`عمولة المنصة: ${money(Math.abs(wallet.commission || 0))} ج`} />
+      <div className="kpi-grid">
+        <div className="kpi brand">
+          <span className="k-label">إجمالي المبيعات</span>
+          <span className="k-value tabular">{money(wallet.grossSales || 0)} ج.م</span>
+          <span className="k-hint">بعد خصم عمولة المنصة: {money(wallet.commission || 0)} ج.م</span>
+        </div>
+        <div className="kpi">
+          <span className="k-label">الرصيد المتاح</span>
+          <span className="k-value tabular">{money(wallet.available || 0)} ج.م</span>
+          <span className="k-hint">{wallet.held ? `محجوز: ${money(wallet.held)} ج.م` : "جاهز للسحب"}</span>
+        </div>
+        <div className="kpi">
+          <span className="k-label">الطلاب</span>
+          <span className="k-value tabular">{num(students.length)}</span>
+          <span className="k-hint">{students.filter((s: Any) => s.paid).length} مدفوع</span>
+        </div>
+        <div className="kpi">
+          <span className="k-label">الكورسات</span>
+          <span className="k-value tabular">{num(courses.length)}</span>
+          <span className="k-hint">{publishedCourses.length} منشور • {num(totalLessons)} درس</span>
+        </div>
       </div>
 
-      <div className="grid-2">
+      <div className="split">
         <Card>
-          <div className="row-between" style={{ marginBottom: ".6rem" }}>
-            <h2 className="section-title">الكورسات</h2>
-            <Link href="/dashboard/courses/" className="small bold" style={{ color: "var(--brand)" }}>إدارة الكل</Link>
+          <div className="row-between">
+            <h2 className="card-title">المبيعات آخر ٦ شهور</h2>
+            <span className="tiny muted">بالجنيه</span>
           </div>
-          {courses.length === 0 ? (
-            <EmptyState title="مفيش كورسات لسه" action={<Link href="/dashboard/courses/" className="btn btn-primary btn-sm">ابدأ بكورس جديد</Link>}>
-              أنشئ أول كورس، ضيف أبواب ووحدات ودروس، وبعدين انشره للطلاب.
-            </EmptyState>
+          {months.every((m) => m.total === 0) ? (
+            <EmptyState title="مفيش مبيعات لسه">أول ما حد يشترك، الأرقام هتظهر هنا.</EmptyState>
           ) : (
-            <div>
-              {courses.slice(0, 5).map((c: any) => (
-                <div key={c._id} className="list-item">
-                  <div className="row" style={{ minWidth: 0 }}>
-                    <span className="avatar">{c.title?.charAt(0) || "ك"}</span>
-                    <div style={{ minWidth: 0 }}>
-                      <Link href={`/dashboard/course/?id=${c._id}`} className="bold">{c.title}</Link>
-                      <div className="tiny muted">
-                        {(c.units?.length || 0)} وحدة · {(c.lessons?.length || 0)} درس · {money(c.price)} ج
-                      </div>
+            <div className="bars" style={{ marginBottom: "1.3rem" }}>
+              {months.map((m) => (
+                <div key={m.label} className="bar" style={{ height: `${Math.max(4, (m.total / maxMonth) * 100)}%` }} title={`${m.label}: ${money(m.total)}`}>
+                  <span>{m.label}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="divider" />
+          <div className="row-between">
+            <span className="muted small">جاهزية الأكاديمية</span>
+            <span className="small tabular">{readinessPct}٪</span>
+          </div>
+          <ProgressBar value={readinessPct} />
+          <div className="timeline" style={{ marginTop: ".7rem" }}>
+            {readiness.map((r) => (
+              <div className="t-item" key={r.label}>
+                <span className="t-dot" style={{ background: r.ok ? "var(--ok)" : "var(--line)" }} />
+                <span style={{ color: r.ok ? "var(--ink)" : "var(--muted)" }}>{r.label}</span>
+                {!r.ok && <Link href={r.href} className="tiny" style={{ color: "var(--brand)", marginInlineStart: "auto" }}>افتح</Link>}
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        <div className="stack">
+          <Card>
+            <div className="row-between">
+              <h2 className="card-title">محتاج رد</h2>
+              <Badge tone={escalated.length ? "danger" : "ok"}>{escalated.length}</Badge>
+            </div>
+            {escalated.length === 0 ? (
+              <p className="muted small">مفيش أسئلة مستنية — المساعد بيجاوب الطلاب من محتوى الكورس.</p>
+            ) : (
+              <div className="stack-sm">
+                {escalated.slice(0, 3).map((q: Any) => (
+                  <div className="list-item" key={q._id}>
+                    <div>
+                      <div className="small bold">{q.question}</div>
+                      <div className="tiny muted">{q.studentName} • {q.lessonTitle}</div>
                     </div>
                   </div>
-                  <div className="row">
-                    <Badge tone={c.published ? "ok" : "default"}>{c.published ? "منشور" : "مسودة"}</Badge>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
+                ))}
+                <Link className="btn btn-soft btn-sm" href="/dashboard/questions">افتح صندوق الأسئلة</Link>
+              </div>
+            )}
+          </Card>
 
-        <Card>
-          <div className="row-between" style={{ marginBottom: ".6rem" }}>
-            <h2 className="section-title">آخر المدفوعات</h2>
-            <Link href="/dashboard/money/" className="small bold" style={{ color: "var(--brand)" }}>الكل</Link>
-          </div>
-          {paidInvoices.length === 0 ? (
-            <EmptyState title="مفيش فواتير لسه">
-              أول ما الطلاب يشتركوا في الكورسات، الفواتير والمدفوعات هتظهر هنا.
-            </EmptyState>
-          ) : (
-            <div>
-              {paidInvoices.slice(0, 5).map((inv: any) => (
-                <div key={inv._id} className="list-item">
-                  <div>
-                    <div className="bold small">{inv.title || "اشتراك كورس"}</div>
-                    <div className="tiny muted">{arDate(inv.createdAt || inv.issuedAt)}</div>
-                  </div>
-                  <div className="row">
-                    <span className="tabular bold">{money(inv.amount)} ج</span>
-                    <Badge tone={inv.status === "paid" ? "ok" : "warn"}>{PAYMENT_STATUS_LABEL[inv.status] || inv.status}</Badge>
-                  </div>
-                </div>
-              ))}
+          <Card>
+            <div className="row-between">
+              <h2 className="card-title">واجبات محتاجة تصحيح</h2>
+              <Badge tone={pendingSubs.length ? "warn" : "ok"}>{pendingSubs.length}</Badge>
             </div>
-          )}
-        </Card>
+            {pendingSubs.length === 0 ? (
+              <p className="muted small">كل الواجبات مصححة.</p>
+            ) : (
+              <Link className="btn btn-soft btn-sm" href="/dashboard/assignments">افتح الواجبات</Link>
+            )}
+          </Card>
+
+          <Card>
+            <div className="row-between">
+              <h2 className="card-title">حصص قادمة</h2>
+              <Link className="tiny" style={{ color: "var(--brand)" }} href="/dashboard/meetings">الكل</Link>
+            </div>
+            {upcoming.length === 0 ? (
+              <p className="muted small">مفيش حصص مجدولة. اعمل حصة زووم-ستايل من بانل المدرس.</p>
+            ) : (
+              <div className="stack-sm">
+                {upcoming.map((m: Any) => (
+                  <div className="list-item" key={m._id}>
+                    <div>
+                      <div className="small bold">{m.title}</div>
+                      <div className="tiny muted">{arDate(m.startsAt)} • {m.courseTitle || "كل الطلاب"}</div>
+                    </div>
+                    <Badge tone="brand">{m.attendanceCount || 0} حاضر</Badge>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        </div>
       </div>
 
-      <div className="grid-3">
-        <Card>
-          <h2 className="card-title">الباقة الحالية</h2>
-          <div className="row" style={{ margin: ".4rem 0" }}>
-            <Badge tone="brand">{tenant?.plan || "trial"}</Badge>
-            <Badge tone={tenant?.status === "active" ? "ok" : "warn"}>{tenant?.status || "نشط"}</Badge>
+      <Card>
+        <div className="row-between">
+          <h2 className="card-title">كورساتك</h2>
+          <Link className="btn btn-ghost btn-sm" href="/dashboard/courses">إدارة الكورسات</Link>
+        </div>
+        {courses.length === 0 ? (
+          <EmptyState title="ابدأ أول كورس" action={<Link className="btn btn-primary" href="/dashboard/builder">افتح الباني</Link>}>
+            الباني بيخليك تضيف أبواب ووحدات ودروس بالسحب.
+          </EmptyState>
+        ) : (
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr><th>الكورس</th><th>الحالة</th><th>الدروس</th><th>السعر</th><th>الطلاب</th><th /></tr>
+              </thead>
+              <tbody>
+                {[...courses].sort((a, b) => String(a.title).localeCompare(String(b.title), "ar")).map((c: Course) => {
+                  const st = courseStats(c);
+                  const enrolled = students.filter((s: Any) => (s.courseIds || []).includes(c._id)).length;
+                  return (
+                    <tr key={c._id}>
+                      <td><strong>{c.title}</strong><div className="tiny muted">{c.grade || "—"} • {c.subject || "—"}</div></td>
+                      <td><Badge tone={c.published ? "ok" : "warn"}>{c.published ? "منشور" : "مسودة"}</Badge></td>
+                      <td className="tabular">{st.publishedLessons}/{st.lessons}</td>
+                      <td className="tabular">{priceLabel(c)}</td>
+                      <td className="tabular">{enrolled || "—"}</td>
+                      <td><Link className="btn btn-ghost btn-sm" href={`/dashboard/builder?course=${c._id}`}>تحرير</Link></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
-          <div className="small muted" style={{ lineHeight: 1.9 }}>
-            حد الكورسات: {tenant?.limits?.courses ?? "—"} · حد الطلاب: {tenant?.limits?.students ?? "—"}<br />
-            التخزين: {tenant?.limits?.storageGb ?? "—"} جيجا
-          </div>
-          <Link href="/plans/" className="btn btn-soft btn-sm" style={{ marginTop: ".7rem" }}>ترقية الباقة</Link>
-        </Card>
-
-        <Card>
-          <h2 className="card-title">الامتحانات والتسليمات</h2>
-          <div className="value tabular" style={{ fontSize: "1.8rem", fontWeight: 800 }}>{num((exams.exams || []).length)}</div>
-          <p className="small muted">امتحان · {num(attemptsCount)} تسليم</p>
-          <div className="row" style={{ marginTop: ".7rem" }}>
-            <Link href="/dashboard/exams/" className="btn btn-soft btn-sm">إدارة الامتحانات</Link>
-            <Link href="/dashboard/exam/" className="btn btn-ghost btn-sm">باني الامتحان</Link>
-          </div>
-        </Card>
-
-        <Card>
-          <h2 className="card-title">المسابقات والنشاط</h2>
-          <div className="value tabular" style={{ fontSize: "1.8rem", fontWeight: 800 }}>{num(contests.length)}</div>
-          <p className="small muted">مسابقة · متوسط التقدم {avgProgress}%</p>
-          <ProgressBar value={avgProgress} />
-          <div className="row" style={{ marginTop: ".7rem" }}>
-            <Link href="/dashboard/contests/" className="btn btn-soft btn-sm">المسابقات</Link>
-            <Link href="/dashboard/students/" className="btn btn-ghost btn-sm">الطلاب</Link>
-          </div>
-        </Card>
-      </div>
-
-      {tenant?.slug && (
-        <Card className="row-between">
-          <div>
-            <h2 className="card-title">معاينة المتجر</h2>
-            <p className="small muted">شوف متجر أكاديميتك زي ما الطلاب بيشوفوه.</p>
-          </div>
-          <Link href={`/s/${tenant.slug}/`} className="btn btn-primary" target="_blank">افتح المتجر</Link>
-        </Card>
-      )}
+        )}
+      </Card>
     </div>
   );
 }

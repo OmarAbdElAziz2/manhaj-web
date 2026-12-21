@@ -1,164 +1,358 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRequireAuth } from "@/lib/auth";
-import { api, errorMessage } from "@/lib/api";
+import { api, errorMessage, getStoredAuth, setStoredAuth } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notice, PageHeader, Select } from "@/components/ui";
 import { arDate, money, num } from "@/lib/format";
-import { Badge, Button, Card, EmptyState, ErrorBox, Loading, Notice, PageHeader, Stat } from "@/components/ui";
-import { Guard } from "@/components/Guard";
 
-export default function AdminHome() {
-  const { ready, authed, denied } = useRequireAuth(["platform_admin"]);
-  const [overview, setOverview] = useState<any[]>([]);
-  const [moneyData, setMoneyData] = useState<any>(null);
-  const [payouts, setPayouts] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<any>(null);
+type Any = any;
+
+const TABS = [
+  { id: "overview", label: "نظرة عامة" },
+  { id: "teachers", label: "المدرسون" },
+  { id: "students", label: "الطلاب" },
+  { id: "subs", label: "الاشتراكات" },
+  { id: "money", label: "الأرباح" },
+] as const;
+
+export default function AdminConsole() {
+  const { auth, ready, patchAuth } = useAuth();
+  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("overview");
+  const [data, setData] = useState<{ teachers: Any; students: Any; revenue: Any; money: Any; payouts: Any }>({
+    teachers: null, students: null, revenue: null, money: null, payouts: null,
+  });
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState("");
+  const [q, setQ] = useState("");
+  const [login, setLogin] = useState({ email: "", password: "", setupKey: "", name: "" });
+  const [mode, setMode] = useState<"login" | "setup">("login");
+  const [authErr, setAuthErr] = useState("");
+
+  const isAdmin = auth?.role === "platform_admin";
 
   const load = useCallback(async () => {
+    if (!isAdmin) return;
     setLoading(true);
-    setError(null);
+    setErr("");
+    const get = async (p: string) => { try { return await api<Any>(p); } catch { return null; } };
+    const [teachers, students, revenue, money, payouts] = await Promise.all([
+      get("/admin/teachers"), get("/admin/students"), get("/admin/revenue"), get("/admin/money"), get("/admin/payouts"),
+    ]);
+    setData({ teachers, students, revenue, money, payouts });
+    setLoading(false);
+  }, [isAdmin]);
+
+  useEffect(() => { if (ready && isAdmin) load(); }, [ready, isAdmin, load]);
+
+  const doAuth = async () => {
+    setAuthErr("");
     try {
-      const [o, m, p] = await Promise.all([
-        api<any>("/admin/overview"),
-        api<any>("/admin/money"),
-        api<any>("/admin/payouts"),
-      ]);
-      setOverview(o.tenants || []);
-      setMoneyData(m);
-      setPayouts(p.payouts || []);
-    } catch (e) {
-      setError(e);
-    } finally {
-      setLoading(false);
+      if (mode === "login") {
+        const res = await api<Any>("/auth/login", { method: "POST", token: null, body: { email: login.email, password: login.password } });
+        if (res.role !== "platform_admin") { setAuthErr("الحساب ده مش سوبر أدمن."); return; }
+        const stored = { token: res.token, userId: res.userId, role: res.role, name: login.email };
+        setStoredAuth(stored);
+        patchAuth({ ...stored });
+        window.location.reload();
+      } else {
+        const res = await api<Any>("/auth/signup", {
+          method: "POST", token: null,
+          body: { role: "platform_admin", name: login.name || "Omar", email: login.email, password: login.password, setupKey: login.setupKey },
+        });
+        const stored = { token: res.token, userId: res.userId, role: res.role, name: login.name || "Omar" };
+        setStoredAuth(stored);
+        patchAuth({ ...stored });
+        window.location.reload();
+      }
+    } catch (e: any) {
+      setAuthErr(errorMessage(e));
     }
-  }, []);
+  };
 
-  useEffect(() => {
-    if (ready && authed) load();
-  }, [ready, authed, load]);
+  const tenants: Any[] = data.teachers?.tenants || [];
+  const teachers: Any[] = data.teachers?.teachers || [];
+  const students: Any[] = data.students?.students || [];
+  const totals = data.revenue?.totals || {};
+  const months: Any[] = data.revenue?.months || [];
 
-  const totals = useMemo(() => {
-    return overview.reduce(
-      (acc, row) => {
-        acc.students += Number(row.students || 0);
-        acc.courses += Number(row.courses || 0);
-        acc.revenue += Number(row.revenue || 0);
-        return acc;
-      },
-      { students: 0, courses: 0, revenue: 0 }
+  const filteredStudents = useMemo(() => {
+    const needle = q.trim();
+    if (!needle) return students;
+    return students.filter((s) => `${s.name} ${s.email} ${s.phone} ${s.tenantName}`.includes(needle));
+  }, [students, q]);
+
+  const setTenant = async (tenantId: string, patch: Any) => {
+    try {
+      await api("/admin/tenant", { method: "PATCH", body: { tenantId, ...patch } });
+      await load();
+    } catch (e: any) {
+      setErr(errorMessage(e));
+    }
+  };
+
+  if (!ready) return <Loading />;
+
+  if (!isAdmin) {
+    return (
+      <div className="stack" style={{ maxWidth: 520, margin: "2rem auto" }}>
+        <Card>
+          <h1 style={{ fontSize: "1.3rem" }}>مركز تحكم المنصة</h1>
+          <p className="muted small">الدخول هنا للسوبر أدمن بس — صاحب المنصة.</p>
+          <div className="tabs" style={{ margin: ".6rem 0" }}>
+            <button className={`tab ${mode === "login" ? "active" : ""}`} onClick={() => setMode("login")}>دخول</button>
+            <button className={`tab ${mode === "setup" ? "active" : ""}`} onClick={() => setMode("setup")}>إنشاء حساب أول مرة</button>
+          </div>
+          {authErr && <ErrorBox message={authErr} />}
+          {mode === "setup" && (
+            <>
+              <Field label="الاسم"><Input value={login.name} onChange={(e) => setLogin({ ...login, name: e.target.value })} /></Field>
+              <Field label="مفتاح التثبيت" hint="ADMIN_SETUP_KEY اللي متسجل على سيرفر الـAPI">
+                <Input dir="ltr" value={login.setupKey} onChange={(e) => setLogin({ ...login, setupKey: e.target.value })} />
+              </Field>
+            </>
+          )}
+          <Field label="الإيميل"><Input dir="ltr" value={login.email} onChange={(e) => setLogin({ ...login, email: e.target.value })} /></Field>
+          <Field label="الباسورد"><Input dir="ltr" type="password" value={login.password} onChange={(e) => setLogin({ ...login, password: e.target.value })} /></Field>
+          <Button className="btn-block" onClick={doAuth}>دخول</Button>
+        </Card>
+      </div>
     );
-  }, [overview]);
-
-  const pendingPayouts = payouts.filter((p) => p.status === "requested" || p.status === "approved");
-
-  if (!ready || !authed || denied) {
-    return <Guard ready={ready} authed={authed} denied={denied} roleLabel="أدمن المنصة">{null}</Guard>;
   }
-  if (loading) return <Loading text="بجيب بيانات المنصة…" />;
-  if (error) return <ErrorBox message={errorMessage(error)} onRetry={load} />;
 
   return (
     <div className="stack">
       <PageHeader
-        title="مركز التحكم"
-        subtitle="كل المستأجرين، الاستخدام، والإيراد في مكان واحد."
-        actions={
-          <>
-            <Button variant="ghost" onClick={load}>تحديث</Button>
-            <Link href="/admin/billing/" className="btn btn-soft btn-sm">الاشتراكات</Link>
-          </>
-        }
+        title="مركز تحكم المنصة"
+        subtitle="كل المدرسين والطلاب والاشتراكات والأرباح — من شاشة واحدة."
+        actions={<Button variant="ghost" size="sm" onClick={load}>تحديث</Button>}
       />
+      {err && <ErrorBox message={err} onRetry={load} />}
+      {loading && !data.revenue && <Loading />}
 
-      <Notice tone="warn">
-        حسابك أدمن منصة — بيشوف كل المستأجرين من غير فلتر العزل. كل عملية كتابة لازم تكون مقصودة،
-        وده البايباس الوحيد الموجود في طبقة العزل.
-      </Notice>
-
-      <div className="stat-grid">
-        <Stat label="مستأجرين نشطين" value={num(overview.length)} hint="أكاديميات على المنصة" accent />
-        <Stat label="إجمالي الطلاب" value={num(totals.students)} hint="على كل الأكاديميات" />
-        <Stat label="إجمالي الكورسات" value={num(totals.courses)} hint="منشورة ومسودات" />
-        <Stat label="إيراد مسجّل" value={`${money(totals.revenue)} ج.م`} hint="من دفتر المدفوعات" />
+      <div className="kpi-grid">
+        <div className="kpi brand">
+          <span className="k-label">إجمالي المبيعات</span>
+          <span className="k-value tabular">{money(totals.gross || 0)} ج.م</span>
+          <span className="k-hint">{num(totals.paidCount || 0)} عملية مدفوعة</span>
+        </div>
+        <div className="kpi">
+          <span className="k-label">عمولة المنصة</span>
+          <span className="k-value tabular">{money(totals.commission || 0)} ج.م</span>
+          <span className="k-hint">صافي المدرسين: {money(totals.net || 0)}</span>
+        </div>
+        <div className="kpi">
+          <span className="k-label">الأكاديميات</span>
+          <span className="k-value tabular">{num(totals.tenants || tenants.length)}</span>
+          <span className="k-hint">{num(teachers.length)} مدرس</span>
+        </div>
+        <div className="kpi">
+          <span className="k-label">الطلاب</span>
+          <span className="k-value tabular">{num(totals.students || students.length)}</span>
+          <span className="k-hint">{num(totals.pendingCount || 0)} دفعة معلقة</span>
+        </div>
       </div>
 
-      <div className="grid-2" style={{ alignItems: "start" }}>
-        <Card>
-          <div className="row-between" style={{ marginBottom: ".6rem" }}>
-            <h2 className="section-title">المستأجرين والاستخدام</h2>
-            <Link href="/admin/tenants/" className="small bold" style={{ color: "var(--brand)" }}>التفاصيل</Link>
-          </div>
-          {overview.length === 0 ? (
-            <EmptyState title="مفيش أكاديميات لسه">أول ما مدرس يسجّل، الأكاديمية هتظهر هنا.</EmptyState>
-          ) : (
-            <div className="table-wrap">
-              <table className="table" style={{ minWidth: 520 }}>
-                <thead>
-                  <tr><th>الأكاديمية</th><th>الباقة</th><th>طلاب</th><th>كورسات</th><th>إيراد</th></tr>
-                </thead>
-                <tbody>
-                  {overview.slice(0, 8).map((row) => (
-                    <tr key={String(row.tenant?._id || row.tenant?.slug)}>
-                      <td>
-                        <strong className="small">{row.tenant?.name || "—"}</strong>
-                        <div className="tiny muted" dir="ltr">{row.tenant?.slug || "—"}</div>
-                      </td>
-                      <td><Badge tone={row.tenant?.plan === "trial" ? "warn" : "brand"}>{row.tenant?.plan || "trial"}</Badge></td>
-                      <td className="tabular">{num(row.students)}</td>
-                      <td className="tabular">{num(row.courses)}</td>
-                      <td className="tabular bold">{money(row.revenue)} ج.م</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Card>
+      <div className="tabs">
+        {TABS.map((t) => (
+          <button key={t.id} className={`tab ${tab === t.id ? "active" : ""}`} onClick={() => setTab(t.id)}>{t.label}</button>
+        ))}
+      </div>
 
-        <div className="stack">
+      {tab === "overview" && (
+        <div className="split">
           <Card>
-            <h2 className="card-title">أموال المنصة</h2>
-            <div className="stack-sm" style={{ marginTop: ".6rem" }}>
-              <div className="row-between"><span className="small muted">إجمالي التحصيل</span><strong className="tabular">{money(moneyData?.totals?.gross)} ج.م</strong></div>
-              <div className="row-between"><span className="small muted">عمولة المنصة</span><strong className="tabular">{money(moneyData?.totals?.commission)} ج.م</strong></div>
-              <div className="row-between"><span className="small muted">مستحق للمدرسين</span><strong className="tabular">{money(moneyData?.totals?.owed)} ج.م</strong></div>
-            </div>
-            <Link href="/admin/billing/" className="btn btn-ghost btn-sm btn-block" style={{ marginTop: ".8rem" }}>كل الفواتير والتحويلات</Link>
-          </Card>
-
-          <Card>
-            <div className="row-between">
-              <h2 className="card-title" style={{ marginBottom: 0 }}>طلبات التحويل</h2>
-              <Badge tone={pendingPayouts.length ? "warn" : "ok"}>{num(pendingPayouts.length)} معلّق</Badge>
-            </div>
-            {pendingPayouts.length === 0 ? (
-              <p className="small muted" style={{ marginTop: ".5rem" }}>مفيش طلبات تحويل معلقة.</p>
+            <h2 className="card-title">الإيراد الشهري</h2>
+            {months.length === 0 ? (
+              <EmptyState title="مفيش مدفوعات لسه">أول اشتراك مدفوع هيظهر هنا.</EmptyState>
             ) : (
-              <div className="stack-sm" style={{ marginTop: ".6rem" }}>
-                {pendingPayouts.slice(0, 4).map((p) => (
-                  <div key={String(p._id)} className="row-between small">
-                    <span>{p.tenantName || "أكاديمية"}</span>
-                    <span className="tabular bold">{money(p.amountEgp)} ج.م</span>
-                  </div>
-                ))}
+              <div className="bars" style={{ marginBottom: "1.3rem" }}>
+                {months.map((m) => {
+                  const max = Math.max(...months.map((x) => x.gross || 1));
+                  return (
+                    <div key={m.month} className="bar" style={{ height: `${Math.max(4, ((m.gross || 0) / max) * 100)}%` }} title={`${m.month}: ${money(m.gross)}`}>
+                      <span>{m.month.slice(5)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            <div className="divider" />
+            <h3 style={{ fontSize: ".95rem" }}>أكبر الأكاديميات</h3>
+            <div className="timeline" style={{ marginTop: ".5rem" }}>
+              {[...tenants].sort((a, b) => b.revenue - a.revenue).slice(0, 5).map((t) => (
+                <div className="t-item" key={t._id}>
+                  <span className="t-dot" />
+                  <span style={{ flex: 1 }}>{t.name} <span className="tiny muted">({t.students} طالب)</span></span>
+                  <span className="tabular small">{money(t.revenue)} ج.م</span>
+                </div>
+              ))}
+            </div>
+          </Card>
+          <Card>
+            <h2 className="card-title">آخر المدفوعات</h2>
+            {(data.revenue?.recent || []).length === 0 ? (
+              <p className="muted small">مفيش مدفوعات.</p>
+            ) : (
+              <div className="table-wrap">
+                <table className="data-table">
+                  <thead><tr><th>الأكاديمية</th><th>المبلغ</th><th>الحالة</th><th>التاريخ</th></tr></thead>
+                  <tbody>
+                    {(data.revenue?.recent || []).slice(0, 8).map((p: Any) => (
+                      <tr key={p._id}>
+                        <td>{p.tenantName}</td>
+                        <td className="tabular">{money(p.amount)}</td>
+                        <td><Badge tone={p.status === "paid" ? "ok" : p.status === "pending" ? "warn" : "default"}>{p.status}</Badge></td>
+                        <td className="tiny">{p.at ? arDate(p.at) : "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
           </Card>
         </div>
-      </div>
+      )}
 
-      <Card className="card-flat" style={{ background: "var(--surface-2)" }}>
-        <div className="row-between">
-          <div>
-            <strong className="small">آخر فحص للمنصة</strong>
-            <div className="tiny muted">الحالة والاختبارات على السيرفر من صفحة الحالة.</div>
+      {tab === "teachers" && (
+        <Card>
+          <h2 className="card-title">المدرسون والأكاديميات</h2>
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead><tr><th>المدرس</th><th>الأكاديمية</th><th>الباقة</th><th>طلاب</th><th>كورسات</th><th>إيراد</th><th>تحكم</th></tr></thead>
+              <tbody>
+                {teachers.map((t: Any) => (
+                  <tr key={t._id}>
+                    <td><strong>{t.name}</strong><div className="tiny muted">{t.email || t.phone || "—"}</div></td>
+                    <td>{t.tenantName}<div className="tiny muted">/{t.tenantSlug}</div></td>
+                    <td>
+                      <Select
+                        value={t.plan}
+                        onChange={(e) => setTenant(t.tenantId, { plan: e.target.value })}
+                        style={{ minWidth: 110 }}
+                      >
+                        <option value="trial">trial</option>
+                        <option value="basic">basic</option>
+                        <option value="pro">pro</option>
+                        <option value="center">center</option>
+                      </Select>
+                    </td>
+                    <td className="tabular">{num(t.students)}</td>
+                    <td className="tabular">{num(t.courses)}</td>
+                    <td className="tabular">{money(t.revenue)}</td>
+                    <td>
+                      <Button size="sm" variant="ghost" onClick={() => setTenant(t.tenantId, { status: t.status === "active" ? "suspended" : "active" })}>
+                        {t.status === "active" ? "إيقاف" : "تفعيل"}
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-          <Link href="/status/" className="btn btn-ghost btn-sm">حالة المنصة</Link>
+          {teachers.length === 0 && <EmptyState title="مفيش مدرسين">لسه محدش عمل أكاديمية.</EmptyState>}
+        </Card>
+      )}
+
+      {tab === "students" && (
+        <Card>
+          <div className="row-between">
+            <h2 className="card-title">كل الطلاب ({num(students.length)})</h2>
+            <Input placeholder="دوّر بالاسم أو الإيميل…" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 240 }} />
+          </div>
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead><tr><th>الطالب</th><th>الأكاديمية</th><th>الصف</th><th>كورسات</th><th>دفع</th><th>تقدم</th></tr></thead>
+              <tbody>
+                {filteredStudents.slice(0, 100).map((s: Any) => (
+                  <tr key={s._id}>
+                    <td><strong>{s.name}</strong><div className="tiny muted">{s.email || s.phone || "—"}</div></td>
+                    <td>{s.tenantName}</td>
+                    <td>{s.grade || "—"}</td>
+                    <td className="tabular">{num(s.courses)}</td>
+                    <td className="tabular">{money(s.paidTotal)}</td>
+                    <td className="tabular">{num(s.progress)}٪</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {filteredStudents.length === 0 && <EmptyState title="مفيش طلاب مطابقين" />}
+        </Card>
+      )}
+
+      {tab === "subs" && (
+        <Card>
+          <h2 className="card-title">اشتراكات الأكاديميات</h2>
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead><tr><th>الأكاديمية</th><th>الباقة</th><th>الحالة</th><th>حد الطلاب</th><th>حد الكورسات</th><th>المستخدم</th><th>إيراد</th></tr></thead>
+              <tbody>
+                {tenants.map((t: Any) => (
+                  <tr key={t._id}>
+                    <td><strong>{t.name}</strong><div className="tiny muted">/{t.slug}</div></td>
+                    <td><Badge tone="brand">{t.plan}</Badge></td>
+                    <td><Badge tone={t.status === "active" ? "ok" : "warn"}>{t.status}</Badge></td>
+                    <td className="tabular">{t.students} / {t.limits?.students ?? "—"}</td>
+                    <td className="tabular">{t.courses} / {t.limits?.courses ?? "—"}</td>
+                    <td>
+                      <Input
+                        defaultValue={String(t.limits?.students ?? 50)}
+                        style={{ width: 80 }}
+                        inputMode="numeric"
+                        onBlur={(e) => setTenant(t._id, { limits: { students: Number(e.target.value) || 50 } })}
+                      />
+                    </td>
+                    <td className="tabular">{money(t.revenue)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+
+      {tab === "money" && (
+        <div className="split">
+          <Card>
+            <h2 className="card-title">المحفظة والتحصيل</h2>
+            <div className="kpi-grid">
+              <div className="kpi"><span className="k-label">إجمالي المحصل</span><span className="k-value tabular">{money(data.money?.collected ?? totals.gross ?? 0)}</span></div>
+              <div className="kpi"><span className="k-label">عمولة المنصة</span><span className="k-value tabular">{money(data.money?.commission ?? totals.commission ?? 0)}</span></div>
+              <div className="kpi"><span className="k-label">مستحق للمدرسين</span><span className="k-value tabular">{money(data.money?.net ?? totals.net ?? 0)}</span></div>
+            </div>
+            <p className="tiny muted" style={{ marginTop: ".6rem" }}>
+              التحصيل الحقيقي (فوري/فودافون كاش/إنستاباي) محتاج مفاتيح تاجر. دلوقتي المنصة بتسجّل الطلبات والأكواد.
+            </p>
+          </Card>
+          <Card>
+            <h2 className="card-title">طلبات السحب</h2>
+            {(data.payouts?.payouts || []).length === 0 ? (
+              <p className="muted small">مفيش طلبات سحب.</p>
+            ) : (
+              <div className="table-wrap">
+                <table className="data-table">
+                  <thead><tr><th>الأكاديمية</th><th>المبلغ</th><th>الحالة</th></tr></thead>
+                  <tbody>
+                    {(data.payouts?.payouts || []).map((p: Any) => (
+                      <tr key={p._id}>
+                        <td>{p.tenantName}</td>
+                        <td className="tabular">{money(p.amountEgp)}</td>
+                        <td><Badge tone={p.status === "paid" ? "ok" : "warn"}>{p.status}</Badge></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
         </div>
-        <div className="tiny muted" style={{ marginTop: ".5rem" }}>تاريخ التحميل: {arDate(new Date())}</div>
-      </Card>
+      )}
+
+      <Notice tone="warn">
+        مركز التحكم ده للسوبر أدمن. أي تغيير في الباقة أو الحالة بيتطبق فورًا على الأكاديمية.
+      </Notice>
     </div>
   );
 }

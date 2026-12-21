@@ -1,128 +1,143 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage } from "@/lib/api";
-import { money, num } from "@/lib/format";
-import { Badge, Card, EmptyState, ErrorBox, Loading, PageHeader, ProgressBar, Stat } from "@/components/ui";
+import { useRequireAuth } from "@/lib/auth";
+import { Badge, Button, Card, EmptyState, ErrorBox, Loading, PageHeader, ProgressBar } from "@/components/ui";
+import { arDateTime, num } from "@/lib/format";
+import { Course, lessonsOf, priceLabel, sortByOrder } from "@/lib/course";
+
+type Any = any;
 
 export default function LearnHome() {
-  const { auth, ready, authed } = useRequireAuth(["student"]);
-  const [courses, setCourses] = useState<any[]>([]);
-  const [enrollments, setEnrollments] = useState<any[]>([]);
-  const [profile, setProfile] = useState<any>(null);
-  const [exams, setExams] = useState<any[]>([]);
+  const { auth, ready } = useRequireAuth(["student"]);
+  const [data, setData] = useState<{ courses: Course[]; enrollments: Any[]; meetings: Any[]; assignments: Any }>({
+    courses: [], enrollments: [], meetings: [], assignments: null,
+  });
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<any>(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [c, p, e] = await Promise.allSettled([api<any>("/courses"), api<any>("/profile"), api<any>("/exams")]);
-      if (c.status !== "fulfilled") throw c.reason;
-      setCourses(c.value.courses || []);
-      setEnrollments(c.value.enrollments || []);
-      if (p.status === "fulfilled") setProfile(p.value);
-      if (e.status === "fulfilled") setExams((e.value.exams || []).filter((x: any) => x.published));
-    } catch (err) {
-      setError(err);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const [err, setErr] = useState("");
 
   useEffect(() => {
-    if (ready && authed) load();
-  }, [ready, authed, load]);
+    if (!ready || !auth) return;
+    (async () => {
+      const get = async (p: string) => { try { return await api<Any>(p); } catch { return null; } };
+      const [c, m, a] = await Promise.all([get("/courses"), get("/meetings"), get("/assignments")]);
+      setData({
+        courses: c?.courses || [],
+        enrollments: c?.enrollments || [],
+        meetings: m?.meetings || [],
+        assignments: a || null,
+      });
+      setLoading(false);
+    })();
+  }, [ready, auth]);
 
-  const rows = useMemo(() => {
-    return enrollments.map((enr: any) => {
-      const course = courses.find((c: any) => String(c._id) === String(enr.courseId));
-      return { enr, course };
-    }).filter((r: any) => r.course);
-  }, [courses, enrollments]);
+  const enrolled = useMemo(() => {
+    return data.enrollments
+      .map((e) => ({ enrollment: e, course: data.courses.find((c) => String(c._id) === String(e.courseId)) }))
+      .filter((x) => x.course);
+  }, [data]);
 
-  const activeEnrollments = rows.filter((r: any) => r.enr.paid === true || (r.enr.paidTotal ?? 0) > 0);
-  const allExams = exams;
-  const prof = profile?.profile;
+  const available = data.courses.filter(
+    (c) => !data.enrollments.some((e) => String(e.courseId) === String(c._id))
+  );
 
-  if (!ready || !authed) return <Loading />;
-  if (loading) return <Loading text="بجيب كورساتك…" />;
-  if (error) return <ErrorBox message={errorMessage(error)} onRetry={load} />;
+  const nextLesson = (course: Course, e: Any) => {
+    const done: string[] = (e.completedLessons || []).map(String);
+    return sortByOrder(course.lessons).find((l) => !done.includes(String(l._id)));
+  };
+
+  const upcoming = data.meetings.filter((m: Any) => m.status !== "ended").slice(0, 3);
+  const pendingAssignments = (data.assignments?.assignments || []).filter(
+    (a: Any) => !(data.assignments?.submissions || []).some((s: Any) => String(s.assignmentId) === String(a._id))
+  );
+
+  if (!ready || loading) return <Loading />;
 
   return (
     <div className="stack">
       <PageHeader
-        title={`أهلاً بيك${prof?.name ? `، ${prof.name}` : ""}`}
-        subtitle="مساحة الطالب — كورساتك، تقدمك، وامتحاناتك"
-        actions={
-          <>
-            {auth?.tenantSlug && <Link href={`/s/${auth.tenantSlug}/`} className="btn btn-ghost">المتجر</Link>}
-            <Link href="/me/" className="btn btn-primary">حسابي وكورساتي</Link>
-          </>
-        }
+        title={`مساحتي${auth?.name ? " — " + auth.name : ""}`}
+        subtitle="كورساتك، الواجبات، والحصص الجاية في مكان واحد."
+        actions={<>
+          <Link className="btn btn-ghost btn-sm" href="/learn/ask">اسأل المعلم</Link>
+          <Link className="btn btn-primary btn-sm" href="/learn/meetings">حصصي</Link>
+        </>}
       />
+      {err && <ErrorBox message={err} />}
 
-      <div className="stat-grid">
-        <Stat label="نقاط XP" value={num(prof?.xp || 0)} hint={`المستوى ${prof?.level || 1}`} accent />
-        <Stat label="متوسط الدرجات" value={`${num(prof?.avgScore || 0)}%`} hint={`${profile?.attempts?.length || 0} محاولة`} />
-        <Stat label="كورساتي المفتوحة" value={num(activeEnrollments.length)} hint={`${rows.length} اشتراك مسجّل`} />
-        <Stat label="امتحانات متاحة" value={num(allExams.length)} hint="تصحيح آلي على السيرفر" />
+      <div className="kpi-grid">
+        <div className="kpi brand">
+          <span className="k-label">كورساتي</span>
+          <span className="k-value tabular">{num(enrolled.length)}</span>
+          <span className="k-hint">{available.length} كورس متاح للاشتراك</span>
+        </div>
+        <div className="kpi">
+          <span className="k-label">واجبات مستنية</span>
+          <span className="k-value tabular">{num(pendingAssignments.length)}</span>
+          <span className="k-hint">{data.assignments?.assignments?.length || 0} إجمالي</span>
+        </div>
+        <div className="kpi">
+          <span className="k-label">حصص قادمة</span>
+          <span className="k-value tabular">{num(upcoming.length)}</span>
+          <span className="k-hint">{upcoming[0] ? arDateTime(upcoming[0].startsAt) : "مفيش حصة مجدولة"}</span>
+        </div>
+        <div className="kpi">
+          <span className="k-label">متوسط التقدم</span>
+          <span className="k-value tabular">
+            {enrolled.length ? `${Math.round(enrolled.reduce((n, x) => n + (x.enrollment.progressPct || 0), 0) / enrolled.length)}٪` : "—"}
+          </span>
+        </div>
       </div>
 
-      <div className="grid-2">
+      <div className="split">
         <div className="stack">
           <Card>
-            <div className="row-between" style={{ marginBottom: ".6rem" }}>
-              <h2 className="section-title">كورساتي</h2>
-              <span className="tiny muted">{rows.length} اشتراك</span>
-            </div>
-            {rows.length === 0 ? (
-              <EmptyState
-                title="مفيش كورسات مسجّلة لسه"
-                action={auth?.tenantSlug ? <Link href={`/s/${auth.tenantSlug}/`} className="btn btn-primary btn-sm">روح للمتجر</Link> : <Link href="/me/" className="btn btn-primary btn-sm">استكشف الكورسات</Link>}
-              >
-                سجّل في كورس من متجر الأكاديمية، وبعد الدفع هتلاقي دروسك هنا.
+            <h2 className="card-title">كمّل من حيث ما وقفت</h2>
+            {enrolled.length === 0 ? (
+              <EmptyState title="مشترك في كورس لسه" action={<Link className="btn btn-primary btn-sm" href={`/s/?t=${auth?.tenantSlug || ""}`}>اتفرج على كورسات الأكاديمية</Link>}>
+                اختار كورس من متجر الأكاديمية واشترك.
               </EmptyState>
             ) : (
-              <div className="stack-sm">
-                {rows.map(({ enr, course }: any) => {
-                  const paid = enr.paid === true || (enr.paidTotal ?? 0) > 0;
-                  const lessons = (course.lessons || []).filter((l: any) => l.published);
-                  const nextLesson = lessons.find((l: any) => !(enr.completedLessons || []).map(String).includes(String(l._id))) || lessons[0];
-                  const progress = enr.progressPct ?? 0;
+              <div className="stack">
+                {enrolled.map(({ course, enrollment }) => {
+                  const nl = nextLesson(course, enrollment);
                   return (
-                    <div key={String(enr._id)} className="card card-flat" style={{ padding: ".9rem" }}>
-                      <div className="row-between">
-                        <div>
-                          <strong>{course.title}</strong>
-                          <div className="tiny muted">
-                            {lessons.length} درس · <span className="tabular">{money(course.price)} ج</span>
-                          </div>
-                        </div>
-                        <Badge tone={paid ? "ok" : "warn"}>{paid ? "مشترك ومدفوع" : "بانتظار الدفع"}</Badge>
+                    <div className="list-item" key={course._id}>
+                      <div style={{ flex: 1 }}>
+                        <strong className="small">{course.title}</strong>
+                        <div style={{ margin: ".35rem 0" }}><ProgressBar value={enrollment.progressPct || 0} /></div>
+                        <div className="tiny muted">{Math.round(enrollment.progressPct || 0)}٪ خلصت</div>
                       </div>
-                      <div style={{ margin: ".7rem 0 .4rem" }}>
-                        <div className="row-between tiny muted"><span>التقدم</span><span>{progress}%</span></div>
-                        <ProgressBar value={progress} />
-                      </div>
-                      <div className="row">
-                        {paid && nextLesson ? (
-                          <Link href={`/learn/lesson/?id=${nextLesson._id}`} className="btn btn-primary btn-sm">كمّل الدرس</Link>
-                        ) : !paid ? (
-                          <Link href={`/me/?course=${course._id}`} className="btn btn-primary btn-sm">أكمل الدفع</Link>
-                        ) : (
-                          <span className="tiny muted">مفيش دروس منشورة لسه</span>
-                        )}
-                        {paid && (
-                          <Link href={`/learn/exam/?course=${course._id}`} className="btn btn-ghost btn-sm">امتحانات الكورس</Link>
-                        )}
-                      </div>
+                      {nl ? (
+                        <Link className="btn btn-primary btn-sm" href={`/learn/lesson/?id=${nl._id}`}>كمّل: {nl.title}</Link>
+                      ) : (
+                        <Badge tone="ok">خلصت الكورس</Badge>
+                      )}
                     </div>
                   );
                 })}
+              </div>
+            )}
+          </Card>
+
+          <Card>
+            <div className="row-between">
+              <h2 className="card-title">كورسات متاحة</h2>
+              <Link className="tiny" style={{ color: "var(--brand)" }} href={`/s/?t=${auth?.tenantSlug || ""}`}>المتجر</Link>
+            </div>
+            {available.length === 0 ? (
+              <p className="muted small">مفيش كورسات تانية منشورة دلوقتي.</p>
+            ) : (
+              <div className="meet-grid">
+                {available.map((c) => (
+                  <div className="meet-card" key={c._id}>
+                    <strong>{c.title}</strong>
+                    <div className="tiny muted">{c.lessons?.length || 0} درس • {priceLabel(c)}</div>
+                    <Link className="btn btn-soft btn-sm" href={`/course/?id=${c._id}`}>التفاصيل والاشتراك</Link>
+                  </div>
+                ))}
               </div>
             )}
           </Card>
@@ -130,48 +145,50 @@ export default function LearnHome() {
 
         <div className="stack">
           <Card>
-            <div className="row-between" style={{ marginBottom: ".6rem" }}>
-              <h2 className="section-title">امتحانات متاحة</h2>
-              <Link href="/learn/exam/" className="small bold" style={{ color: "var(--brand)" }}>الكل</Link>
-            </div>
-            {allExams.length === 0 ? (
-              <EmptyState title="مفيش امتحانات منشورة لسه">
-                أول ما المدرس ينشر امتحان، هيظهر هنا جاهز تبدأه.
-              </EmptyState>
+            <h2 className="card-title">حصص قادمة</h2>
+            {upcoming.length === 0 ? (
+              <p className="muted small">مفيش حصص مجدولة.</p>
             ) : (
-              <div>
-                {allExams.slice(0, 6).map((ex: any) => {
-                  const c = courses.find((x: any) => String(x._id) === String(ex.courseId));
-                  return (
-                    <div key={ex._id} className="list-item">
-                      <div>
-                        <div className="bold small">{ex.title}</div>
-                        <div className="tiny muted">
-                          {c?.title || "كورس"} · {ex.durationMin || 20} دقيقة · {(ex.questions || []).length} سؤال
-                        </div>
-                      </div>
-                      <Link href={`/learn/exam/?id=${ex._id}`} className="btn btn-soft btn-sm">ابدأ</Link>
+              <div className="stack-sm">
+                {upcoming.map((m: Any) => (
+                  <div className="list-item" key={m._id}>
+                    <div>
+                      <div className="small bold">{m.title}</div>
+                      <div className="tiny muted">{arDateTime(m.startsAt)}</div>
                     </div>
-                  );
-                })}
+                    <Link className="btn btn-primary btn-sm" href={`/meet/?id=${m._id}`}>ادخل</Link>
+                  </div>
+                ))}
               </div>
             )}
           </Card>
 
           <Card>
-            <h2 className="section-title" style={{ marginBottom: ".6rem" }}>لوحة الترتيب</h2>
-            <div className="list-item">
-              <div className="row">
-                <span className="avatar">{prof?.name?.charAt(0) || auth?.name?.charAt(0) || "ط"}</span>
-                <div>
-                  <div className="bold small">{prof?.name || auth?.name || "أنت"} <Badge tone="brand">أنت</Badge></div>
-                  <div className="tiny muted">مستوى {prof?.level || 1}</div>
-                </div>
-              </div>
-              <strong className="tabular">{num(prof?.xp || 0)}</strong>
+            <div className="row-between">
+              <h2 className="card-title">واجبات</h2>
+              <Link className="tiny" style={{ color: "var(--brand)" }} href="/learn/assignments">الكل</Link>
             </div>
-            <p className="tiny muted" style={{ marginTop: ".5rem" }}>اجمع نقاط من الامتحانات والمسابقات عشان تطلع في الترتيب.</p>
-            <Link href="/contests/" className="btn btn-ghost btn-sm" style={{ marginTop: ".5rem" }}>المسابقات المفتوحة</Link>
+            {pendingAssignments.length === 0 ? (
+              <p className="muted small">مفيش واجب مستني منك.</p>
+            ) : (
+              <div className="stack-sm">
+                {pendingAssignments.slice(0, 3).map((a: Any) => (
+                  <div className="list-item" key={a._id}>
+                    <div>
+                      <div className="small bold">{a.title}</div>
+                      <div className="tiny muted">{a.dueAt ? `تسليم قبل ${arDateTime(a.dueAt)}` : "بلا موعد"}</div>
+                    </div>
+                    <Link className="btn btn-ghost btn-sm" href="/learn/assignments">سلّم</Link>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+
+          <Card>
+            <h2 className="card-title">محتاج مساعدة؟</h2>
+            <p className="muted small">اسأل المساعد من محتوى الدرس، ولو مش لاقي إجابة بيتبعت للمدرس.</p>
+            <Link className="btn btn-primary btn-sm" href="/learn/ask">اسأل المعلم</Link>
           </Card>
         </div>
       </div>
