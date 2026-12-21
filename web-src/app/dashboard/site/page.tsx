@@ -51,6 +51,11 @@ export default function SiteEditor() {
 
   useEffect(() => { if (ready && auth) load(); }, [ready, auth, load]);
 
+  // اختيار أول قسم تلقائيًا — عشان المحرر يفتح جاهز للتعديل
+  useEffect(() => {
+    if (!sel && site?.sections?.length) setSel(site.sections[0].id);
+  }, [sel, site]);
+
   const persist = useCallback(async (next: Any) => {
     setSave("saving");
     try {
