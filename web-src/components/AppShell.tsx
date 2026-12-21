@@ -78,6 +78,7 @@ function navFor(role?: string, tenantSlug?: string): { group?: string; items: Na
         { href: "/learn/ask", label: "اسأل المعلم", icon: "chat" },
         { href: "/learn/assignments", label: "واجباتي", icon: "clip" },
         { href: "/learn/meetings", label: "حصصي", icon: "video" },
+      { href: "/learn/ask", label: "اسأل", icon: "chat" },
         { href: "/me", label: "حسابي وكورساتي", icon: "book" },
         { href: "/contests", label: "المسابقات", icon: "trophy" },
         { href: storeHref, label: "متجر الأكاديمية", icon: "store" },
@@ -127,6 +128,8 @@ function mobileNavFor(role?: string, tenantSlug?: string): NavItem[] {
       { href: "/dashboard/students", label: "الطلاب", icon: "users" },
       { href: "/dashboard/assignments", label: "واجبات", icon: "clip" },
       { href: "/dashboard/meetings", label: "حصص", icon: "video" },
+      { href: "/dashboard/site", label: "موقعي", icon: "globe" },
+      { href: "/dashboard/subscription", label: "الباقة", icon: "shield" },
     ];
   }
   if (role === "student") {

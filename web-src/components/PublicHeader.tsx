@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { API_BASE } from "@/lib/api";
 
 export function PublicHeader({
   tenantName,
@@ -16,6 +17,7 @@ export function PublicHeader({
 }) {
   const defaultLinks = links || [
     { href: "/plans", label: "الباقات" },
+    { href: `${API_BASE}/directory`, label: "دليل الأكاديميات" },
     { href: "/contests", label: "المسابقات" },
     { href: "/status", label: "الحالة" },
   ];

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { PublicFooter, PublicHeader } from "@/components/PublicHeader";
 import { Badge, Card } from "@/components/ui";
-import { api } from "@/lib/api";
+import { api, API_BASE } from "@/lib/api";
 import { arDate, num } from "@/lib/format";
 
 const FEATURES = [
@@ -45,6 +45,7 @@ export default function HomePage() {
       <PublicHeader
         links={[
           { href: "/plans", label: "الباقات" },
+          { href: `${API_BASE}/directory`, label: "دليل الأكاديميات" },
           { href: "/contests", label: "المسابقات" },
           { href: "/status", label: "الحالة" },
           { href: "/start", label: "ابدأ مجانًا" },
