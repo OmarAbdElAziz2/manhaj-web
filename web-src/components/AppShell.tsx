@@ -25,6 +25,7 @@ const FEATURE_BY_HREF: Record<string, string> = {
   "/dashboard/money": "coupons",
   "/dashboard/contests": "contests",
   "/dashboard/site": "site",
+  "/dashboard/certificates": "certificates",
 };
 
 const ICONS: Record<string, React.ReactNode> = {
@@ -74,6 +75,7 @@ function navFor(role?: string, tenantSlug?: string): { group?: string; items: Na
           { href: "/dashboard/assignments", label: "الواجبات", icon: "clip" },
           { href: "/dashboard/meetings", label: "الحصص المباشرة", icon: "video" },
           { href: "/dashboard/contests", label: "المسابقات", icon: "trophy" },
+          { href: "/dashboard/certificates", label: "الشهادات", icon: "clip" },
         ],
       },
       {
