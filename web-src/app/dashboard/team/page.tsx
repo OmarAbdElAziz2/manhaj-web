@@ -28,10 +28,12 @@ export default function TeamPage() {
     try {
       const res = await api<Any>("/team");
       setData(res);
-      if (!mRole && res.roles?.length) setMRole(res.roles[0].id);
     } catch (e) { setErr(errorMessage(e)); } finally { setLoading(false); }
-  }, [mRole]);
+  }, []);
   useEffect(() => { if (ready && auth) load(); }, [ready, auth, load]);
+  useEffect(() => {
+    if (!mRole && data?.roles?.length) setMRole(data.roles[0].id);
+  }, [data, mRole]);
 
   const saveRole = async (role: Any) => {
     setBusy(`role:${role.id}`); setErr(""); setMsg("");
