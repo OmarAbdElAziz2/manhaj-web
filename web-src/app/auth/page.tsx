@@ -37,8 +37,9 @@ export default function AuthPage() {
   }, []);
 
   const go = (role?: string) => {
-    const target = next || ROLE_HOME[role || ""] || "/dashboard";
-    router.replace(target);
+    const target = next || ROLE_HOME[role || ""] || "/dashboard/";
+    // نقلة كاملة: الجلسة بتتقرأ من التخزين من أول وجديد، فالواجهة مبتفضلش على حالة قديمة
+    window.location.href = `${BASE_PATH}${target}`;
   };
 
   const submit = async () => {
