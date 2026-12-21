@@ -1,0 +1,219 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { PublicFooter, PublicHeader } from "@/components/PublicHeader";
+import { Badge, Button, Card, EmptyState, ErrorBox, Loading, Notice } from "@/components/ui";
+import { api, errorMessage } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { arDate, money, num, PAYMENT_STATUS_LABEL, PLANS } from "@/lib/format";
+
+export default function PlansPage() {
+  const { auth, ready } = useAuth();
+  const [tenant, setTenant] = useState<any>(null);
+  const [invoices, setInvoices] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<any>(null);
+  const [notice, setNotice] = useState<string>("");
+  const [selected, setSelected] = useState<string>("");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      if (auth?.token) {
+        const [t, inv] = await Promise.all([
+          api<any>("/tenant"),
+          api<any>("/invoices").catch(() => ({ invoices: [] })),
+        ]);
+        setTenant(t.tenant || null);
+        setInvoices(inv.invoices || []);
+      }
+    } catch (e) {
+      setError(e);
+    } finally {
+      setLoading(false);
+    }
+  }, [auth?.token]);
+
+  useEffect(() => {
+    if (ready) load();
+  }, [ready, load]);
+
+  const currentPlanId = useMemo(() => {
+    const raw = String(tenant?.plan || "").toLowerCase();
+    const byName = PLANS.find((p) => p.name === tenant?.plan);
+    if (byName) return byName.id;
+    return PLANS.find((p) => p.id === raw)?.id || "";
+  }, [tenant]);
+
+  const currentPlan = PLANS.find((p) => p.id === currentPlanId);
+
+  const choose = (id: string, name: string) => {
+    setSelected(id);
+    setNotice(
+      `اختارت باقة ${name}. تغيير الباقة بيتم من فريق المنصة بعد مراجعة الاستخدام والدفع — مفيش تحصيل حقيقي في النسخة الحالية.`
+    );
+  };
+
+  return (
+    <div className="pub-shell">
+      <PublicHeader
+        links={[
+          { href: "/", label: "الرئيسية" },
+          { href: "/contests", label: "المسابقات" },
+          { href: "/status", label: "الحالة" },
+          { href: "/start", label: "ابدأ مجانًا" },
+        ]}
+        cta={auth ? { href: auth.role === "teacher" ? "/dashboard/" : auth.role === "parent" ? "/parent/" : "/learn/", label: "لوحة التحكم" } : undefined}
+      />
+      <main className="pub-main">
+        <div className="page-head">
+          <div>
+            <h1>الباقات</h1>
+            <p>اختار اللي يناسب حجمك — كل الباقات فيها الموقع والكورسات والامتحانات.</p>
+          </div>
+          {ready && auth && (
+            <Link href={auth.role === "teacher" ? "/dashboard/" : "/"} className="btn btn-ghost btn-sm">لوحة التحكم</Link>
+          )}
+        </div>
+
+        {loading ? (
+          <Loading text="بجيب بيانات باقتك…" />
+        ) : error ? (
+          <ErrorBox message={errorMessage(error)} onRetry={load} />
+        ) : (
+          <>
+            {notice && (
+              <div style={{ marginBottom: "1rem" }}>
+                <Notice tone="warn">{notice}</Notice>
+              </div>
+            )}
+
+            {!ready ? null : auth && currentPlan ? (
+              <Card className="card-flat" style={{ background: "var(--brand-soft)", marginBottom: "1rem" }}>
+                <div className="row-between">
+                  <div>
+                    <div className="small bold">باقتك الحالية: {currentPlan.name}</div>
+                    <div className="tiny muted">
+                      {num(tenant?.limits?.students || currentPlan.limits.students)} طالب ·{" "}
+                      {num(tenant?.limits?.courses || currentPlan.limits.courses)} كورس ·{" "}
+                      {num(tenant?.limits?.storageGb || currentPlan.limits.storageGb)} جيجا تخزين
+                    </div>
+                  </div>
+                  <Badge tone="brand">الحالية</Badge>
+                </div>
+              </Card>
+            ) : !auth ? (
+              <Card className="card-flat" style={{ marginBottom: "1rem" }}>
+                <div className="row-between">
+                  <div>
+                    <div className="small bold">عايز تعرف باقتك؟</div>
+                    <div className="tiny muted">سجّل دخولك كأستاذ عشان تشوف باقتك الحالية وفواتيرك.</div>
+                  </div>
+                  <Link href="/auth/" className="btn btn-primary btn-sm">دخول</Link>
+                </div>
+              </Card>
+            ) : null}
+
+            <div className="grid-3">
+              {PLANS.map((p) => {
+                const isCurrent = p.id === currentPlanId;
+                const isSelected = p.id === selected;
+                return (
+                  <Card
+                    key={p.id}
+                    style={{
+                      borderColor: isCurrent || isSelected ? "var(--brand)" : "var(--line)",
+                      boxShadow: isCurrent ? "0 0 0 2px var(--brand-soft)" : undefined,
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: ".6rem",
+                    }}
+                  >
+                    <div className="row-between">
+                      <h2 className="section-title">{p.name}</h2>
+                      {isCurrent ? <Badge tone="brand">باقتك الحالية</Badge> : p.current ? <Badge tone="accent">الأكثر اختيارًا</Badge> : null}
+                    </div>
+                    <div>
+                      <strong style={{ fontSize: "1.7rem", color: "var(--brand)" }}>{p.price === 0 ? "مجانًا" : money(p.price)}</strong>
+                      {p.price > 0 && <span className="small muted"> ج.م / {p.period}</span>}
+                    </div>
+                    <div className="small muted">{p.students}</div>
+                    <ul className="stack-sm small" style={{ marginTop: ".35rem" }}>
+                      {p.features.map((f) => (
+                        <li key={f} className="row" style={{ gap: ".4rem" }}>
+                          <span style={{ color: "var(--ok)" }}>✓</span>
+                          <span>{f}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <div style={{ marginTop: "auto", paddingTop: ".5rem" }}>
+                      <Button
+                        variant={isCurrent ? "soft" : "primary"}
+                        className="btn-block"
+                        disabled={isCurrent}
+                        onClick={() => choose(p.id, p.name)}
+                      >
+                        {isCurrent ? "باقتك الحالية" : p.id === "trial" ? "ابدأ التجربة" : "اختار الباقة"}
+                      </Button>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+
+            <div className="grid-2" style={{ marginTop: "1rem", alignItems: "start" }}>
+              <Card>
+                <h2 className="card-title">فواتيرك</h2>
+                {!auth ? (
+                  <EmptyState title="سجّل دخولك عشان تشوف فواتيرك" action={<Link href="/auth/" className="btn btn-primary btn-sm">دخول</Link>}>
+                    الفواتير مرتبطة بحساب الأستاذ والأكاديمية.
+                  </EmptyState>
+                ) : invoices.length === 0 ? (
+                  <EmptyState title="مفيش فواتير لسه">أول ما يبقى فيه اشتراك أو ترقية، الفاتورة هتظهر هنا.</EmptyState>
+                ) : (
+                  <div className="table-wrap">
+                    <table className="table" style={{ minWidth: 420 }}>
+                      <thead>
+                        <tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th><th>الحالة</th></tr>
+                      </thead>
+                      <tbody>
+                        {invoices.map((inv) => (
+                          <tr key={String(inv._id)}>
+                            <td className="small muted">{arDate(inv.createdAt || inv.issuedAt)}</td>
+                            <td>{inv.title || "اشتراك"}</td>
+                            <td className="tabular bold">{money(inv.amount)} ج.م</td>
+                            <td>
+                              <Badge tone={inv.status === "paid" ? "ok" : "warn"}>
+                                {PAYMENT_STATUS_LABEL[inv.status] || inv.status || "—"}
+                              </Badge>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </Card>
+
+              <Card>
+                <h2 className="card-title">الدفع والترقية</h2>
+                <p className="small muted" style={{ marginTop: ".4rem", lineHeight: 1.9 }}>
+                  الدفع في النسخة الحالية محاكاة بالكامل: مفيش بطاقة، ومفيش تحصيل، ومفيش فاتورة ضريبية.
+                  الترقية بتغيّر حدود حسابك بعد مراجعة فريق المنصة. التحصيل الحقيقي بيمرّ من بوابة دفع
+                  لما يبقى فيه حساب تاجر مربوط.
+                </p>
+                <div className="row" style={{ marginTop: ".8rem" }}>
+                  <Link href="/status/" className="btn btn-ghost btn-sm">إيه اللي شغال دلوقتي؟</Link>
+                  <Link href="/start/" className="btn btn-soft btn-sm">أنشئ أكاديمية</Link>
+                </div>
+              </Card>
+            </div>
+          </>
+        )}
+      </main>
+      <PublicFooter />
+    </div>
+  );
+}

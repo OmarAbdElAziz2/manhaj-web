@@ -1,7 +1,7 @@
 # manhaj-web - منهاج frontend (Next.js 14, static export)
 
 Frontend for منهاج, the multi-tenant Egyptian EdTech platform, rebuilt as a real
-Next.js 14 App Router source project. The original frontend existed only as compiled output.
+Next.js 14 App Router source project.
 
 - **Live site:** https://omarabdelaziz2.github.io/manhaj-web/
 - **API it talks to:** https://manhaj-eta.vercel.app (repo `manhaj-api`)
@@ -10,14 +10,14 @@ Next.js 14 App Router source project. The original frontend existed only as comp
 
 - `docs/` - the built static site GitHub Pages serves (basePath `/manhaj-web`, `.nojekyll` included).
 - `web-src/` - the source: `app/`, `components/`, `lib/`, configs.
-- `DEPLOY-PAGES.md` - the deploy notes for this bundle.
+- `DEPLOY-PAGES.md` - deploy notes for this bundle.
 
-## Routes (18)
+## Routes (43)
 
-`/`, `/auth`, `/course`, `/learn`, `/parent`, `/teacher`, `/dashboard`, `/dashboard/builder`,
-`/dashboard/contests`, `/dashboard/course`, `/dashboard/courses`, `/dashboard/exam`,
-`/dashboard/exams`, `/dashboard/money`, `/dashboard/settings`, `/dashboard/students`,
-`/dashboard/students/detail`, `/dashboard/themes`.
+Landing, auth, plans, start, status, contests, me, offline, course, learn, learn/lesson,
+learn/exam, parent, teacher, dashboard (home, courses, course, builder, exams, exam, students,
+students/detail, money, settings, themes, contests), admin (home, billing, tenants), and the
+public storefront `/s/<slug>/` with its course pages.
 
 ## Build
 
