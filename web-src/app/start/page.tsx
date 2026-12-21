@@ -6,11 +6,13 @@ import { PublicFooter, PublicHeader } from "@/components/PublicHeader";
 import { Badge, Button, Card, Field, Input, Loading, Notice, Select } from "@/components/ui";
 import { api, errorMessage, fieldError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { money, num, PLANS, THEMES } from "@/lib/format";
+import { money, num, PLANS } from "@/lib/format";
+import { SITE_TEMPLATES, PROVIDER_TYPES, STAGE_GROUPS, SUBJECT_LIST } from "@/lib/site-templates";
 
 const SUBJECTS = ["فيزياء", "كيمياء", "أحياء", "رياضيات", "لغة عربية", "لغة إنجليزية", "دراسات", "علوم"];
 const GRADES = ["الأول الثانوي", "الثاني الثانوي", "الثالث الثانوي", "الإعدادي", "الابتدائي", "كل المراحل"];
 const STEPS = ["الحساب", "الباقة", "الأكاديمية", "القالب", "البراند"];
+const KIND_FROM_PROVIDER: Record<string, "teacher" | "centre"> = { centre: "centre" };
 
 function sanitizeSlug(value: string) {
   return value
@@ -29,13 +31,15 @@ export default function StartPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [kind, setKind] = useState<"teacher" | "centre">("teacher");
-  const [planId, setPlanId] = useState("trial");
+  const [planId, setPlanId] = useState("free");
+  const [providerType, setProviderType] = useState("teacher");
   const [academyName, setAcademyName] = useState("");
-  const [subject, setSubject] = useState(SUBJECTS[0]);
-  const [grade, setGrade] = useState(GRADES[2]);
+  const [subjects, setSubjects] = useState<string[]>([SUBJECT_LIST[0]]);
+  const [stages, setStages] = useState<string[]>(["ثانوي ٣"]);
   const [city, setCity] = useState("");
   const [slug, setSlug] = useState("");
-  const [theme, setTheme] = useState("noor");
+  const [template, setTemplate] = useState("nour");
+  const [accentColor, setAccentColor] = useState("#c8912f");
   const [brandColor, setBrandColor] = useState("#0e5c4a");
   const [logo, setLogo] = useState("");
 
@@ -43,9 +47,10 @@ export default function StartPage() {
   const [error, setError] = useState<any>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "error" | "warn"; text: string } | null>(null);
   const [done, setDone] = useState(false);
+  const [published, setPublished] = useState(false);
 
   const plan = PLANS.find((p) => p.id === planId) || PLANS[0];
-  const themeInfo = THEMES.find((t) => t.id === theme) || THEMES[0];
+  const tplInfo = SITE_TEMPLATES.find((t) => t.id === template) || SITE_TEMPLATES[0];
 
   const problems = useMemo(() => {
     const p: Record<string, string> = {};
@@ -58,9 +63,11 @@ export default function StartPage() {
     if (step === 2) {
       if (academyName.trim().length < 2) p.academyName = "اكتب اسم الأكاديمية.";
       if (slug.trim().length < 3) p.slug = "الرابط لازم ٣ حروف على الأقل.";
+      if (!subjects.length) p.subjects = "اختار مادة واحدة على الأقل.";
+      if (!stages.length) p.stages = "اختار مرحلة واحدة على الأقل.";
     }
     return p;
-  }, [step, name, phone, email, password, academyName, slug]);
+  }, [step, name, phone, email, password, academyName, slug, subjects, stages]);
 
   const next = () => {
     setNotice(null);
@@ -104,29 +111,43 @@ export default function StartPage() {
         password,
         tenantSlug: slug.trim(),
         academyName: academyName.trim(),
+        providerType,
+        kind: KIND_FROM_PROVIDER[providerType] || "teacher",
+        subjects,
+        stages,
+        city: city.trim(),
       });
-      const site = {
-        published: true,
-        brandColor,
-        logo: logo || undefined,
-        content: {
-          headline: academyName.trim(),
-          subheadline: `${subject} — ${grade}. شرح من الصفر، امتحانات بتصحيح آلي، ومتابعة لكل طالب.`,
-          ctaText: "ابدأ من أول درس",
-          coursesTitle: "الكورسات المتاحة",
-          aboutTitle: "عن المدرس",
-          aboutText: `${name.trim()} — ${academyName.trim()}${city ? `، ${city}` : ""}.`,
-          contactTitle: "تواصل",
-          contactText: "سجّل، اختار الكورس، وابدأ أول درس في دقايق.",
-        },
-      };
+      const token = session.token;
+
+      // ١) الباقة: مجانية بالكامل، وشرط النشر
       try {
-        await api("/tenant", { method: "PATCH", token: session.token, body: { kind, theme, site, brandColor } });
+        await api("/subscription/activate", { method: "POST", token, body: { plan: planId === "trial" ? "free" : planId } });
       } catch (e) {
-        setNotice({ tone: "warn", text: `الحساب اتعمل، لكن إعدادات الموقع محتاجة مراجعة: ${errorMessage(e)}` });
+        setNotice({ tone: "warn", text: `الحساب اتعمل، لكن تفعيل الباقة محتاج محاولة تانية من لوحة التحكم: ${errorMessage(e)}` });
       }
+
+      // ٢) بيانات المزوّد (نوع + مواد + مراحل) للدليل العام
+      try {
+        await api("/provider", { method: "PATCH", token, body: { providerType, subjects, stages, city: city.trim(), bio: "" } });
+      } catch { /* الحساب شغال، والبيانات تتعدل من الإعدادات */ }
+
+      // ٣) القالب والهوية
+      try {
+        await api("/site", { method: "PATCH", token, body: { template, brandColor, accentColor, logoText: academyName.trim(), logo: logo || undefined } });
+      } catch { /* يعدّلها من محرر الموقع */ }
+
+      // ٤) النشر — بيعدّي على بوابة الباقة
+      let published = false;
+      try {
+        await api("/site/publish", { method: "POST", token, body: {} });
+        published = true;
+      } catch (e) {
+        setNotice({ tone: "warn", text: `موقعك اتعمل وهو محفوظ كمسودة، والنشر محتاج خطوة من لوحة التحكم: ${errorMessage(e)}` });
+      }
+
       patchAuth({ tenantName: academyName.trim(), tenantSlug: slug.trim() });
       setDone(true);
+      setPublished(published);
     } catch (e) {
       setError(e);
       setNotice({ tone: "error", text: errorMessage(e) });
@@ -184,7 +205,7 @@ export default function StartPage() {
               {academyName} على باقة {plan.name}. من لوحة التحكم تقدر تضيف كورساتك، تعدّل القالب، وتنشر موقعك.
             </p>
             <div className="row" style={{ justifyContent: "center", marginTop: "1rem" }}>
-              <Link href={`/s/${slug}/`} className="btn btn-primary">افتح موقعي</Link>
+              <Link href={published ? `/s/${slug}/` : "/dashboard/subscription/"} className="btn btn-primary">{published ? "افتح موقعي" : "فعّل الباقة وانشر"}</Link>
               <Link href="/dashboard/" className="btn btn-ghost">لوحة التحكم</Link>
             </div>
           </Card>
@@ -244,10 +265,9 @@ export default function StartPage() {
                   <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••" dir="ltr" />
                 </Field>
               </div>
-              <Field label="نوع الأكاديمية">
-                <Select value={kind} onChange={(e) => setKind(e.target.value as "teacher" | "centre")}>
-                  <option value="teacher">مدرس — أكاديمية شخصية</option>
-                  <option value="centre">سنتر — عدة مدرسين وقاعات</option>
+              <Field label="إنت مين؟" hint="بيظهر في دليل المنصة، والناس تفلتر بيه">
+                <Select value={providerType} onChange={(e) => setProviderType(e.target.value)}>
+                  {PROVIDER_TYPES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
                 </Select>
               </Field>
             </div>
@@ -257,14 +277,15 @@ export default function StartPage() {
             <div className="stack">
               <div>
                 <h2 className="card-title">اختار باقتك</h2>
-                <p className="card-sub">ابدأ بالتجربة ١٤ يوم من غير بطاقة. الترقية بتتم بعد مراجعة فريق المنصة.</p>
+                <p className="card-sub">الباقة المجانية بتفتح كل حاجة من غير كارت. الباقات المدفوعة لسه مش متاحة للشراء.</p>
               </div>
               <div className="grid-3">
                 {PLANS.slice(0, 4).map((p) => (
                   <button
                     key={p.id}
                     type="button"
-                    onClick={() => setPlanId(p.id)}
+                    onClick={() => { if (!(p as any).soon) setPlanId(p.id); }}
+                    disabled={(p as any).soon}
                     className="card card-flat"
                     style={{
                       textAlign: "right",
@@ -275,7 +296,7 @@ export default function StartPage() {
                   >
                     <div className="row-between">
                       <strong>{p.name}</strong>
-                      {p.current && <Badge tone="accent">الأكثر اختيارًا</Badge>}
+                      {(p as any).soon ? <Badge tone="warn">قريبًا</Badge> : <Badge tone="ok">متاحة دلوقتي</Badge>}
                     </div>
                     <div style={{ margin: ".4rem 0", color: "var(--brand)", fontSize: "1.35rem" }}>
                       {p.price === 0 ? "مجانًا" : `${money(p.price)} ج`}
@@ -284,7 +305,7 @@ export default function StartPage() {
                   </button>
                 ))}
               </div>
-              <Notice tone="warn">الدفع محاكاة بالكامل: مفيش بطاقة ومفيش تحصيل حقيقي في النسخة دي.</Notice>
+              <Notice tone="ok">مفيش بطاقة ومفيش دفع: الباقة المجانية بتتفعّل بضغطة، والباقات المدفوعة هتتاح بعدين.</Notice>
             </div>
           )}
 
@@ -298,15 +319,26 @@ export default function StartPage() {
                 <Field label="اسم الأكاديمية" error={problems.academyName || fieldError(error, "academyName")}>
                   <Input value={academyName} onChange={(e) => setAcademyName(e.target.value)} placeholder="مثال: أكاديمية الفيزياء" />
                 </Field>
-                <Field label="المادة">
-                  <Select value={subject} onChange={(e) => setSubject(e.target.value)}>
-                    {SUBJECTS.map((s) => <option key={s} value={s}>{s}</option>)}
-                  </Select>
+                <Field label="المواد" hint="اختار كل اللي بتدرّسه" error={problems.subjects}>
+                  <div className="row" style={{ flexWrap: "wrap", gap: ".35rem" }}>
+                    {SUBJECT_LIST.map((s) => (
+                      <button key={s} type="button" onClick={() => setSubjects((cur) => cur.includes(s) ? cur.filter((x) => x !== s) : [...cur, s])}
+                        className={`chip ${subjects.includes(s) ? "chip-on" : ""}`}>{s}</button>
+                    ))}
+                  </div>
                 </Field>
-                <Field label="المرحلة">
-                  <Select value={grade} onChange={(e) => setGrade(e.target.value)}>
-                    {GRADES.map((g) => <option key={g} value={g}>{g}</option>)}
-                  </Select>
+                <Field label="المراحل" hint="مش مرحلة واحدة — كل اللي بتشتغل معاه" error={problems.stages}>
+                  <div className="stack-sm">
+                    {STAGE_GROUPS.map((g) => (
+                      <div key={g.label} className="row" style={{ flexWrap: "wrap", gap: ".3rem" }}>
+                        <span className="tiny muted" style={{ minWidth: 56 }}>{g.label}</span>
+                        {g.items.map((st) => (
+                          <button key={st} type="button" onClick={() => setStages((cur) => cur.includes(st) ? cur.filter((x) => x !== st) : [...cur, st])}
+                            className={`chip ${stages.includes(st) ? "chip-on" : ""}`}>{st}</button>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
                 </Field>
                 <Field label="المدينة (اختياري)">
                   <Input value={city} onChange={(e) => setCity(e.target.value)} placeholder="القاهرة" />
@@ -331,19 +363,20 @@ export default function StartPage() {
                 <p className="card-sub">كل قالب تخطيط مختلف، وتقدر تغيّره في أي وقت من غير ما تفقد محتواك.</p>
               </div>
               <div className="grid-3">
-                {THEMES.map((t) => (
+                {SITE_TEMPLATES.map((t) => (
                   <button
                     key={t.id}
                     type="button"
-                    onClick={() => { setTheme(t.id); setBrandColor(t.colors[1]); }}
-                    className={`card card-flat theme-card ${theme === t.id ? "current" : ""}`}
+                    onClick={() => { setTemplate(t.id); setBrandColor(t.colors[1]); setAccentColor(t.colors[2]); }}
+                    className={`card card-flat theme-card ${template === t.id ? "current" : ""}`}
                     style={{ textAlign: "right", cursor: "pointer" }}
                   >
                     <div className="row" style={{ gap: ".35rem" }}>
                       {t.colors.map((c) => <span key={c} className="swatch" style={{ background: c }} />)}
                     </div>
                     <strong style={{ display: "block", marginTop: ".5rem" }}>{t.name}</strong>
-                    <span className="tiny muted">{t.desc}</span>
+                    <span className="tiny muted">{t.hint}</span>
+                    <span className="tiny muted" style={{ marginTop: ".25rem" }}>الواجهة: {t.hero} · خط {t.font}</span>
                   </button>
                 ))}
               </div>
@@ -377,12 +410,12 @@ export default function StartPage() {
                 <div className="row-between">
                   <div>
                     <div className="small bold">{academyName || "أكاديميتك"}</div>
-                    <div className="tiny muted">{subject} · {grade} · {kind === "centre" ? "سنتر" : "مدرس"}</div>
+                    <div className="tiny muted">{subjects.join("، ")} · {stages.join("، ")} · {PROVIDER_TYPES.find((p) => p.id === providerType)?.label}</div>
                     <div className="tiny muted" dir="ltr">/s/{slug || "your-slug"}/</div>
                   </div>
                   <div className="stack-sm" style={{ alignItems: "flex-end" }}>
                     <Badge tone="brand">{plan.name}</Badge>
-                    <Badge>{themeInfo.name}</Badge>
+                    <Badge>{tplInfo.name}</Badge>
                   </div>
                 </div>
               </Card>

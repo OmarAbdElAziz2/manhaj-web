@@ -113,12 +113,13 @@ export const THEMES = [
 ];
 
 export const PLANS = [
+  { id: "free", name: "الباقة المجانية", price: 0, period: "مجانًا", students: "كل الميزات، من غير كارت", features: ["موقع كامل بلينك خاص", "كورسات ودروس غير محدودة", "بث مباشر جوّه المنصة", "أسئلة الطلبة والواجبات", "لوحة ولي الأمر", "كود دخول للطلبة"], limits: { students: 100000, courses: 999, storageGb: 100 } },
   { id: "trial", name: "تجربة", price: 0, period: "مجانًا", students: "حتى ٥٠ طالب", features: ["١٤ يوم تجربة", "قالبين", "كوبونات", "بدون بطاقة"], limits: { students: 50, courses: 3, storageGb: 5 } },
-  { id: "basic", name: "أساسي", price: 299, period: "شهري", students: "حتى ٣٠٠ طالب", features: ["دومين فرعي", "٥ قوالب", "رفع ٢٠ جيجا", "امتحانات وتصحيح آلي"], limits: { students: 300, courses: 10, storageGb: 20 } },
-  { id: "pro", name: "احترافي", price: 599, period: "شهري", students: "حتى ٢٠٠٠ طالب", features: ["دومين مخصص + SSL", "القوالب العشرة", "مولّد امتحانات", "تقارير واتساب"], limits: { students: 2000, courses: 60, storageGb: 100 }, current: true },
-  { id: "centre", name: "مركز", price: 1299, period: "شهري", students: "طلاب غير محدودين", features: ["عدة مدرسين", "فروع وقاعات", "مدير حساب", "تكامل بوابة دفع"], commission: 2, limits: { students: 100000, courses: 999, storageGb: 500 } },
-  { id: "annual", name: "سنوي", price: 4990, period: "سنوي", students: "حتى ٢٠٠٠ طالب", features: ["خصم ٣٠٪ عن الشهري", "القوالب العشرة", "دومين مخصص", "أولوية دعم"], limits: { students: 2000, courses: 60, storageGb: 100 } },
-  { id: "per-student", name: "بالطالب", price: 3, period: "شهري لكل طالب", students: "٣ ج.م لكل طالب", features: ["تدفع على قد طلابك", "بدون حد أدنى", "القوالب العشرة", "إلغاء في أي وقت"], limits: { students: 100000, courses: 999, storageGb: 500 } },
+  { id: "basic", soon: true, name: "أساسي", price: 299, period: "شهري", students: "حتى ٣٠٠ طالب", features: ["دومين فرعي", "٥ قوالب", "رفع ٢٠ جيجا", "امتحانات وتصحيح آلي"], limits: { students: 300, courses: 10, storageGb: 20 } },
+  { id: "pro", soon: true, name: "احترافي", price: 599, period: "شهري", students: "حتى ٢٠٠٠ طالب", features: ["دومين مخصص + SSL", "القوالب العشرة", "مولّد امتحانات", "تقارير واتساب"], limits: { students: 2000, courses: 60, storageGb: 100 }, current: true },
+  { id: "centre", soon: true, name: "مركز", price: 1299, period: "شهري", students: "طلاب غير محدودين", features: ["عدة مدرسين", "فروع وقاعات", "مدير حساب", "تكامل بوابة دفع"], commission: 2, limits: { students: 100000, courses: 999, storageGb: 500 } },
+  { id: "annual", soon: true, name: "سنوي", price: 4990, period: "سنوي", students: "حتى ٢٠٠٠ طالب", features: ["خصم ٣٠٪ عن الشهري", "القوالب العشرة", "دومين مخصص", "أولوية دعم"], limits: { students: 2000, courses: 60, storageGb: 100 } },
+  { id: "per-student", soon: true, name: "بالطالب", price: 3, period: "شهري لكل طالب", students: "٣ ج.م لكل طالب", features: ["تدفع على قد طلابك", "بدون حد أدنى", "القوالب العشرة", "إلغاء في أي وقت"], limits: { students: 100000, courses: 999, storageGb: 500 } },
 ];
 
 export const SITE_DEFAULT_CONTENT = {

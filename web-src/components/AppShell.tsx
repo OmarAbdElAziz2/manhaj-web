@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
+import { api } from "@/lib/api";
 import { ROLE_LABEL } from "@/lib/format";
 import { Logo } from "./ui";
 
@@ -64,7 +65,7 @@ function navFor(role?: string, tenantSlug?: string): { group?: string; items: Na
           { href: "/dashboard/themes", label: "القوالب", icon: "palette" },
           { href: "/dashboard/settings", label: "الإعدادات", icon: "settings" },
           { href: storeHref, label: "معاينة المتجر", icon: "store" },
-          { href: "/plans", label: "الباقة", icon: "shield" },
+          { href: "/dashboard/subscription", label: "الباقة والاشتراك", icon: "shield" },
         ],
       },
     ];
@@ -167,6 +168,30 @@ function isActive(pathname: string | null, item: NavItem): boolean {
   return p === href || p.startsWith(href + "/");
 }
 
+/** شريط تنبيه الباقة: بيظهر للمدرس بس، وبيختفي لو كل حاجة تمام */
+function SubscriptionStrip() {
+  const [sub, setSub] = React.useState<any>(null);
+  React.useEffect(() => {
+    let alive = true;
+    api<any>("/subscription").then((r) => { if (alive) setSub(r.subscription); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+  if (!sub || sub.status === "active" && !sub.warn) return null;
+  const expired = sub.status === "expired" || sub.status === "archived";
+  return (
+    <div className={`sub-strip ${expired ? "sub-strip-bad" : ""}`}>
+      <span>
+        {expired
+          ? `الباقة خلصت — الموقع أوفلاين${sub.archiveInDays != null ? `، والأرشفة بعد ${sub.archiveInDays} يوم` : ""}. بياناتك محفوظة.`
+          : sub.status === "trial"
+            ? "موقعك مش منشور: فعّل الباقة المجانية (من غير كارت) وانشر."
+            : `فاضل ${sub.daysLeft} يوم على آخر الباقة.`}
+      </span>
+      <Link href="/dashboard/subscription/" className="btn btn-sm btn-primary">{expired || sub.status === "trial" ? "فعّل الباقة" : "التفاصيل"}</Link>
+    </div>
+  );
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { auth, ready, logout } = useAuth();
   const router = useRouter();
@@ -239,7 +264,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
           </div>
         </header>
-        <main className="page-body fade-in">{children}</main>
+        <main className="page-body fade-in">
+          {role === "teacher" && <SubscriptionStrip />}
+          {children}
+        </main>
         <nav className="mobile-nav" aria-label="تنقل رئيسي">
           {mobile.map((item) => (
             <Link key={item.href} href={item.href} className={isActive(pathname, item) ? "active" : ""}>
