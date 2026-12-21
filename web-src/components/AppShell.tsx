@@ -60,31 +60,46 @@ function navFor(role?: string, tenantSlug?: string): { group?: string; items: Na
   if (role === "teacher") {
     return [
       {
-        group: "الإدارة",
+        group: "الرئيسية",
         items: [
           { href: "/dashboard", label: "نظرة عامة", icon: "home", exact: true },
+        ],
+      },
+      {
+        group: "التعليم",
+        items: [
           { href: "/dashboard/courses", label: "الكورسات", icon: "book" },
+          { href: "/dashboard/builder", label: "باني الكورسات", icon: "grid" },
           { href: "/dashboard/exams", label: "الامتحانات", icon: "exam" },
-          { href: "/dashboard/students", label: "الطلاب", icon: "users" },
-          { href: "/dashboard/parents", label: "أولياء الأمور", icon: "users" },
           { href: "/dashboard/assignments", label: "الواجبات", icon: "clip" },
-          { href: "/dashboard/questions", label: "أسئلة الطلاب", icon: "chat" },
           { href: "/dashboard/meetings", label: "الحصص المباشرة", icon: "video" },
+          { href: "/dashboard/contests", label: "المسابقات", icon: "trophy" },
+        ],
+      },
+      {
+        group: "الطلاب",
+        items: [
+          { href: "/dashboard/students", label: "الطلاب", icon: "users" },
+          { href: "/dashboard/parents", label: "أولياء الأمور", icon: "child" },
+          { href: "/dashboard/questions", label: "أسئلة الطلاب", icon: "chat" },
           { href: "/dashboard/access-codes", label: "أكواد الدخول", icon: "shield" },
           { href: "/dashboard/team", label: "فريق العمل", icon: "users" },
+        ],
+      },
+      {
+        group: "المال",
+        items: [
           { href: "/dashboard/money", label: "المدفوعات والكوبونات", icon: "money" },
-          { href: "/dashboard/contests", label: "المسابقات", icon: "trophy" },
+          { href: "/dashboard/subscription", label: "الباقة والاشتراك", icon: "shield" },
         ],
       },
       {
         group: "الموقع",
         items: [
           { href: "/dashboard/site", label: "موقع الأكاديمية", icon: "globe" },
-          { href: "/dashboard/builder", label: "باني الكورسات", icon: "book" },
           { href: "/dashboard/themes", label: "القوالب", icon: "palette" },
           { href: "/dashboard/settings", label: "الإعدادات", icon: "settings" },
           { href: storeHref, label: "معاينة المتجر", icon: "store" },
-          { href: "/dashboard/subscription", label: "الباقة والاشتراك", icon: "shield" },
         ],
       },
     ];
@@ -237,6 +252,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   });
   const groups = navFor(role, auth?.tenantSlug).map((g) => ({ ...g, items: keep(g.items) })).filter((g) => g.items.length > 0);
   const mobile = mobileNavFor(role, auth?.tenantSlug).filter((i) => keep([i]).length > 0);
+  const [closed, setClosed] = React.useState<string[]>([]);
+  React.useEffect(() => {
+    try {
+      const raw = localStorage.getItem("mh_nav_closed");
+      if (raw) setClosed(JSON.parse(raw));
+    } catch {}
+  }, []);
+  const toggleGroup = (name: string) => {
+    setClosed((prev) => {
+      const next = prev.includes(name) ? prev.filter((x) => x !== name) : [...prev, name];
+      try { localStorage.setItem("mh_nav_closed", JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
   const offHref = Object.entries(FEATURE_BY_HREF).find(([href, f]) => (pathname || "").startsWith(href) && off.includes(f));
   const tenantName = auth?.tenantName || auth?.tenantSlug || (role === "platform_admin" ? "منهاج · تحكم المنصّة" : role ? "أكاديميتي" : "منهاج");
 
@@ -253,17 +282,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="side-brand">
           <Logo />
         </div>
-        {groups.map((g, i) => (
-          <React.Fragment key={i}>
-            {g.group && <div className="nav-title">{g.group}</div>}
-            {g.items.map((item) => (
-              <Link key={item.href} href={item.href} className={`nav-item ${isActive(pathname, item) ? "active" : ""}`}>
-                <Icon name={item.icon} />
-                <span>{item.label}</span>
-              </Link>
-            ))}
-          </React.Fragment>
-        ))}
+        <nav className="side-nav">
+          {groups.map((g, i) => {
+            const isClosed = !!g.group && closed.includes(g.group);
+            return (
+              <React.Fragment key={i}>
+                {g.group && (
+                  <button type="button" className={`nav-title nav-toggle ${isClosed ? "closed" : ""}`} onClick={() => toggleGroup(g.group!)} aria-expanded={!isClosed}>
+                    <span>{g.group}</span>
+                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </button>
+                )}
+                {!isClosed && g.items.map((item) => (
+                  <Link key={item.href} href={item.href} className={`nav-item ${isActive(pathname, item) ? "active" : ""}`} title={item.label}>
+                    <Icon name={item.icon} />
+                    <span>{item.label}</span>
+                  </Link>
+                ))}
+              </React.Fragment>
+            );
+          })}
+        </nav>
         <div className="side-footer">
           {ready && auth ? (
             <div className="stack-sm">

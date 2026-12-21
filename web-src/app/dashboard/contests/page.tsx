@@ -34,6 +34,7 @@ export default function ContestsPage() {
   const [error, setError] = useState<any>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState("");
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<any>(null);
 
@@ -109,8 +110,9 @@ export default function ContestsPage() {
     }
     setSaving(true);
     try {
-      await api<any>("/contests", {
-        method: "POST",
+      const editing = !!editingId;
+      await api<any>(editing ? `/contests/${editingId}` : "/contests", {
+        method: editing ? "PATCH" : "POST",
         body: {
           title: title.trim(),
           description: description.trim(),
@@ -122,8 +124,9 @@ export default function ContestsPage() {
           questions: cleaned.filter((q) => q.q),
         },
       });
-      setNotice({ tone: "ok", text: "المسابقة اتعملت واتحفظت." });
+      setNotice({ tone: "ok", text: editing ? "تعديلات المسابقة اتحفظت." : "المسابقة اتعملت واتحفظت." });
       setShowForm(false);
+      setEditingId("");
       resetForm();
       await load();
     } catch (err) {
@@ -132,6 +135,38 @@ export default function ContestsPage() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const togglePublish = async (c: any) => {
+    setNotice(null);
+    try {
+      await api(`/contests/${c.id}`, { method: "PATCH", body: { published: c.published === false } });
+      setNotice({ tone: "ok", text: c.published === false ? "المسابقة اتنشرت." : "المسابقة اتخفت من الطلاب." });
+      await load();
+    } catch (e) { setNotice({ tone: "error", text: errorMessage(e) }); }
+  };
+
+  const removeContest = async (c: any) => {
+    if (!window.confirm(`تحذف مسابقة «${c.title}» وكل نتايجها؟`)) return;
+    setNotice(null);
+    try {
+      await api(`/contests/${c.id}`, { method: "DELETE" });
+      setNotice({ tone: "ok", text: "المسابقة اتحذفت." });
+      await load();
+    } catch (e) { setNotice({ tone: "error", text: errorMessage(e) }); }
+  };
+
+  const editContest = (c: any) => {
+    setTitle(c.title || ""); setDescription(c.description || ""); setPrize(c.prize || "");
+    setStartsAt(toLocalInput(new Date(c.startsAt || Date.now())));
+    setEndsAt(toLocalInput(new Date(c.endsAt || Date.now() + 7 * 864e5)));
+    setDurationMin(c.durationMin || 30); setPublished(c.published !== false);
+    setQuestions((c.questions && c.questions.length ? c.questions : [emptyQuestion()]).map((q: any) => ({
+      q: q.q || "", options: q.options?.length ? q.options : ["", "", "", ""], correct: q.correct ?? 0, points: q.points ?? 1,
+    })));
+    setEditingId(String(c.id));
+    setShowForm(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const loadResults = async (id: string) => {
@@ -163,7 +198,7 @@ export default function ContestsPage() {
         actions={
           <>
             <Button variant="ghost" onClick={load}>تحديث</Button>
-            <Button onClick={() => { setShowForm((v) => !v); if (showForm) resetForm(); }}>
+            <Button onClick={() => { setShowForm((v) => !v); if (showForm) { resetForm(); setEditingId(""); } }}>
               {showForm ? "إلغاء" : "مسابقة جديدة"}
             </Button>
           </>
@@ -312,20 +347,29 @@ export default function ContestsPage() {
                     </div>
                     {c.prize && <p className="small" style={{ marginTop: ".4rem" }}>الجائزة: <strong>{c.prize}</strong></p>}
                   </div>
-                  <div className="row">
+                  <div className="row" style={{ gap: ".35rem", flexWrap: "wrap" }}>
                     <Button
                       size="sm"
                       variant={open ? "soft" : "ghost"}
                       onClick={() => (open ? setResultsFor("") : loadResults(String(c.id)))}
                     >
-                      {open ? "إخفاء النتائج" : "النتائج والترتيب"}
+                      {open ? "إخفاء لوحة الصدارة" : "لوحة الصدارة"}
                     </Button>
+                    <Button size="sm" variant="ghost" onClick={() => editContest(c)}>تعديل</Button>
+                    <Button size="sm" variant="ghost" onClick={() => togglePublish(c)}>
+                      {c.published === false ? "نشر" : "إخفاء"}
+                    </Button>
+                    <Button size="sm" variant="danger" onClick={() => removeContest(c)}>حذف</Button>
                   </div>
                 </div>
 
                 {open && (
                   <div style={{ marginTop: ".9rem" }}>
                     <hr className="divider" />
+                    <div className="row-between" style={{ marginBottom: ".4rem" }}>
+                      <strong className="small">لوحة الصدارة</strong>
+                      <span className="tiny muted">الترتيب بالدرجة ثم بأسرع تسليم</span>
+                    </div>
                     {resultsLoading && <Loading text="بجيب النتائج…" />}
                     {resultsError && <ErrorBox message={errorMessage(resultsError)} onRetry={() => loadResults(String(c.id))} />}
                     {!resultsLoading && !resultsError && results && (
@@ -340,7 +384,7 @@ export default function ContestsPage() {
                             <tbody>
                               {results.map((r, i) => (
                                 <tr key={i}>
-                                  <td className="bold">{r.rank ? `#${num(r.rank)}` : "—"}</td>
+                                  <td className="bold">{r.rank ? (r.rank === 1 ? "🥇" : r.rank === 2 ? "🥈" : r.rank === 3 ? "🥉" : `#${num(r.rank)}`) : "—"}</td>
                                   <td>{r.name || "—"}</td>
                                   <td className="tabular">{num(r.score)} / {num(r.total)}</td>
                                   <td className="small muted">{r.submittedAt ? arDateTime(r.submittedAt) : "لم يسلّم"}</td>

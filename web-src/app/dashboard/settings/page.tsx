@@ -20,6 +20,9 @@ export default function SettingsPage() {
   const [sessions, setSessions] = useState<any[]>([]);
   const [sessionLimit, setSessionLimit] = useState<number>(3);
   const [form, setForm] = useState({ name: "", kind: "teacher", theme: "noor", brandColor: "#0e5c4a", accentColor: "#c8912f" });
+  const [brand, setBrand] = useState({ logoText: "", logoUrl: "", tagline: "", bio: "" });
+  const [brandBusy, setBrandBusy] = useState(false);
+  const [brandMsg, setBrandMsg] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<any>(null);
   const [saving, setSaving] = useState(false);
@@ -34,6 +37,13 @@ export default function SettingsPage() {
       const [t, s] = await Promise.all([api<any>("/tenant"), api<any>("/sessions")]);
       const tn = t.tenant;
       setTenant(tn || null);
+      const siteCfg = (tn as any)?.site || {};
+      setBrand({
+        logoText: siteCfg.logoText || "",
+        logoUrl: siteCfg.logoUrl || "",
+        tagline: siteCfg.seo?.description || "",
+        bio: (tn as any)?.bio || "",
+      });
       if (tn) {
         setForm({
           name: tn.name || "",
@@ -80,6 +90,29 @@ export default function SettingsPage() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const pickLogo = (file: File | null) => {
+    if (!file) return;
+    if (file.size > 300 * 1024) { setBrandMsg("اللوجو كبير — اختار صورة أقل من ٣٠٠ كيلوبايت."); return; }
+    const reader = new FileReader();
+    reader.onload = () => setBrand((b) => ({ ...b, logoUrl: String(reader.result || "") }));
+    reader.readAsDataURL(file);
+  };
+
+  const saveBrand = async () => {
+    setBrandBusy(true); setBrandMsg("");
+    try {
+      await api("/site", { method: "PATCH", body: {
+        logoText: brand.logoText, logoUrl: brand.logoUrl,
+        brandColor: form.brandColor, accentColor: form.accentColor,
+        seo: { description: brand.tagline },
+      }});
+      await api("/tenant", { method: "PATCH", body: { name: form.name.trim(), brandColor: form.brandColor, accentColor: form.accentColor } });
+      try { await api("/site/publish", { method: "POST", body: {} }); } catch {}
+      setBrandMsg("هوية المنصة اتحفظت وظهرت على موقعك.");
+      await load();
+    } catch (e) { setBrandMsg(errorMessage(e)); } finally { setBrandBusy(false); }
   };
 
   const revoke = async (id: string) => {
@@ -165,6 +198,38 @@ export default function SettingsPage() {
         </Card>
 
         <div className="stack">
+          <Card>
+            <h2 className="card-title">هوية المنصة</h2>
+            <p className="card-sub" style={{ marginBottom: ".8rem" }}>اللوجو والاسم والشعار اللي بيظهروا في موقعك وصفحات طلابك.</p>
+            {brandMsg && <Notice>{brandMsg}</Notice>}
+            <div className="stack-sm">
+              <Field label="اللوجو" hint="صورة مربعة أو أفقية، أقل من ٣٠٠ كيلوبايت">
+                <div className="row" style={{ gap: ".5rem", alignItems: "center" }}>
+                  {brand.logoUrl ? (
+                    <img src={brand.logoUrl} alt="اللوجو" style={{ height: 44, width: "auto", borderRadius: 10, border: "1px solid var(--line)" }} />
+                  ) : (
+                    <span className="logo-mark">{brand.logoText || (form.name || "م").charAt(0)}</span>
+                  )}
+                  <label className="btn btn-ghost btn-sm" style={{ cursor: "pointer" }}>
+                    اختار صورة
+                    <input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" style={{ display: "none" }} onChange={(e) => pickLogo(e.target.files?.[0] || null)} />
+                  </label>
+                  {brand.logoUrl && <Button size="sm" variant="ghost" onClick={() => setBrand({ ...brand, logoUrl: "" })}>شيل اللوجو</Button>}
+                </div>
+              </Field>
+              <Field label="حرف/رمز اللوجو" hint="بيظهر لو مفيش صورة">
+                <Input value={brand.logoText} onChange={(e) => setBrand({ ...brand, logoText: e.target.value.slice(0, 3) })} placeholder="م" />
+              </Field>
+              <Field label="شعار المنصة (جملة قصيرة)">
+                <Input value={brand.tagline} onChange={(e) => setBrand({ ...brand, tagline: e.target.value })} placeholder="تعليم يفهمك — شرح مبسّط ومتابعة" />
+              </Field>
+              <div className="form-actions">
+                <Button onClick={saveBrand} disabled={brandBusy}>{brandBusy ? "بيحفظ…" : "حفظ الهوية"}</Button>
+                <Link href="/dashboard/site/" className="btn btn-ghost btn-sm">محرر الموقع</Link>
+              </div>
+            </div>
+          </Card>
+
           <Card>
             <div className="row-between" style={{ marginBottom: ".6rem" }}>
               <h2 className="section-title">الأجهزة والجلسات</h2>
