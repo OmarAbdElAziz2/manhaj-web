@@ -285,7 +285,7 @@ export default function StartPage() {
                 <p className="card-sub">الباقة المجانية بتفتح كل حاجة من غير كارت. الباقات المدفوعة لسه مش متاحة للشراء.</p>
               </div>
               <div className="grid-3">
-                {PLANS.slice(0, 4).map((p) => (
+                {PLANS.filter((p) => p.id !== "trial").slice(0, 3).map((p) => (
                   <button
                     key={p.id}
                     type="button"
@@ -381,7 +381,7 @@ export default function StartPage() {
                     </div>
                     <strong style={{ display: "block", marginTop: ".5rem" }}>{t.name}</strong>
                     <span className="tiny muted">{t.hint}</span>
-                    <span className="tiny muted" style={{ marginTop: ".25rem" }}>الواجهة: {t.hero} · خط {t.font}</span>
+                    <span className="tiny muted" style={{ display: "block", marginTop: ".3rem" }}>الواجهة: {t.hero} · خط {t.font}</span>
                   </button>
                 ))}
               </div>
