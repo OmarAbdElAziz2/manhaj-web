@@ -49,6 +49,8 @@ function navFor(role?: string, tenantSlug?: string): { group?: string; items: Na
           { href: "/dashboard/courses", label: "الكورسات", icon: "book" },
           { href: "/dashboard/exams", label: "الامتحانات", icon: "exam" },
           { href: "/dashboard/students", label: "الطلاب", icon: "users" },
+      { href: "/dashboard/parents", label: "أولياء الأمور", icon: "users" },
+          { href: "/dashboard/parents", label: "أولياء الأمور", icon: "users" },
           { href: "/dashboard/assignments", label: "الواجبات", icon: "clip" },
           { href: "/dashboard/questions", label: "أسئلة الطلاب", icon: "chat" },
           { href: "/dashboard/meetings", label: "الحصص المباشرة", icon: "video" },
