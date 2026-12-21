@@ -1,0 +1,240 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useAuth } from "@/lib/auth";
+import { ROLE_LABEL } from "@/lib/format";
+import { Logo } from "./ui";
+
+type NavItem = { href: string; label: string; icon: string; exact?: boolean };
+
+const ICONS: Record<string, React.ReactNode> = {
+  home: <><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h14V9.5" /></>,
+  grid: <><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></>,
+  book: <><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z" /><path d="M4 19V5.5" /></>,
+  exam: <><path d="M6 3h9l4 4v14H6z" /><path d="M9 12h7M9 16h5M9 8h4" /></>,
+  users: <><circle cx="9" cy="8" r="3.2" /><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5" /><path d="M16 5.5a3 3 0 0 1 0 5.8M18 20c0-2.3-.7-4-2-5" /></>,
+  money: <><rect x="2.5" y="6" width="19" height="13" rx="2.5" /><circle cx="12" cy="12.5" r="2.6" /><path d="M6 9.5v6M18 9.5v6" /></>,
+  trophy: <><path d="M8 4h8v5a4 4 0 0 1-8 0z" /><path d="M8 6H5a3 3 0 0 0 3 3M16 6h3a3 3 0 0 1-3 3M12 13v4M8.5 20h7M10 17h4" /></>,
+  palette: <><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-1.5 1-2.2 2.5-2.2H18a3.5 3.5 0 0 0 3.5-3.5C21.5 7.4 17.4 3 12 3z" /><circle cx="7.5" cy="11" r="1" /><circle cx="10.5" cy="7" r="1" /><circle cx="15" cy="8" r="1" /></>,
+  settings: <><circle cx="12" cy="12" r="3" /><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2-1.2L14.2 3h-4l-.4 2.6a7 7 0 0 0-2 1.2l-2.3-.9-2 3.4 2 1.5a7 7 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2 1.2l.4 2.6h4l.4-2.6a7 7 0 0 0 2-1.2l2.3.9 2-3.4-2-1.5c.06-.4.1-.8.1-1.2z" /></>,
+  globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.5 3.8 5.6 3.8 9S14.5 18.5 12 21c-2.5-2.5-3.8-5.6-3.8-9S9.5 5.5 12 3z" /></>,
+  shield: <><path d="M12 3 4.5 6v6c0 4.3 3 7.6 7.5 9 4.5-1.4 7.5-4.7 7.5-9V6z" /><path d="m9 12 2.2 2.2L15.5 10" /></>,
+  logout: <><path d="M10 4H5v16h5" /><path d="M14 8l4 4-4 4M18 12H9" /></>,
+  store: <><path d="M4 9.5 5.5 4h13L20 9.5" /><path d="M4 9.5h16V20H4z" /><path d="M9 20v-5.5h6V20" /></>,
+  child: <><circle cx="12" cy="7" r="3" /><path d="M6 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5" /></>,
+};
+
+export function Icon({ name }: { name: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {ICONS[name] || ICONS.home}
+    </svg>
+  );
+}
+
+function navFor(role?: string, tenantSlug?: string): { group?: string; items: NavItem[] }[] {
+  const storeHref = tenantSlug ? `/s/${tenantSlug}` : "/plans";
+  if (role === "teacher") {
+    return [
+      {
+        group: "الإدارة",
+        items: [
+          { href: "/dashboard", label: "نظرة عامة", icon: "home", exact: true },
+          { href: "/dashboard/courses", label: "الكورسات", icon: "book" },
+          { href: "/dashboard/exams", label: "الامتحانات", icon: "exam" },
+          { href: "/dashboard/students", label: "الطلاب", icon: "users" },
+          { href: "/dashboard/money", label: "المدفوعات والكوبونات", icon: "money" },
+          { href: "/dashboard/contests", label: "المسابقات", icon: "trophy" },
+        ],
+      },
+      {
+        group: "الموقع",
+        items: [
+          { href: "/dashboard/builder", label: "باني الموقع", icon: "globe" },
+          { href: "/dashboard/themes", label: "القوالب", icon: "palette" },
+          { href: "/dashboard/settings", label: "الإعدادات", icon: "settings" },
+          { href: storeHref, label: "معاينة المتجر", icon: "store" },
+          { href: "/plans", label: "الباقة", icon: "shield" },
+        ],
+      },
+    ];
+  }
+  if (role === "student") {
+    return [{
+      group: "مساحة الطالب",
+      items: [
+        { href: "/learn", label: "مساحتي", icon: "home", exact: true },
+        { href: "/me", label: "حسابي وكورساتي", icon: "book" },
+        { href: "/contests", label: "المسابقات", icon: "trophy" },
+        { href: storeHref, label: "متجر الأكاديمية", icon: "store" },
+      ],
+    }];
+  }
+  if (role === "parent") {
+    return [{
+      group: "ولي الأمر",
+      items: [
+        { href: "/parent", label: "بوابة ولي الأمر", icon: "home", exact: true },
+        { href: "/me", label: "ملف الأبناء", icon: "child" },
+        { href: "/contests", label: "المسابقات", icon: "trophy" },
+      ],
+    }];
+  }
+  if (role === "platform_admin") {
+    return [{
+      group: "المنصة",
+      items: [
+        { href: "/admin", label: "مركز التحكم", icon: "home", exact: true },
+        { href: "/admin/tenants", label: "المستأجرين", icon: "users" },
+        { href: "/admin/billing", label: "الاشتراكات والفواتير", icon: "money" },
+        { href: "/status", label: "حالة المنصة", icon: "shield" },
+      ],
+    }];
+  }
+  return [{
+    group: "منهاج",
+    items: [
+      { href: "/", label: "الرئيسية", icon: "home", exact: true },
+      { href: "/plans", label: "الباقات", icon: "shield" },
+      { href: "/contests", label: "المسابقات", icon: "trophy" },
+      { href: "/status", label: "حالة المنصة", icon: "globe" },
+      { href: "/auth", label: "دخول", icon: "users" },
+    ],
+  }];
+}
+
+function mobileNavFor(role?: string, tenantSlug?: string): NavItem[] {
+  const storeHref = tenantSlug ? `/s/${tenantSlug}` : "/plans";
+  if (role === "teacher") {
+    return [
+      { href: "/dashboard", label: "نظرة", icon: "home", exact: true },
+      { href: "/dashboard/courses", label: "الكورسات", icon: "book" },
+      { href: "/dashboard/exams", label: "الامتحانات", icon: "exam" },
+      { href: "/dashboard/students", label: "الطلاب", icon: "users" },
+      { href: "/dashboard/money", label: "الفلوس", icon: "money" },
+    ];
+  }
+  if (role === "student") {
+    return [
+      { href: "/learn", label: "مساحتي", icon: "home", exact: true },
+      { href: "/me", label: "حسابي", icon: "book" },
+      { href: "/contests", label: "المسابقات", icon: "trophy" },
+      { href: storeHref, label: "المتجر", icon: "store" },
+    ];
+  }
+  if (role === "parent") {
+    return [
+      { href: "/parent", label: "بوابة ولي الأمر", icon: "home", exact: true },
+      { href: "/me", label: "ملف الأبناء", icon: "child" },
+      { href: "/contests", label: "المسابقات", icon: "trophy" },
+    ];
+  }
+  if (role === "platform_admin") {
+    return [
+      { href: "/admin", label: "المركز", icon: "home", exact: true },
+      { href: "/admin/tenants", label: "المستأجرين", icon: "users" },
+      { href: "/admin/billing", label: "الاشتراكات", icon: "money" },
+      { href: "/status", label: "الحالة", icon: "shield" },
+    ];
+  }
+  return [
+    { href: "/", label: "الرئيسية", icon: "home", exact: true },
+    { href: "/plans", label: "الباقات", icon: "shield" },
+    { href: "/contests", label: "المسابقات", icon: "trophy" },
+    { href: "/auth", label: "دخول", icon: "users" },
+  ];
+}
+
+function isActive(pathname: string | null, item: NavItem): boolean {
+  const p = (pathname || "/").replace(/\/+$/, "") || "/";
+  const href = item.href.replace(/\/+$/, "") || "/";
+  if (item.exact) return p === href;
+  if (href === "/") return p === "/";
+  return p === href || p.startsWith(href + "/");
+}
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const { auth, ready, logout } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+  const role = auth?.role;
+  const groups = navFor(role, auth?.tenantSlug);
+  const mobile = mobileNavFor(role, auth?.tenantSlug);
+  const tenantName = auth?.tenantName || auth?.tenantSlug || (role === "platform_admin" ? "منهاج · تحكم المنصّة" : role ? "أكاديميتي" : "منهاج");
+
+  const onLogout = async () => {
+    await logout();
+    router.push("/auth/");
+  };
+
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <div className="side-brand">
+          <Logo />
+        </div>
+        {groups.map((g, i) => (
+          <React.Fragment key={i}>
+            {g.group && <div className="nav-title">{g.group}</div>}
+            {g.items.map((item) => (
+              <Link key={item.href} href={item.href} className={`nav-item ${isActive(pathname, item) ? "active" : ""}`}>
+                <Icon name={item.icon} />
+                <span>{item.label}</span>
+              </Link>
+            ))}
+          </React.Fragment>
+        ))}
+        <div className="side-footer">
+          {ready && auth ? (
+            <div className="stack-sm">
+              <div className="row" style={{ gap: ".55rem" }}>
+                <span className="avatar">{auth.name ? auth.name.charAt(0) : (ROLE_LABEL[role || ""] || "م").charAt(0)}</span>
+                <div style={{ minWidth: 0 }}>
+                  <div className="small bold" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{auth.name || tenantName}</div>
+                  <div className="tiny muted">{ROLE_LABEL[role || ""] || role}</div>
+                </div>
+              </div>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={onLogout}>
+                <Icon name="logout" /> خروج
+              </button>
+            </div>
+          ) : (
+            <Link href="/auth/" className="btn btn-primary btn-sm btn-block">دخول / حساب جديد</Link>
+          )}
+        </div>
+      </aside>
+
+      <div className="main-col">
+        <header className="topbar">
+          <div className="topbar-brand">
+            <Logo small />
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <div className="topbar-tenant">{tenantName}</div>
+            <div className="topbar-sub">
+              {auth ? `${ROLE_LABEL[role || ""] || role} · ${auth.tenantSlug || "منصة منهاج"}` : "منصة منهاج"}
+            </div>
+          </div>
+          <div className="row" style={{ gap: ".4rem" }}>
+            {auth ? (
+              <button type="button" className="btn btn-ghost btn-sm" onClick={onLogout}>خروج</button>
+            ) : (
+              <Link href="/auth/" className="btn btn-primary btn-sm">دخول</Link>
+            )}
+          </div>
+        </header>
+        <main className="page-body fade-in">{children}</main>
+        <nav className="mobile-nav" aria-label="تنقل رئيسي">
+          {mobile.map((item) => (
+            <Link key={item.href} href={item.href} className={isActive(pathname, item) ? "active" : ""}>
+              <Icon name={item.icon} />
+              <span>{item.label}</span>
+            </Link>
+          ))}
+        </nav>
+      </div>
+    </div>
+  );
+}

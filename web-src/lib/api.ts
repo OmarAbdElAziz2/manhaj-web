@@ -1,0 +1,163 @@
+const RAW_BASE = process.env.NEXT_PUBLIC_API_BASE || "http://localhost:4000";
+export const API_BASE = RAW_BASE.replace(/\/+$/, "");
+
+const STORAGE_KEY = "mh_auth";
+
+export type StoredAuth = {
+  token: string;
+  userId?: string;
+  tenantId?: string | null;
+  role?: string;
+  name?: string;
+  tenantName?: string;
+  tenantSlug?: string;
+};
+
+export class ApiError extends Error {
+  code: string;
+  status: number;
+  fields?: Record<string, string>;
+  data: any;
+  constructor(code: string, status: number, data?: any, fields?: Record<string, string>) {
+    super(code);
+    this.name = "ApiError";
+    this.code = code;
+    this.status = status;
+    this.data = data;
+    this.fields = fields;
+  }
+}
+
+export function getStoredAuth(): StoredAuth | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed?.token ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredAuth(value: StoredAuth | null) {
+  if (typeof window === "undefined") return;
+  if (!value) window.localStorage.removeItem(STORAGE_KEY);
+  else window.localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
+}
+
+export function getToken(): string | null {
+  return getStoredAuth()?.token ?? null;
+}
+
+export type ApiOptions = {
+  method?: string;
+  body?: any;
+  token?: string | null;
+  query?: Record<string, string | number | boolean | undefined | null>;
+  signal?: AbortSignal;
+};
+
+/** Calls /api/v1/<path> with JSON body and bearer token; throws ApiError on failure. */
+export async function api<T = any>(path: string, opts: ApiOptions = {}): Promise<T> {
+  const { method = "GET", body, query, signal } = opts;
+  const token = opts.token === undefined ? getToken() : opts.token;
+  let url = `${API_BASE}/api/v1${path.startsWith("/") ? path : `/${path}`}`;
+  if (query) {
+    const qs = new URLSearchParams();
+    Object.entries(query).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== "") qs.set(k, String(v));
+    });
+    const s = qs.toString();
+    if (s) url += (url.includes("?") ? "&" : "?") + s;
+  }
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers["content-type"] = "application/json";
+  if (token) headers.authorization = `Bearer ${token}`;
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal,
+    });
+  } catch (e: any) {
+    if (e?.name === "AbortError") throw e;
+    throw new ApiError("NETWORK_ERROR", 0, { detail: "مقدرناش نوصل للسيرفر" });
+  }
+  let data: any = null;
+  try {
+    data = await res.json();
+  } catch {
+    data = null;
+  }
+  if (!res.ok || data?.ok === false) {
+    const code = data?.error || `HTTP_${res.status}`;
+    throw new ApiError(code, res.status, data, data?.fields);
+  }
+  return data as T;
+}
+
+export function errorMessage(e: any): string {
+  const code = e?.code || e?.error || "";
+  const map: Record<string, string> = {
+    NETWORK_ERROR: "مقدرناش نوصل للسيرفر. اتأكد من الاتصال.",
+    INVALID_CREDENTIALS: "البريد أو الباسورد غلط.",
+    UNAUTHENTICATED: "لازم تسجل الدخول الأول.",
+    FORBIDDEN: "مش مسموح لك بالإجراء ده.",
+    TENANT_NOT_FOUND: "الأكاديمية مش موجودة بالكود ده.",
+    WRONG_TENANT: "الحساب ده مش تابع للأكاديمية دي.",
+    INVALID_PARENT_CODE: "كود ولي الأمر مش صحيح.",
+    VALIDATION_ERROR: "بيانات ناقصة أو غير صالحة.",
+    RATE_LIMITED: "محاولات كتير — استنى شوية وجرّب تاني.",
+    COURSE_NOT_FOUND: "الكورس مش موجود.",
+    PAYWALL: "الدرس ده مقفول — لازم تشترك في الكورس الأول.",
+    PAYMENT_REQUIRED: "محتاج اشتراك مفعّل.",
+    NOT_FOUND: "الحاجة المطلوبة مش موجودة.",
+    EXAM_NOT_AVAILABLE: "الامتحان مش متاح.",
+    NO_ACTIVE_ATTEMPT: "مفيش محاولة امتحان مفتوحة.",
+    COUPON_INVALID: "الكوبون مش صحيح.",
+    COUPON_LIMIT_REACHED: "الكوبون خلص.",
+    COUPON_EXPIRED: "الكوبون منتهي.",
+    COUPON_WRONG_COURSE: "الكوبون ده لكورس تاني.",
+    VOUCHER_INVALID_OR_USED: "الكود مش صحيح أو مستخدم قبل كده.",
+    REFERRAL_INVALID: "كود الإحالة مش صحيح.",
+    REFERRAL_ALREADY_USED: "استخدمت كود الإحالة قبل كده.",
+    REFERRAL_LIMIT: "كود الإحالة وصل للحد الأقصى.",
+    PLAN_LIMIT_COURSES: "وصلت لحد الكورسات في باقتك.",
+    INSUFFICIENT_BALANCE: "الرصيد المتاح مش كفاية.",
+    ALL_PAID: "كل الأقساط مدفوعة.",
+    ALREADY_DECIDED: "الطلب محسوم قبل كده.",
+    CONTEST_NOT_FOUND: "المسابقة مش موجودة.",
+    ALREADY_SUBMITTED: "سلّمت قبل كده.",
+    CONTEST_NOT_STARTED: "المسابقة لسه مبدأتش.",
+    CONTEST_ENDED: "المسابقة خلصت.",
+    TIME_UP: "الوقت خلص.",
+    NO_IMAGES: "مفيش صور مرفوعة.",
+    NOT_ENROLLED: "الطالب مش مشترك في الكورس.",
+    COURSE_NOT_COMPLETED: "الكورس لسه مكتملش.",
+    TENANT_SLUG_REQUIRED: "اكتب كود الأكاديمية.",
+    TENANT_REQUIRED: "اكتب كود الأكاديمية.",
+    INVALID_INPUT: "البيانات ناقصة أو الباسورد أقل من ٦ حروف.",
+    ADMIN_SETUP_REQUIRED: "إعداد الأدمن غير مفعّل على السيرفر.",
+  };
+  if (map[code]) return map[code];
+  if (e?.fields && typeof e.fields === "object") {
+    const first = Object.values(e.fields)[0];
+    if (typeof first === "string") return first;
+  }
+  if (e?.data?.detail) return String(e.data.detail);
+  return code ? `حصل خطأ: ${code}` : "حصل خطأ غير متوقع.";
+}
+
+export function fieldError(e: any, field: string): string | undefined {
+  return e?.fields?.[field];
+}
+
+export function newIdempotencyKey(prefix = "ui"): string {
+  const rnd = typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID().slice(0, 12)
+    : Math.random().toString(36).slice(2, 12);
+  return `${prefix}-${Date.now().toString(36)}-${rnd}`;
+}
