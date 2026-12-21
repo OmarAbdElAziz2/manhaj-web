@@ -265,7 +265,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <main className="page-body fade-in">
-          {role === "teacher" && <SubscriptionStrip />}
+          {role === "teacher" && <SubscriptionStrip key={pathname || "x"} />}
           {children}
         </main>
         <nav className="mobile-nav" aria-label="تنقل رئيسي">

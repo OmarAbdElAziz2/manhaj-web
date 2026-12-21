@@ -158,7 +158,9 @@ export default function SiteEditor() {
     if (!site) return false;
     const pub = site.publishedSections;
     if (!pub) return true;
-    return JSON.stringify(pub) !== JSON.stringify(site.sections);
+    // مقارنة بالمحتوى المهم بس — الشكل الداخلي ممكن يختلف بعد إعادة التطبيع
+    const norm = (list: any[]) => JSON.stringify((list || []).map((x: Section) => ({ type: x.type, visible: x.visible !== false, props: x.props })));
+    return norm(pub) !== norm(site.sections);
   }, [site]);
 
   if (!ready || loading) return <Loading />;
