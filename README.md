@@ -1,21 +1,23 @@
 # manhaj-web - منهاج frontend (Next.js 14, static export)
 
-Frontend for منهاج, the multi-tenant Egyptian EdTech platform. Rebuilt as a real Next.js 14
-App Router source project; the original frontend existed only as compiled output.
+Frontend for منهاج, the multi-tenant Egyptian EdTech platform, rebuilt as a real
+Next.js 14 App Router source project. The original frontend existed only as compiled output.
 
-- **Live site (this repo, GitHub Pages):** https://omarabdelaziz2.github.io/manhaj-web/
-- **API it talks to:** https://manhaj-eta.vercel.app (separate project, repo `manhaj-api`)
+- **Live site:** https://omarabdelaziz2.github.io/manhaj-web/
+- **API it talks to:** https://manhaj-eta.vercel.app (repo `manhaj-api`)
 
 ## Layout
 
-- `docs/` - the built static site that GitHub Pages serves (basePath `/manhaj-web`, `.nojekyll` included).
-- `web-src/` - the source: `app/` (12 routes), `components/`, `lib/`, configs.
+- `docs/` - the built static site GitHub Pages serves (basePath `/manhaj-web`, `.nojekyll` included).
+- `web-src/` - the source: `app/`, `components/`, `lib/`, configs.
+- `DEPLOY-PAGES.md` - the deploy notes for this bundle.
 
-## Routes
+## Routes (18)
 
-`/` landing, `/auth`, `/dashboard`, `/dashboard/courses`, `/dashboard/course`,
-`/dashboard/exams`, `/dashboard/exam`, `/dashboard/students`, `/dashboard/students/detail`,
-`/course`, `/learn`, plus a 404.
+`/`, `/auth`, `/course`, `/learn`, `/parent`, `/teacher`, `/dashboard`, `/dashboard/builder`,
+`/dashboard/contests`, `/dashboard/course`, `/dashboard/courses`, `/dashboard/exam`,
+`/dashboard/exams`, `/dashboard/money`, `/dashboard/settings`, `/dashboard/students`,
+`/dashboard/students/detail`, `/dashboard/themes`.
 
 ## Build
 
@@ -30,9 +32,9 @@ Both env values are build-time: rebuild whenever either changes.
 
 ## CORS requirement
 
-The API only answers allowlisted origins. For this site to make API calls, `CORS_ORIGINS` on the
-Vercel API project must include `https://omarabdelaziz2.github.io`. Without it the pages render
-but every API call is refused by CORS.
+The API only answers allowlisted origins once the hardened build is deployed. `CORS_ORIGINS` on
+the Vercel API project must then include `https://omarabdelaziz2.github.io`, or the pages render
+but every API call is refused.
 
 ## Pages
 

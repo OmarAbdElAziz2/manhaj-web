@@ -29,10 +29,31 @@ export function arDateTime(value: any): string {
   }
 }
 
+export function percent(n: any): string {
+  return `${num(Math.round(Number(n || 0)))}٪`;
+}
+
 export function minutesLabel(sec: any): string {
   const s = Number(sec || 0);
-  if (s < 60) return `${Math.round(s)} ث`;
-  return `${Math.round(s / 60)} دقيقة`;
+  if (s < 60) return `${num(Math.round(s))} ث`;
+  return `${num(Math.round(s / 60))} دقيقة`;
+}
+
+/** Countdown-style clock in Arabic-Indic digits, e.g. ٠٤:٣٢ */
+export function clockLabel(sec: any): string {
+  const total = Math.max(0, Math.floor(Number(sec || 0)));
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  const f = (v: number) => new Intl.NumberFormat("ar-EG", { minimumIntegerDigits: 2, useGrouping: false }).format(v);
+  return `${f(m)}:${f(s)}`;
+}
+
+export function durationLabel(sec: any): string {
+  const s = Math.max(0, Math.round(Number(sec || 0)));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  if (h > 0) return `${num(h)} س ${num(m)} د`;
+  return `${num(m)} دقيقة`;
 }
 
 export const ROLE_LABEL: Record<string, string> = {
@@ -55,6 +76,27 @@ export const PAYMENT_STATUS_LABEL: Record<string, string> = {
   paid: "مدفوع",
   failed: "فشل",
   refunded: "مرتجع",
+  open: "مفتوحة",
+};
+
+export const PAYOUT_STATUS_LABEL: Record<string, string> = {
+  requested: "مطلوب",
+  approved: "موافق عليه",
+  paid: "اتحوّل",
+  rejected: "مرفوض",
+};
+
+export const LEDGER_TYPE_LABEL: Record<string, string> = {
+  sale: "بيع",
+  commission: "عمولة",
+  payout: "تحويل",
+  refund: "مرتجع",
+  adjustment: "تسوية",
+};
+
+export const ENROLLMENT_STATUS_LABEL: Record<string, string> = {
+  due: "مستحق",
+  paid: "مدفوع",
 };
 
 export const THEMES = [
