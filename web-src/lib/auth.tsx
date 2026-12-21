@@ -80,14 +80,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return finishAuth(res, { tenantSlug: body?.tenantSlug });
   }, [finishAuth]);
 
+  /** الخروج لازم يمسح الجلسة فورًا — السيرفر بيتنادى بعدها من غير ما نستناه */
   const logout = useCallback(async () => {
+    setStoredAuth(null);
+    setAuth(null);
     try {
       await api("/auth/logout", { method: "POST", body: {}, token: null });
     } catch {
-      // ignore
+      // السيرفر مش متاح؟ الجلسة المحلية اتقفلت خلاص
     }
-    setStoredAuth(null);
-    setAuth(null);
   }, []);
 
   const value = useMemo(

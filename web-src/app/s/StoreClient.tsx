@@ -18,7 +18,7 @@ export default function StoreClient() {
   const [data, setData] = useState<Any>(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
-  const [mode, setMode] = useState<"login" | "signup">("signup");
+  const [mode, setMode] = useState<"login" | "signup" | "parent">("signup");
   const [form, setForm] = useState({ name: "", email: "", phone: "", password: "" });
   const [busy, setBusy] = useState(false);
   const [authMsg, setAuthMsg] = useState("");
@@ -87,7 +87,9 @@ export default function StoreClient() {
       const scope = (code.trim() || slug).trim();
       const body: Any = mode === "login"
         ? { email, password, ...(code.trim() ? { tenantSlug: scope } : {}) }
-        : { role: "student", tenantSlug: scope, name: form.name, email, phone: form.phone, password };
+        : mode === "parent"
+          ? { role: "parent", tenantSlug: scope, name: form.name, email, phone: form.phone, password, code: (document.getElementById("parent-code") as HTMLInputElement | null)?.value?.trim() || "" }
+          : { role: "student", tenantSlug: scope, name: form.name, email, phone: form.phone, password };
       const res = await api<Any>(`/auth/${mode}`, { method: "POST", body, token: null });
       const stored = {
         token: res.token, userId: res.userId, tenantId: res.tenantId,
@@ -96,6 +98,8 @@ export default function StoreClient() {
       setStoredAuth(stored);
       setMe(stored);
       setAuthMsg(mode === "login" ? "دخلت ✓" : "حسابك اتعمل ✓");
+      const home = res.role === "parent" ? "/parent" : "/learn";
+      setTimeout(() => { window.location.href = `/manhaj-web${home}/`; }, 600);
       setForm({ name: "", email: "", phone: "", password: "" });
     } catch (e: any) {
       if (e?.code === "AMBIGUOUS_EMAIL") {
@@ -248,15 +252,21 @@ export default function StoreClient() {
               <div className="stack">
                 {authMsg && <Notice tone={authMsg.includes("✓") ? "ok" : "error"}>{authMsg}</Notice>}
                 <div className="tabs" style={{ margin: 0 }}>
-                  <button className={`tab ${mode === "signup" ? "active" : ""}`} onClick={() => setMode("signup")}>حساب جديد</button>
+                  <button className={`tab ${mode === "signup" ? "active" : ""}`} onClick={() => setMode("signup")}>حساب طالب</button>
                   <button className={`tab ${mode === "login" ? "active" : ""}`} onClick={() => setMode("login")}>عندي حساب</button>
+                  <button className={`tab ${mode === "parent" ? "active" : ""}`} onClick={() => setMode("parent")}>ولي أمر</button>
                 </div>
-                {mode === "signup" && (
+                {mode !== "login" && (
                   <Field label="الاسم"><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
                 )}
                 <Field label="الإيميل"><Input id="stu-email" dir="ltr" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
-                {mode === "signup" && (
+                {mode !== "login" && (
                   <Field label="الموبايل"><Input dir="ltr" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
+                )}
+                {mode === "parent" && (
+                  <Field label="كود ولي الأمر" hint="الكود اللي ابنك جابه من مساحته">
+                    <Input id="parent-code" dir="ltr" placeholder="P1A2B3" />
+                  </Field>
                 )}
                 <Field label="الباسورد" hint="٦ حروف على الأقل"><Input id="stu-password" dir="ltr" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>
                 {needCode && (
@@ -264,8 +274,8 @@ export default function StoreClient() {
                     <Input dir="ltr" value={code} onChange={(e) => setCode(e.target.value)} placeholder={slug} />
                   </Field>
                 )}
-                <Button onClick={submitAuth} disabled={busy || !form.email || !form.password || (mode === "signup" && !form.name)}>
-                  {busy ? "لحظة…" : mode === "signup" ? "اعمل الحساب" : "دخول"}
+                <Button onClick={submitAuth} disabled={busy || !form.email || !form.password || (mode !== "login" && !form.name)}>
+                  {busy ? "لحظة…" : mode === "login" ? "دخول" : "اعمل الحساب"}
                 </Button>
                 <p className="tiny muted">
                   مفيش كود؟ مش مشكلة — الحساب بيتسجل على {tenant?.name} من اللينك اللي انت فيه.

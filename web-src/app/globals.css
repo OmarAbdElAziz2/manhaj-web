@@ -456,3 +456,9 @@ table.table tr:hover td { background: color-mix(in srgb, var(--surface-2) 40%, t
 .sidebar svg, .mobile-nav svg, .topbar svg { width: 1.15rem; height: 1.15rem; flex: none; }
 .side-footer { display: flex; align-items: center; gap: .5rem; }
 .side-footer svg { width: 1.15rem; height: 1.15rem; }
+
+/* parent */
+.alert-dot { width: .55rem; height: .55rem; border-radius: 50%; flex: none; background: var(--warn); margin-top: .45rem; }
+.alert-dot.grades { background: var(--danger); }
+.alert-dot.money { background: #b45309; }
+.alert-dot.progress { background: var(--brand); }

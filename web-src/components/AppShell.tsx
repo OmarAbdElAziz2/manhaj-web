@@ -175,9 +175,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const mobile = mobileNavFor(role, auth?.tenantSlug);
   const tenantName = auth?.tenantName || auth?.tenantSlug || (role === "platform_admin" ? "منهاج · تحكم المنصّة" : role ? "أكاديميتي" : "منهاج");
 
-  const onLogout = async () => {
-    await logout();
-    router.push("/auth/");
+  const onLogout = () => {
+    // بنقفل الجلسة محليًا فورًا وبعدين ننتقل نقلة كاملة —
+    // كده الخروج مش بيتعلق لو السيرفر اتأخر أو الصفحة كانت في نص تحميل
+    logout().catch(() => {});
+    window.location.href = "/auth/";
   };
 
   return (

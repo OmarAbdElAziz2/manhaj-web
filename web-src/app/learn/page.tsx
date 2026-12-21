@@ -17,12 +17,14 @@ export default function LearnHome() {
   });
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
+  const [invite, setInvite] = useState<any>(null);
 
   useEffect(() => {
     if (!ready || !auth) return;
     (async () => {
       const get = async (p: string) => { try { return await api<Any>(p); } catch { return null; } };
-      const [c, m, a] = await Promise.all([get("/courses"), get("/meetings"), get("/assignments")]);
+      const [c, m, a, inv] = await Promise.all([get("/courses"), get("/meetings"), get("/assignments"), get("/parents/invite")]);
+      setInvite(inv);
       setData({
         courses: c?.courses || [],
         enrollments: c?.enrollments || [],
@@ -184,6 +186,15 @@ export default function LearnHome() {
               </div>
             )}
           </Card>
+
+          {invite?.code && (
+            <Card>
+              <h2 className="card-title">اربط ولي أمرك</h2>
+              <p className="muted small">ابعت الكود ده لولي أمرك — بيعمل بيه حساب ولي أمر ويشوف تقدمك ودرجاتك.</p>
+              <div className="code-big" dir="ltr" style={{ margin: ".5rem 0" }}>{invite.code}</div>
+              <Button size="sm" variant="ghost" onClick={() => navigator.clipboard?.writeText(invite.code)}>انسخ الكود</Button>
+            </Card>
+          )}
 
           <Card>
             <h2 className="card-title">محتاج مساعدة؟</h2>
