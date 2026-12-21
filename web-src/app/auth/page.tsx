@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { api, errorMessage, getStoredAuth, setStoredAuth } from "@/lib/api";
+import { api, errorMessage, getStoredAuth, setStoredAuth, BASE_PATH } from "@/lib/api";
 import { Button, Card, Field, Input, Logo, Notice } from "@/components/ui";
 
 type Any = any;
