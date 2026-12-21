@@ -51,6 +51,7 @@ function navFor(role?: string, tenantSlug?: string): { group?: string; items: Na
           { href: "/dashboard/assignments", label: "الواجبات", icon: "clip" },
           { href: "/dashboard/questions", label: "أسئلة الطلاب", icon: "chat" },
           { href: "/dashboard/meetings", label: "الحصص المباشرة", icon: "video" },
+          { href: "/dashboard/access-codes", label: "أكواد الدخول", icon: "shield" },
           { href: "/dashboard/money", label: "المدفوعات والكوبونات", icon: "money" },
           { href: "/dashboard/contests", label: "المسابقات", icon: "trophy" },
         ],

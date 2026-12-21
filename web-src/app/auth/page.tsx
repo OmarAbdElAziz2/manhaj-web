@@ -1,207 +1,155 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useAuth } from "@/lib/auth";
-import { errorMessage, fieldError, type ApiError } from "@/lib/api";
-import { Button, Card, ErrorBox, Field, Input, Loading } from "@/components/ui";
+import { useRouter } from "next/navigation";
+import { api, errorMessage, setStoredAuth } from "@/lib/api";
+import { Button, Card, Field, Input, Logo, Notice } from "@/components/ui";
 
-type Mode = "login" | "signup";
-type Role = "teacher" | "student" | "parent";
+type Any = any;
 
-function landingFor(role?: string) {
-  if (role === "teacher") return "/dashboard/";
-  if (role === "student") return "/learn/";
-  if (role === "parent") return "/parent/";
-  if (role === "platform_admin") return "/admin/";
-  return "/";
-}
+const ROLE_HOME: Record<string, string> = {
+  teacher: "/dashboard",
+  student: "/learn",
+  parent: "/parent",
+  platform_admin: "/admin",
+};
 
-function AuthInner() {
+export default function AuthPage() {
   const router = useRouter();
-  const params = useSearchParams();
-  const { login, signup, auth } = useAuth();
-  const nextPar = params.get("next");
-  const safeNext = nextPar && nextPar.startsWith("/") && !nextPar.startsWith("//") ? nextPar : null;
-  const initialRole = (params.get("role") as Role) || "student";
-  const initialMode = (params.get("mode") as Mode) || "login";
-
-  const [mode, setMode] = useState<Mode>(initialMode === "signup" ? "signup" : "login");
-  const [role, setRole] = useState<Role>(["teacher", "student", "parent"].includes(initialRole) ? initialRole : "student");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<any>(null);
+  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [next, setNext] = useState("");
   const [form, setForm] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    password: "",
-    tenantSlug: "",
-    academyName: "",
-    code: "",
+    name: "", academyName: "", slug: "", email: "", phone: "", password: "", tenantSlug: "",
   });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [needCode, setNeedCode] = useState(false);
 
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
-    setForm((f) => ({ ...f, [k]: e.target.value }));
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const q = new URLSearchParams(window.location.search);
+    setNext(q.get("next") || "");
+    const as = q.get("as");
+    if (as === "signup") setMode("signup");
+  }, []);
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setLoading(true);
+  const go = (role?: string) => {
+    const target = next || ROLE_HOME[role || ""] || "/dashboard";
+    router.replace(target);
+  };
+
+  const submit = async () => {
+    setBusy(true);
+    setErr("");
     try {
-      if (mode === "login") {
-        const res = await login({
-          email: form.email.trim(),
-          password: form.password,
-          ...(form.tenantSlug.trim() ? { tenantSlug: form.tenantSlug.trim() } : {}),
-        });
-        router.replace(safeNext || landingFor(res.role));
-      } else {
-        const payload: any = {
-          role,
-          name: form.name.trim(),
-          email: form.email.trim(),
-          phone: form.phone.trim() || undefined,
+      if (mode === "signup") {
+        const body = {
+          role: "teacher",
+          name: form.name,
+          academyName: form.academyName || form.name,
+          tenantSlug: (form.slug || form.academyName || form.name).trim().toLowerCase().replace(/\s+/g, "-"),
+          email: form.email,
+          phone: form.phone,
           password: form.password,
         };
-        if (role === "teacher") {
-          payload.tenantSlug = form.tenantSlug.trim();
-          payload.academyName = form.academyName.trim() || form.name.trim();
-        } else {
-          payload.tenantSlug = form.tenantSlug.trim();
+        const res = await api<Any>("/auth/signup", { method: "POST", body, token: null });
+        setStoredAuth({
+          token: res.token, userId: res.userId, tenantId: res.tenantId, role: res.role,
+          name: form.name, tenantName: form.academyName || form.name, tenantSlug: body.tenantSlug,
+        });
+        go(res.role);
+      } else {
+        const body: Any = { email: form.email, password: form.password };
+        if (form.tenantSlug.trim()) body.tenantSlug = form.tenantSlug.trim();
+        const res = await api<Any>("/auth/login", { method: "POST", body, token: null });
+        if (res.role === "student") {
+          setErr("الحساب ده حساب طالب — ادخل من صفحة أكاديميتك.");
+          setBusy(false);
+          return;
         }
-        if (role === "parent") payload.code = form.code.trim();
-        const res = await signup(payload);
-        router.replace(safeNext || landingFor(res.role));
+        setStoredAuth({ token: res.token, userId: res.userId, tenantId: res.tenantId, role: res.role, name: form.email });
+        go(res.role);
       }
-    } catch (err: any) {
-      setError(err);
+    } catch (e: any) {
+      if (e?.code === "AMBIGUOUS_EMAIL") {
+        setNeedCode(true);
+        setErr("الإيميل ده متسجل في أكتر من أكاديمية — اكتب كود الأكاديمية.");
+      } else if (e?.code === "WRONG_TENANT") {
+        setErr("الحساب ده مش تابع للأكاديمية دي.");
+      } else {
+        setErr(errorMessage(e));
+      }
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
   };
 
   return (
-    <div className="pub-shell">
-      <header className="pub-header">
-        <div className="pub-header-inner">
-          <Link href="/" className="row" style={{ gap: ".55rem" }}>
-            <span className="logo-mark">م</span>
-            <strong>منهاج</strong>
-          </Link>
-          <Link href="/" className="small muted">← الرئيسية</Link>
+    <div className="auth-shell">
+      <Card className="auth-card">
+        <div className="row-between">
+          <Logo />
+          <Link className="btn btn-ghost btn-sm" href="/">الرئيسية</Link>
         </div>
-      </header>
-      <main className="pub-main" style={{ display: "grid", placeItems: "center", paddingTop: "2rem", paddingBottom: "3rem" }}>
-        <Card style={{ width: "100%", maxWidth: 460 }}>
-          <div className="row-between" style={{ marginBottom: "1rem" }}>
-            <div>
-              <h1 style={{ fontSize: "1.35rem" }}>{mode === "login" ? "دخول" : "حساب جديد"}</h1>
-              <p className="small muted">{mode === "login" ? "ادخل بكود الأكاديمية بتاعتك" : "اختار نوع الحساب وابدأ"}</p>
-            </div>
-            <span className="badge badge-brand">على السيرفر</span>
-          </div>
 
-          <div className="tabs" style={{ marginBottom: "1rem" }}>
-            <button type="button" className={`tab ${mode === "login" ? "active" : ""}`} onClick={() => { setMode("login"); setError(null); }}>دخول</button>
-            <button type="button" className={`tab ${mode === "signup" ? "active" : ""}`} onClick={() => { setMode("signup"); setError(null); }}>حساب جديد</button>
-          </div>
-
-          {auth && (
-            <div className="ok-box" style={{ marginBottom: ".8rem" }}>
-              أنت داخل بالفعل كـ {auth.role}. <Link href={landingFor(auth.role)} className="bold">ادخل حسابك</Link>
-            </div>
-          )}
-          {error && <div style={{ marginBottom: ".9rem" }}><ErrorBox message={errorMessage(error)} /></div>}
-
-          <form onSubmit={submit} className="stack" noValidate>
-            {mode === "signup" && (
-              <div className="tabs" style={{ marginBottom: 0 }}>
-                {([
-                  { id: "student", label: "طالب" },
-                  { id: "teacher", label: "مدرس" },
-                  { id: "parent", label: "ولي أمر" },
-                ] as { id: Role; label: string }[]).map((r) => (
-                  <button key={r.id} type="button" className={`tab ${role === r.id ? "active" : ""}`} onClick={() => setRole(r.id)}>
-                    {r.label}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {mode === "signup" && (
-              <>
-                <Field label="الاسم" error={fieldError(error, "name")}>
-                  <Input value={form.name} onChange={set("name")} placeholder={role === "teacher" ? "أ. محمود عبد الرحمن" : "اسمك"} autoComplete="name" />
-                </Field>
-                {role === "teacher" && (
-                  <Field label="اسم الأكاديمية" error={fieldError(error, "academyName")} hint="يظهر في الهيدر وفي دومين الأكاديمية">
-                    <Input value={form.academyName} onChange={set("academyName")} placeholder="مثال: أكاديمية النور" />
-                  </Field>
-                )}
-              </>
-            )}
-
-            <Field label="البريد الإلكتروني" error={fieldError(error, "email")}>
-              <Input value={form.email} onChange={set("email")} placeholder="you@example.com" type="email" autoComplete="email" />
-            </Field>
-
-            {mode === "signup" && (
-              <Field label="رقم الموبايل" error={fieldError(error, "phone")}>
-                <Input value={form.phone} onChange={set("phone")} placeholder="01xxxxxxxxx" inputMode="tel" autoComplete="tel" />
-              </Field>
-            )}
-
-            <Field label="الباسورد" hint="٦ حروف على الأقل" error={fieldError(error, "password")}>
-              <Input value={form.password} onChange={set("password")} type="password" placeholder="••••••••" autoComplete={mode === "login" ? "current-password" : "new-password"} />
-            </Field>
-
-            <Field
-              label={role === "teacher" && mode === "signup" ? "كود الأكاديمية (الدومين الفرعي)" : "كود الأكاديمية"}
-              hint={role === "teacher" && mode === "signup" ? "حروف إنجليزية وأرقام بدون مسافات — مثال: mahmoud" : "مثال: mahmoud"}
-              error={fieldError(error, "tenantSlug")}
-            >
-              <Input
-                value={form.tenantSlug}
-                onChange={(e) => setForm((f) => ({ ...f, tenantSlug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") }))}
-                placeholder="mahmoud"
-                dir="ltr"
-                autoComplete="off"
-              />
-            </Field>
-
-            {mode === "signup" && role === "parent" && (
-              <Field label="كود ولي الأمر" hint="الكود اللي المدرس بيديه للطالب/ولي الأمر" error={fieldError(error, "code")}>
-                <Input value={form.code} onChange={set("code")} placeholder="PRT-XXXX" dir="ltr" />
-              </Field>
-            )}
-
-            <Button type="submit" disabled={loading} className="btn-block">
-              {loading ? "بيحمّل…" : mode === "login" ? "دخول" : role === "teacher" ? "أنشئ الأكاديمية" : "أنشئ الحساب"}
-            </Button>
-          </form>
-
-          <p className="small muted" style={{ marginTop: "1rem" }}>
-            {mode === "login" ? "معندكش حساب؟ " : "عندك حساب؟ "}
-            <button type="button" className="bold" style={{ background: "none", border: 0, cursor: "pointer", color: "var(--brand)" }} onClick={() => { setMode(mode === "login" ? "signup" : "login"); setError(null); }}>
-              {mode === "login" ? "سجّل هنا" : "ادخل من هنا"}
-            </button>
+        <div style={{ margin: "1rem 0 .3rem" }}>
+          <h1 style={{ fontSize: "1.35rem" }}>{mode === "login" ? "دخول المدرسين" : "افتح أكاديميتك"}</h1>
+          <p className="muted small">
+            {mode === "login"
+              ? "دخول المدرس/صاحب الأكاديمية على لوحة التحكم."
+              : "أنشئ أكاديميتك في دقيقة: اسمك، اسم الأكاديمية، وإيميل وباسورد."}
           </p>
-          <hr className="divider" />
-          <div className="row" style={{ justifyContent: "space-between" }}>
-            <Link href="/start/" className="small muted">تسجيل مدرس خطوة بخطوة</Link>
-            <Link href="/status/" className="small muted">حالة المنصة</Link>
-          </div>
-        </Card>
-      </main>
-    </div>
-  );
-}
+        </div>
 
-export default function AuthPage() {
-  return (
-    <Suspense fallback={<Loading />}>
-      <AuthInner />
-    </Suspense>
+        <div className="tabs" style={{ margin: ".4rem 0 .8rem" }}>
+          <button className={`tab ${mode === "login" ? "active" : ""}`} onClick={() => { setMode("login"); setErr(""); }}>دخول مدرس</button>
+          <button className={`tab ${mode === "signup" ? "active" : ""}`} onClick={() => { setMode("signup"); setErr(""); }}>حساب مدرس جديد</button>
+        </div>
+
+        {err && <Notice tone="error">{err}</Notice>}
+
+        {mode === "signup" && (
+          <>
+            <Field label="اسمك"><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="مستر محمد" /></Field>
+            <Field label="اسم الأكاديمية" hint="ده اللي الطلاب هيشوفوه">
+              <Input value={form.academyName} onChange={(e) => setForm({ ...form, academyName: e.target.value })} placeholder="أكاديمية النور" />
+            </Field>
+            <Field label="كود الأكاديمية (اللينك)" hint="حروف إنجليزي وأرقام وشرطات — ده اللي هيبقى في لينك صفحتك">
+              <Input dir="ltr" value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} placeholder="el-nour" />
+            </Field>
+          </>
+        )}
+
+        <Field label="الإيميل"><Input dir="ltr" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
+
+        {mode === "signup" && (
+          <Field label="الموبايل (اختياري)"><Input dir="ltr" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
+        )}
+
+        <Field label="الباسورد" hint="٦ حروف على الأقل">
+          <Input dir="ltr" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+        </Field>
+
+        {(mode === "signup" || needCode) && (
+          <Field label="كود الأكاديمية" hint={mode === "login" ? "مطلوب لو إيميلك متسجل في أكتر من أكاديمية" : "بيتولد تلقائيًا لو سيبته فاضي"}>
+            <Input dir="ltr" value={form.tenantSlug} onChange={(e) => setForm({ ...form, tenantSlug: e.target.value })} placeholder="el-nour" />
+          </Field>
+        )}
+
+        <Button className="btn-block" onClick={submit} disabled={busy || !form.email || !form.password || (mode === "signup" && !form.name)}>
+          {busy ? "لحظة…" : mode === "login" ? "دخول" : "افتح الأكاديمية"}
+        </Button>
+
+        <div className="auth-alt">
+          <span className="tiny muted">طالب؟</span>
+          <span className="tiny">ادخل من لينك أكاديميتك (زي <code className="code-inline">/s/?t=el-nour</code>) — الدخول والتسجيل هناك للطلاب بس.</span>
+        </div>
+        <div className="auth-alt">
+          <Link className="tiny" style={{ color: "var(--brand)" }} href="/admin">دخول إدارة المنصة</Link>
+          <Link className="tiny muted" href="/parent">بوابة ولي الأمر</Link>
+        </div>
+      </Card>
+    </div>
   );
 }

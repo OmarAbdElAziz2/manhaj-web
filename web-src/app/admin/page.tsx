@@ -29,6 +29,8 @@ export default function AdminConsole() {
   const [login, setLogin] = useState({ email: "", password: "", setupKey: "", name: "" });
   const [mode, setMode] = useState<"login" | "setup">("login");
   const [authErr, setAuthErr] = useState("");
+  const [newPass, setNewPass] = useState("");
+  const [passMsg, setPassMsg] = useState("");
 
   const isAdmin = auth?.role === "platform_admin";
 
@@ -349,6 +351,37 @@ export default function AdminConsole() {
           </Card>
         </div>
       )}
+
+      <Card>
+        <h2 className="card-title">كلمة سر حسابك</h2>
+        <p className="tiny muted">غيّرها من هنا في أي وقت.</p>
+        {passMsg && <Notice tone={passMsg.includes("✓") ? "ok" : "error"}>{passMsg}</Notice>}
+        <div className="row" style={{ gap: ".5rem", flexWrap: "wrap" }}>
+          <Input
+            dir="ltr"
+            type="password"
+            placeholder="كلمة السر الجديدة"
+            value={newPass}
+            onChange={(e) => setNewPass(e.target.value)}
+            style={{ maxWidth: 280 }}
+          />
+          <Button
+            size="sm"
+            disabled={newPass.length < 6}
+            onClick={async () => {
+              try {
+                await api("/auth/password", { method: "POST", body: { password: newPass } });
+                setPassMsg("اتغيرت ✓");
+                setNewPass("");
+              } catch (e: any) {
+                setPassMsg(errorMessage(e));
+              }
+            }}
+          >
+            حفظ
+          </Button>
+        </div>
+      </Card>
 
       <Notice tone="warn">
         مركز التحكم ده للسوبر أدمن. أي تغيير في الباقة أو الحالة بيتطبق فورًا على الأكاديمية.

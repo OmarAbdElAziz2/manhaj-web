@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { api, errorMessage, getStoredAuth, setStoredAuth } from "@/lib/api";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notice } from "@/components/ui";
 import { num } from "@/lib/format";
@@ -12,7 +12,9 @@ type Any = any;
 
 export default function StoreClient() {
   const params = useSearchParams();
+  const router = useRouter();
   const slug = params.get("t") || "";
+  const urlCode = params.get("code") || "";
   const [data, setData] = useState<Any>(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
@@ -20,7 +22,13 @@ export default function StoreClient() {
   const [form, setForm] = useState({ name: "", email: "", phone: "", password: "" });
   const [busy, setBusy] = useState(false);
   const [authMsg, setAuthMsg] = useState("");
+  const [needCode, setNeedCode] = useState(false);
+  const [code, setCode] = useState("");
   const [me, setMe] = useState<Any>(getStoredAuth());
+  const [codeIn, setCodeIn] = useState("");
+  const [codeName, setCodeName] = useState("");
+  const [codeBusy, setCodeBusy] = useState(false);
+  const [codeMsg, setCodeMsg] = useState("");
 
   const load = useCallback(async () => {
     if (!slug) { setErr("محتاج كود الأكاديمية في اللينك: /s/?t=code"); setLoading(false); return; }
@@ -35,14 +43,47 @@ export default function StoreClient() {
   }, [slug]);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { if (urlCode) setCodeIn(urlCode.toUpperCase()); }, [urlCode]);
+
+  const enterWithCode = async () => {
+    const c = codeIn.trim().toUpperCase();
+    if (!c) return;
+    setCodeBusy(true);
+    setCodeMsg("");
+    try {
+      const res = await api<Any>("/access/redeem", {
+        method: "POST", token: null,
+        body: { code: c, name: codeName.trim() || undefined },
+      });
+      const stored = {
+        token: res.token, userId: res.userId, tenantId: res.tenantId, role: "student",
+        name: res.name, tenantSlug: res.tenantSlug, tenantName: res.tenantName,
+      };
+      setStoredAuth(stored);
+      setMe(stored);
+      setCodeMsg(`دخلت ✓ — ${res.enrolled || res.courses} كورس مفتوح لك`);
+      router.push("/learn");
+    } catch (e: any) {
+      const map: Record<string, string> = {
+        CODE_INVALID: "الكود مش موجود. اتأكد من الحروف.",
+        CODE_EXPIRED: "الكود ده انتهت مدته.",
+        CODE_REVOKED: "الكود ده اتوقف.",
+        CODE_FULL: "الكود ده وصل لأقصى عدد استخدامات.",
+      };
+      setCodeMsg(map[e?.code] || errorMessage(e));
+    } finally {
+      setCodeBusy(false);
+    }
+  };
 
   const submitAuth = async () => {
     setBusy(true);
     setAuthMsg("");
     try {
+      const scope = (code.trim() || slug).trim();
       const body: Any = mode === "login"
-        ? { email: form.email, password: form.password, tenantSlug: slug }
-        : { role: "student", tenantSlug: slug, name: form.name, email: form.email, phone: form.phone, password: form.password };
+        ? { email: form.email, password: form.password, ...(code.trim() ? { tenantSlug: scope } : {}) }
+        : { role: "student", tenantSlug: scope, name: form.name, email: form.email, phone: form.phone, password: form.password };
       const res = await api<Any>(`/auth/${mode}`, { method: "POST", body, token: null });
       const stored = {
         token: res.token, userId: res.userId, tenantId: res.tenantId,
@@ -53,7 +94,14 @@ export default function StoreClient() {
       setAuthMsg(mode === "login" ? "دخلت ✓" : "حسابك اتعمل ✓");
       setForm({ name: "", email: "", phone: "", password: "" });
     } catch (e: any) {
-      setAuthMsg(errorMessage(e));
+      if (e?.code === "AMBIGUOUS_EMAIL") {
+        setNeedCode(true);
+        setAuthMsg("الإيميل ده متسجل في أكتر من أكاديمية — اكتب كود الأكاديمية تحت.");
+      } else if (e?.code === "WRONG_TENANT") {
+        setAuthMsg("الحساب ده مش تابع للأكاديمية دي.");
+      } else {
+        setAuthMsg(errorMessage(e));
+      }
     } finally {
       setBusy(false);
     }
@@ -74,7 +122,9 @@ export default function StoreClient() {
             <span className="logo-mark">{tenant?.name?.trim()?.[0] || "م"}</span>
             <div>
               <strong>{tenant?.name || "أكاديمية"}</strong>
-              <div className="tiny muted">منصة تعليمية على منهاج</div>
+              <div className="tiny muted">
+                {tenant?.teacherName ? `مع ${tenant.teacherName} • ` : ""}على منصة منهاج
+              </div>
             </div>
           </div>
           <nav className="row" style={{ gap: ".5rem" }}>
@@ -116,6 +166,34 @@ export default function StoreClient() {
           </div>
         </section>
 
+        <section id="code" style={{ marginTop: "1.2rem" }}>
+          <Card className="code-card">
+            <div>
+              <h2 className="card-title">عندك كود دخول؟</h2>
+              <p className="tiny muted">اكتب الكود وهتدخل المحتوى على طول — من غير ما تعمل حساب.</p>
+            </div>
+            <div className="row" style={{ gap: ".5rem", flexWrap: "wrap" }}>
+              <Input
+                dir="ltr"
+                placeholder="مثال: N7K4M2QX"
+                value={codeIn}
+                onChange={(e) => setCodeIn(e.target.value.toUpperCase())}
+                style={{ maxWidth: 190, letterSpacing: ".08em", fontWeight: 700 }}
+              />
+              <Input
+                placeholder="اسمك (اختياري)"
+                value={codeName}
+                onChange={(e) => setCodeName(e.target.value)}
+                style={{ maxWidth: 180 }}
+              />
+              <Button onClick={enterWithCode} disabled={codeBusy || !codeIn.trim()}>
+                {codeBusy ? "بيدخل…" : "ادخل بالكود"}
+              </Button>
+            </div>
+            {codeMsg && <Notice tone={codeMsg.includes("✓") ? "ok" : "error"}>{codeMsg}</Notice>}
+          </Card>
+        </section>
+
         <section id="courses">
           <div className="row-between" style={{ marginBottom: ".8rem" }}>
             <h2>الكورسات</h2>
@@ -145,7 +223,12 @@ export default function StoreClient() {
 
         <section id="join" className="split" style={{ marginTop: "1.4rem" }}>
           <Card>
-            <h2 className="card-title">{me ? "أنت مسجل" : mode === "signup" ? "اعمل حساب طالب" : "دخول الطلاب"}</h2>
+            <h2 className="card-title">{me ? "أنت مسجل" : mode === "signup" ? "حساب طالب جديد" : "دخول الطلاب"}</h2>
+            {!me && (
+              <p className="small muted" style={{ marginTop: "-.2rem" }}>
+                في <b>{tenant?.name || "الأكاديمية"}</b>{tenant?.teacherName ? <> مع <b>{tenant.teacherName}</b></> : null} — الحساب ده بيخص الأكاديمية دي بس.
+              </p>
+            )}
             {me ? (
               <div className="stack">
                 <p className="small">مسجل باسم <b>{me.name || "طالب"}</b> في {tenant?.name}.</p>
@@ -172,10 +255,17 @@ export default function StoreClient() {
                   <Field label="الموبايل"><Input dir="ltr" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
                 )}
                 <Field label="الباسورد" hint="٦ حروف على الأقل"><Input dir="ltr" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>
+                {needCode && (
+                  <Field label="كود الأكاديمية" hint="بس لو إيميلك متسجل في أكتر من أكاديمية">
+                    <Input dir="ltr" value={code} onChange={(e) => setCode(e.target.value)} placeholder={slug} />
+                  </Field>
+                )}
                 <Button onClick={submitAuth} disabled={busy || !form.email || !form.password || (mode === "signup" && !form.name)}>
                   {busy ? "لحظة…" : mode === "signup" ? "اعمل الحساب" : "دخول"}
                 </Button>
-                <p className="tiny muted">التسجيل هنا بيدخلك على أكاديمية {tenant?.name} بس.</p>
+                <p className="tiny muted">
+                  مفيش كود؟ مش مشكلة — الحساب بيتسجل على {tenant?.name} من اللينك اللي انت فيه.
+                </p>
               </div>
             )}
           </Card>

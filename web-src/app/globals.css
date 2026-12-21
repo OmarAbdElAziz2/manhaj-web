@@ -439,3 +439,15 @@ table.table tr:hover td { background: color-mix(in srgb, var(--surface-2) 40%, t
 .faq-item summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
 .student-picker { display: flex; flex-direction: column; gap: .35rem; max-height: 220px; overflow: auto; border: 1px solid var(--line); border-radius: .7rem; padding: .6rem; }
 .pub-shell { min-height: 100vh; background: var(--bg); }
+
+/* ---------------- auth ---------------- */
+.auth-shell { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1.2rem; background:
+  radial-gradient(1200px 500px at 80% -10%, #e4f0ec 0%, transparent 60%), var(--bg); }
+.auth-card { width: min(460px, 100%); padding: 1.2rem; display: flex; flex-direction: column; gap: .55rem; }
+.auth-alt { display: flex; gap: .5rem; align-items: baseline; flex-wrap: wrap; margin-top: .2rem; }
+
+/* ---------------- access codes ---------------- */
+.code-card { display: flex; flex-direction: column; gap: .7rem; padding: 1rem; border: 1px dashed var(--brand); background: linear-gradient(180deg, #f2f8f5, #fff); }
+.code-row { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .6rem 0; border-bottom: 1px dashed var(--line); flex-wrap: wrap; }
+.code-row:last-child { border-bottom: 0; }
+.code-big { font-family: ui-monospace, monospace; font-weight: 700; letter-spacing: .12em; font-size: 1.05rem; }
