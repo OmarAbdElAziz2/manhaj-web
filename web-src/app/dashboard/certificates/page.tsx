@@ -33,6 +33,7 @@ export default function CertificatesPage() {
   const [issueCourse, setIssueCourse] = useState("");
   const [issueStudents, setIssueStudents] = useState<string[]>([]);
   const [preview, setPreview] = useState<Any>(null);
+  const [qr, setQr] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true); setError(null);
@@ -98,7 +99,16 @@ export default function CertificatesPage() {
 
   const openPreview = async (id: string) => {
     setBusy("preview");
-    try { const res = await api<Any>(`/certificates/${id}`); setPreview(res.certificate); }
+    try {
+      const res = await api<Any>(`/certificates/${id}`);
+      setPreview(res.certificate);
+      setQr("");
+      try {
+        const QR = (await import("qrcode")).default;
+        const url = `${window.location.origin}/manhaj-web/verify/?code=${encodeURIComponent(res.certificate.serial)}`;
+        setQr(await QR.toDataURL(url, { width: 180, margin: 1 }));
+      } catch {}
+    }
     catch (e) { setMsg(errorMessage(e)); } finally { setBusy(""); }
   };
 
@@ -354,7 +364,9 @@ export default function CertificatesPage() {
                 <div style={{ textAlign: "center", minWidth: 140, fontSize: ".75rem", color: "#555" }}>
                   <div>{tpl?.footer || ""}</div>
                   <div dir="ltr" style={{ marginTop: ".2rem" }}>{preview.serial}</div>
-                  {tpl?.showQr ? <div className="tiny" style={{ marginTop: ".2rem" }}>تحقق: /verify?code={preview.serial}</div> : null}
+                  {tpl?.showQr ? (
+                    qr ? <img src={qr} alt="QR تحقق" style={{ width: 74, height: 74, marginTop: ".2rem" }} /> : <div className="tiny" style={{ marginTop: ".2rem" }}>QR</div>
+                  ) : null}
                 </div>
               </div>
             </div>
