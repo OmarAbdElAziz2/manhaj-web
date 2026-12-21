@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage, fieldError, newIdempotencyKey } from "@/lib/api";
@@ -436,6 +436,7 @@ export default function MoneyPage() {
 
       {tab === "invoices" && (
         <div className="stack">
+          <PendingPayments onDone={load} />
           <div className="grid-2" style={{ alignItems: "start" }}>
             <Card>
               <h2 className="card-title">تأكيد دفعة</h2>
@@ -503,5 +504,55 @@ export default function MoneyPage() {
         محتاج تعدل باقة أكاديميتك؟ <Link href="/plans" style={{ color: "var(--brand)" }} className="bold">شوف الباقات</Link>
       </p>
     </div>
+  );
+}
+
+
+/** طلبات الدفع المعلّقة: الطالب بيطلب، والمدرس بيأكد بضغطة */
+function PendingPayments({ onDone }: { onDone: () => void }) {
+  const [items, setItems] = React.useState<any[]>([]);
+  const [busy, setBusy] = React.useState<string>("");
+  const [note, setNote] = React.useState<string>("");
+  const loadPays = React.useCallback(async () => {
+    try {
+      const res = await api<any>("/payments");
+      setItems((res.payments || []).filter((p: any) => p.status === "pending"));
+    } catch { /* المحفظة بتشتغل عادي */ }
+  }, []);
+  React.useEffect(() => { loadPays(); }, [loadPays]);
+  const confirm = async (id: string) => {
+    setBusy(id); setNote("");
+    try {
+      await api<any>("/payments/confirm", { method: "POST", body: { paymentId: id } });
+      setNote("الدفعة اتأكدت والكورس اتفتح للطالب.");
+      await loadPays();
+      onDone();
+    } catch (e) { setNote(errorMessage(e)); } finally { setBusy(""); }
+  };
+  return (
+    <Card>
+      <div className="row-between">
+        <h2 className="card-title" style={{ marginBottom: 0 }}>طلبات بانتظار التأكيد</h2>
+        <Badge tone={items.length ? "warn" : "ok"}>{items.length ? `${num(items.length)} طلب` : "مفيش طلبات"}</Badge>
+      </div>
+      {note && <Notice tone="ok">{note}</Notice>}
+      {items.length === 0 ? (
+        <p className="small muted" style={{ marginTop: ".5rem" }}>لما طالب يطلب اشتراك، الطلب بيظهر هنا وتأكيده بيفتح الكورس له.</p>
+      ) : (
+        <div className="stack-sm" style={{ marginTop: ".6rem" }}>
+          {items.map((p) => (
+            <div key={p.id} className="item-edit" style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
+              <div>
+                <strong className="small">{p.studentName} — {p.courseTitle}</strong>
+                <div className="tiny muted">{money(p.amount)} ج.م · {p.method === "instapay" ? "إنستاباي" : p.method} · {p.reference}</div>
+              </div>
+              <Button size="sm" onClick={() => confirm(p.id)} disabled={busy === p.id}>
+                {busy === p.id ? "بيتأكد…" : "تأكيد الدفع وفتح الكورس"}
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+    </Card>
   );
 }
