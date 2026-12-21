@@ -525,6 +525,7 @@ function PendingPayments({ onDone }: { onDone: () => void }) {
     try {
       await api<any>("/payments/confirm", { method: "POST", body: { paymentId: id } });
       setNote("الدفعة اتأكدت والكورس اتفتح للطالب.");
+      await new Promise((r) => setTimeout(r, 700));
       await loadPays();
       onDone();
     } catch (e) { setNote(errorMessage(e)); } finally { setBusy(""); }
