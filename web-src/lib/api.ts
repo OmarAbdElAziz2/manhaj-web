@@ -149,7 +149,13 @@ export function errorMessage(e: any): string {
     TENANT_REQUIRED: "اكتب كود الأكاديمية.",
     INVALID_INPUT: "البيانات ناقصة أو الباسورد أقل من ٦ حروف.",
     ADMIN_SETUP_REQUIRED: "إعداد الأدمن غير مفعّل على السيرفر.",
+    FEATURE_DISABLED: "الميزة دي مش مفعّلة في باقتك. كلّم إدارة المنصة لو محتاجها.",
+    TEAM_NO_PERM: "دورك في الفريق مش مسموح له بالجزء ده.",
+    MEMBER_NOT_FOUND: "العضو مش موجود في أكاديميتك.",
+    STUDENT_NOT_FOUND: "الطالب مش موجود في أكاديميتك.",
+    COURSE_NOT_FOUND_OR_FOREIGN: "الكورس مش موجود في أكاديميتك.",
   };
+  if (code === "FEATURE_DISABLED" && e?.hint) return String(e.hint);
   if (map[code]) return map[code];
   if (e?.fields && typeof e.fields === "object") {
     const first = Object.values(e.fields)[0];

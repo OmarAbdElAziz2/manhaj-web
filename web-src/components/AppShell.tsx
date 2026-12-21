@@ -10,6 +10,23 @@ import { Logo } from "./ui";
 
 type NavItem = { href: string; label: string; icon: string; exact?: boolean };
 
+/** كل صفحة مربوطة بميزة — لو الميزة مقفولة في الباقة، اللينك بيختفي */
+const FEATURE_BY_HREF: Record<string, string> = {
+  "/dashboard/courses": "courses",
+  "/dashboard/builder": "builder",
+  "/dashboard/exams": "exams",
+  "/dashboard/students": "manage",
+  "/dashboard/parents": "parents",
+  "/dashboard/assignments": "assignments",
+  "/dashboard/questions": "questions",
+  "/dashboard/meetings": "meetings",
+  "/dashboard/access-codes": "access_codes",
+  "/dashboard/team": "team",
+  "/dashboard/money": "coupons",
+  "/dashboard/contests": "contests",
+  "/dashboard/site": "site",
+};
+
 const ICONS: Record<string, React.ReactNode> = {
   home: <><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h14V9.5" /></>,
   grid: <><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></>,
@@ -207,8 +224,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const role = auth?.role;
-  const groups = navFor(role, auth?.tenantSlug);
-  const mobile = mobileNavFor(role, auth?.tenantSlug);
+  const [off, setOff] = React.useState<string[]>([]);
+  React.useEffect(() => {
+    if (!ready || !auth || (role !== "teacher" && role !== "team")) return;
+    api<any>("/features")
+      .then((r) => setOff((r.features || []).filter((f: any) => !f.enabled).map((f: any) => String(f.id))))
+      .catch(() => {});
+  }, [ready, auth, role]);
+  const keep = (items: NavItem[]) => items.filter((i) => {
+    const f = FEATURE_BY_HREF[i.href];
+    return !f || !off.includes(f);
+  });
+  const groups = navFor(role, auth?.tenantSlug).map((g) => ({ ...g, items: keep(g.items) })).filter((g) => g.items.length > 0);
+  const mobile = mobileNavFor(role, auth?.tenantSlug).filter((i) => keep([i]).length > 0);
   const tenantName = auth?.tenantName || auth?.tenantSlug || (role === "platform_admin" ? "منهاج · تحكم المنصّة" : role ? "أكاديميتي" : "منهاج");
 
   const onLogout = () => {
