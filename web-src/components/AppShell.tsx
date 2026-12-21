@@ -102,6 +102,8 @@ function navFor(role?: string, tenantSlug?: string): { group?: string; items: Na
         { href: "/admin", label: "مركز التحكم", icon: "home", exact: true },
         { href: "/admin/tenants", label: "المستأجرين", icon: "users" },
         { href: "/admin/billing", label: "الاشتراكات والفواتير", icon: "money" },
+        { href: "/admin/plans", label: "الباقات والميزات", icon: "grid" },
+        { href: "/admin/features", label: "مصفوفة الميزات", icon: "shield" },
         { href: "/status", label: "حالة المنصة", icon: "shield" },
       ],
     }];
@@ -152,6 +154,8 @@ function mobileNavFor(role?: string, tenantSlug?: string): NavItem[] {
       { href: "/admin", label: "المركز", icon: "home", exact: true },
       { href: "/admin/tenants", label: "المستأجرين", icon: "users" },
       { href: "/admin/billing", label: "الاشتراكات", icon: "money" },
+      { href: "/admin/plans", label: "الباقات", icon: "grid" },
+      { href: "/admin/features", label: "الميزات", icon: "shield" },
       { href: "/status", label: "الحالة", icon: "shield" },
     ];
   }

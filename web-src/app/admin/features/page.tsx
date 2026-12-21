@@ -1,0 +1,162 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { api, errorMessage } from "@/lib/api";
+import { useRequireAuth } from "@/lib/auth";
+import { Badge, Button, Card, Input, Loading, Notice, Select } from "@/components/ui";
+
+type Any = any;
+
+export default function AdminFeaturesPage() {
+  const { auth, ready } = useRequireAuth(["platform_admin"]);
+  const [data, setData] = useState<Any>(null);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState("");
+  const [q, setQ] = useState("");
+  const [tenantId, setTenantId] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      const res = await api<Any>("/admin/features");
+      setData(res);
+    } catch (e) { setErr(errorMessage(e)); } finally { setLoading(false); }
+  }, []);
+  useEffect(() => { if (ready && auth) load(); }, [ready, auth, load]);
+
+  const setFeature = async (featureId: string, enabled: boolean | null, scope: "global" | "tenant", tid?: string) => {
+    setBusy(`${scope}:${tid || "all"}:${featureId}`);
+    setErr(""); setMsg("");
+    try {
+      await api("/admin/features", { method: "PATCH", body: { featureId, enabled, scope, tenantId: tid } });
+      setMsg(enabled === null ? "رجعت للافتراضي." : enabled ? "الميزة اتفعّلت." : "الميزة اتقفلت.");
+      await load();
+    } catch (e) { setErr(errorMessage(e)); } finally { setBusy(""); }
+  };
+
+  const groups = useMemo(() => {
+    const out: Record<string, Any[]> = {};
+    (data?.features || []).forEach((f: Any) => { (out[f.group] = out[f.group] || []).push(f); });
+    return out;
+  }, [data]);
+
+  const tenants = useMemo(() => {
+    const list: Any[] = data?.tenants || [];
+    const needle = q.trim().toLowerCase();
+    return needle ? list.filter((t) => `${t.name} ${t.slug}`.toLowerCase().includes(needle)) : list;
+  }, [data, q]);
+
+  const selected = (data?.tenants || []).find((t: Any) => t.id === tenantId);
+
+  if (!ready || loading) return <Loading />;
+  if (err && !data) return <Notice tone="error">{err}</Notice>;
+
+  return (
+    <div className="stack">
+      <div className="page-head">
+        <div>
+          <h1>مصفوفة الميزات</h1>
+          <p>شغّل أو اقفل أي ميزة للمنصة كلها أو لمدرس واحد. القفل بيوقف الـAPI فعلًا، مش الشاشة بس.</p>
+        </div>
+        <Badge tone="brand">{Object.keys(groups).length} مجموعات · {data?.features?.length || 0} ميزة</Badge>
+      </div>
+
+      {err && <Notice tone="error">{err}</Notice>}
+      {msg && <Notice tone="ok">{msg}</Notice>}
+
+      <Card>
+        <h2 className="card-title">ميزات المنصة</h2>
+        <p className="card-sub">العمود الأول للمنصة كلها. الباقات بتفتح افتراضيًا، والاستثناء بيكسب دايمًا.</p>
+        <div className="table-wrap" style={{ marginTop: ".7rem" }}>
+          <table className="table">
+            <thead>
+              <tr>
+                <th>الميزة</th>
+                <th>المنصة كلها</th>
+                {(data?.plans || []).map((p: Any) => <th key={p.slug}>{p.name}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {Object.entries(groups).map(([group, list]) => (
+                <>
+                  <tr key={group}><td colSpan={2 + (data?.plans?.length || 0)} style={{ background: "var(--surface-2)", fontWeight: 700 }}>{group}</td></tr>
+                  {list.map((f: Any) => {
+                    const g = data?.global?.[f.id];
+                    return (
+                      <tr key={f.id}>
+                        <td>
+                          <strong className="small">{f.name}</strong>
+                          <div className="tiny muted">{f.desc}</div>
+                        </td>
+                        <td>
+                          <div className="row" style={{ gap: ".3rem" }}>
+                            <Button size="sm" variant={g === true ? "primary" : "ghost"} disabled={busy.endsWith(f.id)} onClick={() => setFeature(f.id, true, "global")}>تشغيل</Button>
+                            <Button size="sm" variant={g === false ? "primary" : "ghost"} disabled={busy.endsWith(f.id)} onClick={() => setFeature(f.id, false, "global")}>قفل</Button>
+                            <Button size="sm" variant="ghost" disabled={busy.endsWith(f.id) || g === undefined} onClick={() => setFeature(f.id, null, "global")}>افتراضي</Button>
+                          </div>
+                          <div className="tiny muted">{g === undefined ? "افتراضي الباقة" : g ? "مفعّلة للكل" : "مقفولة للكل"}</div>
+                        </td>
+                        {(data?.plans || []).map((p: Any) => (
+                          <td key={p.slug} style={{ textAlign: "center" }}>
+                            {(p.features || []).includes(f.id) ? <Badge tone="ok">مفتوحة</Badge> : <span className="tiny muted">—</span>}
+                          </td>
+                        ))}
+                      </tr>
+                    );
+                  })}
+                </>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <Card>
+        <div className="row-between">
+          <div>
+            <h2 className="card-title">استثناءات المدرس</h2>
+            <p className="card-sub">افتح ميزة لمدرس مش في باقته، أو اقفل ميزة عن مدرس معيّن.</p>
+          </div>
+          <Badge>{tenants.length} أكاديمية</Badge>
+        </div>
+        <div className="row" style={{ marginTop: ".7rem", flexWrap: "wrap" }}>
+          <Input placeholder="ابحث باسم الأكاديمية أو الرابط" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 320 }} />
+          <Select value={tenantId} onChange={(e) => setTenantId(e.target.value)} style={{ maxWidth: 320 }}>
+            <option value="">اختار أكاديمية…</option>
+            {tenants.map((t: Any) => <option key={t.id} value={t.id}>{t.name} — {t.slug} ({t.plan})</option>)}
+          </Select>
+        </div>
+
+        {selected && (
+          <div className="stack-sm" style={{ marginTop: ".9rem" }}>
+            <div className="row-between">
+              <strong>{selected.name}</strong>
+              <span className="tiny muted">باقة {selected.plan} · {selected.status}</span>
+            </div>
+            <div className="grid-3">
+              {(data?.features || []).map((f: Any) => {
+                const ov = selected.overrides?.[f.id];
+                return (
+                  <div key={f.id} className="item-edit">
+                    <div className="row-between">
+                      <strong className="small">{f.name}</strong>
+                      <Badge tone={ov === true ? "ok" : ov === false ? "danger" : "default"}>
+                        {ov === true ? "مفتوحة له" : ov === false ? "مقفولة له" : "بالباقة"}
+                      </Badge>
+                    </div>
+                    <div className="row" style={{ gap: ".3rem", marginTop: ".35rem" }}>
+                      <Button size="sm" variant="ghost" onClick={() => setFeature(f.id, true, "tenant", selected.id)}>فتح</Button>
+                      <Button size="sm" variant="ghost" onClick={() => setFeature(f.id, false, "tenant", selected.id)}>قفل</Button>
+                      <Button size="sm" variant="ghost" disabled={ov === undefined} onClick={() => setFeature(f.id, null, "tenant", selected.id)}>بالباقة</Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}
