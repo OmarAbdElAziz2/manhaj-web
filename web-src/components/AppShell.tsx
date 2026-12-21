@@ -53,6 +53,7 @@ function navFor(role?: string, tenantSlug?: string): { group?: string; items: Na
           { href: "/dashboard/questions", label: "أسئلة الطلاب", icon: "chat" },
           { href: "/dashboard/meetings", label: "الحصص المباشرة", icon: "video" },
           { href: "/dashboard/access-codes", label: "أكواد الدخول", icon: "shield" },
+          { href: "/dashboard/team", label: "فريق العمل", icon: "users" },
           { href: "/dashboard/money", label: "المدفوعات والكوبونات", icon: "money" },
           { href: "/dashboard/contests", label: "المسابقات", icon: "trophy" },
         ],
@@ -130,6 +131,7 @@ function mobileNavFor(role?: string, tenantSlug?: string): NavItem[] {
       { href: "/dashboard/students", label: "الطلاب", icon: "users" },
       { href: "/dashboard/assignments", label: "واجبات", icon: "clip" },
       { href: "/dashboard/meetings", label: "حصص", icon: "video" },
+      { href: "/dashboard/team", label: "الفريق", icon: "users" },
       { href: "/dashboard/site", label: "موقعي", icon: "globe" },
       { href: "/dashboard/subscription", label: "الباقة", icon: "shield" },
     ];
