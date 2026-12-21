@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { api, errorMessage, getStoredAuth, setStoredAuth } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notice, PageHeader, Select } from "@/components/ui";
@@ -19,6 +20,7 @@ const TABS = [
 
 export default function AdminConsole() {
   const { auth, ready, patchAuth } = useAuth();
+  const router = useRouter();
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("overview");
   const [data, setData] = useState<{ teachers: Any; students: Any; revenue: Any; money: Any; payouts: Any }>({
     teachers: null, students: null, revenue: null, money: null, payouts: null,
@@ -48,20 +50,31 @@ export default function AdminConsole() {
 
   useEffect(() => { if (ready && isAdmin) load(); }, [ready, isAdmin, load]);
 
+  // دور واحد لكل جلسة: مدرس أو طالب بيدخل /admin بيترفض، مش يشوف فورم الإدارة
+  useEffect(() => {
+    if (ready && auth && auth.role !== "platform_admin") {
+      router.replace(`/auth/?blocked=${encodeURIComponent(auth.role)}`);
+    }
+  }, [ready, auth, router]);
+
   const doAuth = async () => {
     setAuthErr("");
+    const domEmail = (document.getElementById("admin-email") as HTMLInputElement | null)?.value || "";
+    const domPass = (document.getElementById("admin-password") as HTMLInputElement | null)?.value || "";
+    const email = login.email || domEmail;
+    const password = login.password || domPass;
     try {
       if (mode === "login") {
-        const res = await api<Any>("/auth/login", { method: "POST", token: null, body: { email: login.email, password: login.password } });
+        const res = await api<Any>("/auth/login", { method: "POST", token: null, body: { email, password } });
         if (res.role !== "platform_admin") { setAuthErr("الحساب ده مش سوبر أدمن."); return; }
-        const stored = { token: res.token, userId: res.userId, role: res.role, name: login.email };
+        const stored = { token: res.token, userId: res.userId, role: res.role, name: email };
         setStoredAuth(stored);
         patchAuth({ ...stored });
         window.location.reload();
       } else {
         const res = await api<Any>("/auth/signup", {
           method: "POST", token: null,
-          body: { role: "platform_admin", name: login.name || "Omar", email: login.email, password: login.password, setupKey: login.setupKey },
+          body: { role: "platform_admin", name: login.name || "Omar", email, password, setupKey: login.setupKey },
         });
         const stored = { token: res.token, userId: res.userId, role: res.role, name: login.name || "Omar" };
         setStoredAuth(stored);
@@ -115,8 +128,8 @@ export default function AdminConsole() {
               </Field>
             </>
           )}
-          <Field label="الإيميل"><Input dir="ltr" value={login.email} onChange={(e) => setLogin({ ...login, email: e.target.value })} /></Field>
-          <Field label="الباسورد"><Input dir="ltr" type="password" value={login.password} onChange={(e) => setLogin({ ...login, password: e.target.value })} /></Field>
+          <Field label="الإيميل"><Input id="admin-email" dir="ltr" value={login.email} onChange={(e) => setLogin({ ...login, email: e.target.value })} /></Field>
+          <Field label="الباسورد"><Input id="admin-password" dir="ltr" type="password" value={login.password} onChange={(e) => setLogin({ ...login, password: e.target.value })} /></Field>
           <Button className="btn-block" onClick={doAuth}>دخول</Button>
         </Card>
       </div>

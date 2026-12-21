@@ -79,11 +79,15 @@ export default function StoreClient() {
   const submitAuth = async () => {
     setBusy(true);
     setAuthMsg("");
+    const domEmail = (document.getElementById("stu-email") as HTMLInputElement | null)?.value || "";
+    const domPass = (document.getElementById("stu-password") as HTMLInputElement | null)?.value || "";
+    const email = form.email || domEmail;
+    const password = form.password || domPass;
     try {
       const scope = (code.trim() || slug).trim();
       const body: Any = mode === "login"
-        ? { email: form.email, password: form.password, ...(code.trim() ? { tenantSlug: scope } : {}) }
-        : { role: "student", tenantSlug: scope, name: form.name, email: form.email, phone: form.phone, password: form.password };
+        ? { email, password, ...(code.trim() ? { tenantSlug: scope } : {}) }
+        : { role: "student", tenantSlug: scope, name: form.name, email, phone: form.phone, password };
       const res = await api<Any>(`/auth/${mode}`, { method: "POST", body, token: null });
       const stored = {
         token: res.token, userId: res.userId, tenantId: res.tenantId,
@@ -250,11 +254,11 @@ export default function StoreClient() {
                 {mode === "signup" && (
                   <Field label="الاسم"><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
                 )}
-                <Field label="الإيميل"><Input dir="ltr" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
+                <Field label="الإيميل"><Input id="stu-email" dir="ltr" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
                 {mode === "signup" && (
                   <Field label="الموبايل"><Input dir="ltr" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
                 )}
-                <Field label="الباسورد" hint="٦ حروف على الأقل"><Input dir="ltr" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>
+                <Field label="الباسورد" hint="٦ حروف على الأقل"><Input id="stu-password" dir="ltr" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>
                 {needCode && (
                   <Field label="كود الأكاديمية" hint="بس لو إيميلك متسجل في أكتر من أكاديمية">
                     <Input dir="ltr" value={code} onChange={(e) => setCode(e.target.value)} placeholder={slug} />
@@ -274,7 +278,7 @@ export default function StoreClient() {
             <h2 className="card-title">تواصل</h2>
             <p className="small muted">لو عندك سؤال قبل الاشتراك، كلم الأكاديمية.</p>
             <div className="stack-sm" style={{ marginTop: ".6rem" }}>
-              <div className="list-item"><span className="small">كود الأكاديمية</span><code className="code-inline">{slug}</code></div>
+              <div className="list-item"><span className="small">لينك الأكاديمية</span><code className="code-inline">/s/?t={slug}</code></div>
               <div className="list-item"><span className="small">الموقع</span><span className="small muted">منهاج</span></div>
             </div>
           </Card>

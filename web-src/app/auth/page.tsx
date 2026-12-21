@@ -44,6 +44,10 @@ export default function AuthPage() {
   const submit = async () => {
     setBusy(true);
     setErr("");
+    const domEmail = (document.getElementById("auth-email") as HTMLInputElement | null)?.value || "";
+    const domPass = (document.getElementById("auth-password") as HTMLInputElement | null)?.value || "";
+    const email = form.email || domEmail;
+    const password = form.password || domPass;
     try {
       if (mode === "signup") {
         const body = {
@@ -51,9 +55,9 @@ export default function AuthPage() {
           name: form.name,
           academyName: form.academyName || form.name,
           tenantSlug: (form.slug || form.academyName || form.name).trim().toLowerCase().replace(/\s+/g, "-"),
-          email: form.email,
+          email,
           phone: form.phone,
-          password: form.password,
+          password,
         };
         const res = await api<Any>("/auth/signup", { method: "POST", body, token: null });
         setStoredAuth({
@@ -62,7 +66,7 @@ export default function AuthPage() {
         });
         go(res.role);
       } else {
-        const body: Any = { email: form.email, password: form.password };
+        const body: Any = { email, password };
         if (form.tenantSlug.trim()) body.tenantSlug = form.tenantSlug.trim();
         const res = await api<Any>("/auth/login", { method: "POST", body, token: null });
         if (res.role === "student") {
@@ -138,14 +142,14 @@ export default function AuthPage() {
           </>
         )}
 
-        <Field label="الإيميل"><Input dir="ltr" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
+        <Field label="الإيميل"><Input id="auth-email" dir="ltr" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
 
         {mode === "signup" && (
           <Field label="الموبايل (اختياري)"><Input dir="ltr" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
         )}
 
         <Field label="الباسورد" hint="٦ حروف على الأقل">
-          <Input dir="ltr" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+          <Input id="auth-password" dir="ltr" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
         </Field>
 
         {(mode === "signup" || needCode) && (
