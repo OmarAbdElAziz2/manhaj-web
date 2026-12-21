@@ -462,3 +462,13 @@ table.table tr:hover td { background: color-mix(in srgb, var(--surface-2) 40%, t
 .alert-dot.grades { background: var(--danger); }
 .alert-dot.money { background: #b45309; }
 .alert-dot.progress { background: var(--brand); }
+
+/* site editor */
+.section-row { display: flex; align-items: center; gap: .45rem; padding: .5rem .6rem; border: 1px solid var(--line); border-radius: .7rem; background: var(--surface); cursor: pointer; }
+.section-row.active { border-color: var(--brand); box-shadow: 0 0 0 2px rgba(14,92,74,.1); }
+.template-card { display: flex; flex-direction: column; gap: .45rem; padding: 1rem; }
+.template-card.active { border-color: var(--brand); box-shadow: 0 0 0 2px rgba(14,92,74,.12); }
+.template-swatch { display: flex; gap: .35rem; height: 54px; border-radius: .8rem; border: 1px solid var(--line); padding: .4rem; align-items: flex-end; }
+.template-swatch span { flex: 1; height: 100%; border-radius: .45rem; }
+.seo-preview { border: 1px solid var(--line); border-radius: .8rem; padding: .8rem; background: var(--surface); margin-top: .6rem; }
+.item-edit { border: 1px dashed var(--line); border-radius: .7rem; padding: .6rem; display: flex; flex-direction: column; gap: .4rem; }

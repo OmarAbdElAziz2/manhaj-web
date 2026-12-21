@@ -59,7 +59,8 @@ function navFor(role?: string, tenantSlug?: string): { group?: string; items: Na
       {
         group: "الموقع",
         items: [
-          { href: "/dashboard/builder", label: "باني الموقع", icon: "globe" },
+          { href: "/dashboard/site", label: "موقع الأكاديمية", icon: "globe" },
+          { href: "/dashboard/builder", label: "باني الكورسات", icon: "book" },
           { href: "/dashboard/themes", label: "القوالب", icon: "palette" },
           { href: "/dashboard/settings", label: "الإعدادات", icon: "settings" },
           { href: storeHref, label: "معاينة المتجر", icon: "store" },
