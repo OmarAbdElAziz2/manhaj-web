@@ -47,6 +47,7 @@ export default function StartPage() {
   const [error, setError] = useState<any>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "error" | "warn"; text: string } | null>(null);
   const [done, setDone] = useState(false);
+  const [tried, setTried] = useState(false);
   const [published, setPublished] = useState(false);
 
   const plan = PLANS.find((p) => p.id === planId) || PLANS[0];
@@ -69,8 +70,11 @@ export default function StartPage() {
     return p;
   }, [step, name, phone, email, password, academyName, slug, subjects, stages]);
 
+  const shown: Record<string, string> = tried ? problems : {};
+
   const next = () => {
     setNotice(null);
+    setTried(true);
     if (Object.keys(problems).length) {
       setNotice({ tone: "error", text: Object.values(problems)[0] });
       return;
@@ -97,6 +101,7 @@ export default function StartPage() {
   const create = async () => {
     setNotice(null);
     setError(null);
+    setTried(true);
     if (Object.keys(problems).length) {
       setNotice({ tone: "error", text: Object.values(problems)[0] });
       return;
@@ -252,16 +257,16 @@ export default function StartPage() {
                 <p className="card-sub">حساب واحد بيدير أكاديميتك كلها.</p>
               </div>
               <div className="form-grid">
-                <Field label="الاسم بالكامل" error={problems.name || fieldError(error, "name")}>
+                <Field label="الاسم بالكامل" error={shown.name || fieldError(error, "name")}>
                   <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: محمود عبد الرحمن" />
                 </Field>
-                <Field label="رقم الموبايل" error={problems.phone || fieldError(error, "phone")}>
+                <Field label="رقم الموبايل" error={shown.phone || fieldError(error, "phone")}>
                   <Input value={phone} onChange={(e) => setPhone(e.target.value.replace(/[^\d]/g, ""))} placeholder="01xxxxxxxxx" dir="ltr" inputMode="numeric" />
                 </Field>
-                <Field label="البريد الإلكتروني" hint="هتستخدمه في تسجيل الدخول" error={problems.email || fieldError(error, "email")}>
+                <Field label="البريد الإلكتروني" hint="هتستخدمه في تسجيل الدخول" error={shown.email || fieldError(error, "email")}>
                   <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" dir="ltr" />
                 </Field>
-                <Field label="الباسورد" hint="٦ حروف على الأقل" error={problems.password || fieldError(error, "password")}>
+                <Field label="الباسورد" hint="٦ حروف على الأقل" error={shown.password || fieldError(error, "password")}>
                   <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••" dir="ltr" />
                 </Field>
               </div>
@@ -316,10 +321,10 @@ export default function StartPage() {
                 <p className="card-sub">اسمك، مادتك، ورابط موقعك.</p>
               </div>
               <div className="form-grid">
-                <Field label="اسم الأكاديمية" error={problems.academyName || fieldError(error, "academyName")}>
+                <Field label="اسم الأكاديمية" error={shown.academyName || fieldError(error, "academyName")}>
                   <Input value={academyName} onChange={(e) => setAcademyName(e.target.value)} placeholder="مثال: أكاديمية الفيزياء" />
                 </Field>
-                <Field label="المواد" hint="اختار كل اللي بتدرّسه" error={problems.subjects}>
+                <Field label="المواد" hint="اختار كل اللي بتدرّسه" error={shown.subjects}>
                   <div className="row" style={{ flexWrap: "wrap", gap: ".35rem" }}>
                     {SUBJECT_LIST.map((s) => (
                       <button key={s} type="button" onClick={() => setSubjects((cur) => cur.includes(s) ? cur.filter((x) => x !== s) : [...cur, s])}
@@ -327,7 +332,7 @@ export default function StartPage() {
                     ))}
                   </div>
                 </Field>
-                <Field label="المراحل" hint="مش مرحلة واحدة — كل اللي بتشتغل معاه" error={problems.stages}>
+                <Field label="المراحل" hint="مش مرحلة واحدة — كل اللي بتشتغل معاه" error={shown.stages}>
                   <div className="stack-sm">
                     {STAGE_GROUPS.map((g) => (
                       <div key={g.label} className="row" style={{ flexWrap: "wrap", gap: ".3rem" }}>
@@ -343,7 +348,7 @@ export default function StartPage() {
                 <Field label="المدينة (اختياري)">
                   <Input value={city} onChange={(e) => setCity(e.target.value)} placeholder="القاهرة" />
                 </Field>
-                <Field label="رابط الأكاديمية" hint="حروف إنجليزية وأرقام وشرطات فقط" error={problems.slug || fieldError(error, "tenantSlug")}>
+                <Field label="رابط الأكاديمية" hint="حروف إنجليزية وأرقام وشرطات فقط" error={shown.slug || fieldError(error, "tenantSlug")}>
                   <Input
                     value={slug}
                     onChange={(e) => setSlug(sanitizeSlug(e.target.value))}
