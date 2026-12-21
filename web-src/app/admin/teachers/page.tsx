@@ -1,0 +1,261 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useRequireAuth } from "@/lib/auth";
+import { api, errorMessage } from "@/lib/api";
+import { arDate, num } from "@/lib/format";
+import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notice, PageHeader, Select, Stat } from "@/components/ui";
+
+type Any = any;
+
+function download(name: string, data: Any) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export default function AdminTeachersPage() {
+  const { ready, authed } = useRequireAuth(["platform_admin"]);
+  const [rows, setRows] = useState<Any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<Any>(null);
+  const [q, setQ] = useState("");
+  const [typing, setTyping] = useState("");
+  const [openId, setOpenId] = useState("");
+  const [detail, setDetail] = useState<Any>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState("");
+  const [edit, setEdit] = useState<Any>(null);
+  const [pass, setPass] = useState("");
+  const [studentEdit, setStudentEdit] = useState<Any>(null);
+  const [studentPass, setStudentPass] = useState("");
+  const [importSlug, setImportSlug] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true); setError(null);
+    try {
+      const res = await api<Any>(`/admin/teachers${q ? `?q=${encodeURIComponent(q)}` : ""}`);
+      setRows(res.teachers || []);
+    } catch (e) { setError(e); } finally { setLoading(false); }
+  }, [q]);
+  useEffect(() => { if (ready && authed) load(); }, [ready, authed, load]);
+  useEffect(() => { const t = setTimeout(() => setQ(typing), 400); return () => clearTimeout(t); }, [typing]);
+
+  const open = async (tenantId: string) => {
+    if (openId === tenantId) { setOpenId(""); setDetail(null); return; }
+    setOpenId(tenantId); setDetail(null); setDetailLoading(true); setMsg("");
+    try {
+      const res = await api<Any>(`/admin/teachers/${tenantId}`);
+      setDetail(res);
+      setEdit({
+        userId: res.teacher?.id, name: res.teacher?.name || "", email: res.teacher?.email || "",
+        phone: res.teacher?.phone || "", active: res.teacher?.active !== false,
+        academyName: res.tenant?.name || "", plan: res.tenant?.plan || "free", status: res.tenant?.status || "active",
+        endsAt: res.tenant?.endsAt ? String(res.tenant.endsAt).slice(0, 10) : "",
+      });
+    } catch (e) { setError(e); } finally { setDetailLoading(false); }
+  };
+
+  const saveTeacher = async () => {
+    if (!edit?.userId) return;
+    setBusy("teacher"); setMsg("");
+    try {
+      await api(`/admin/teachers/${edit.userId}/update`, { method: "PATCH", body: {
+        name: edit.name, email: edit.email, phone: edit.phone, active: edit.active,
+        academyName: edit.academyName, plan: edit.plan, status: edit.status,
+        endsAt: edit.endsAt || null, ...(pass ? { password: pass } : {}),
+      }});
+      setMsg("بيانات المدرس اتحدثت."); setPass("");
+      await open(openId);
+    } catch (e) { setMsg(errorMessage(e)); } finally { setBusy(""); }
+  };
+
+  const saveStudent = async () => {
+    if (!studentEdit?.id) return;
+    setBusy("student"); setMsg("");
+    try {
+      await api(`/admin/students/${studentEdit.id}/update`, { method: "PATCH", body: {
+        name: studentEdit.name, phone: studentEdit.phone, email: studentEdit.email,
+        grade: studentEdit.grade, status: studentEdit.status,
+        ...(studentPass ? { password: studentPass } : {}),
+      }});
+      setMsg("بيانات الطالب اتحدثت."); setStudentEdit(null); setStudentPass("");
+      await open(openId);
+    } catch (e) { setMsg(errorMessage(e)); } finally { setBusy(""); }
+  };
+
+  const exportTenant = async (tenantId: string, slug: string) => {
+    setBusy("export");
+    try {
+      const res = await api<Any>(`/admin/teachers/export/${tenantId}`);
+      download(`manhaj-${slug}-${new Date().toISOString().slice(0, 10)}.json`, res.backup);
+      setMsg("النسخة الاحتياطية اتنزلت.");
+    } catch (e) { setMsg(errorMessage(e)); } finally { setBusy(""); }
+  };
+
+  const importTenant = async (file: File | null) => {
+    if (!file) return;
+    setBusy("import"); setMsg("");
+    try {
+      const text = await file.text();
+      const backup = JSON.parse(text);
+      const res = await api<Any>("/admin/import/tenant", { method: "POST", body: { backup, slug: importSlug || undefined } });
+      setMsg(`اتستوردت: ${res.tenant?.name} بكود ${res.tenant?.slug}`);
+      await load();
+    } catch (e) { setMsg(errorMessage(e)); } finally { setBusy(""); }
+  };
+
+  if (!ready || !authed) return <Loading />;
+
+  const totals = rows.reduce((acc, r) => ({ students: acc.students + r.students, revenue: acc.revenue + r.revenue }), { students: 0, revenue: 0 });
+
+  return (
+    <div className="stack">
+      <PageHeader title="المدرسون والأكاديميات" subtitle="كل مدرس بطلابه وكورساته — وتعديل كامل لبياناته" actions={<Button variant="ghost" onClick={load}>تحديث</Button>} />
+
+      <div className="stat-grid">
+        <Stat label="أكاديميات" value={num(rows.length)} hint="على المنصة" accent />
+        <Stat label="إجمالي الطلاب" value={num(totals.students)} hint="كل الأكاديميات" />
+        <Stat label="إجمالي الإيراد" value={`${num(totals.revenue)} ج.م`} hint="مدفوعات مؤكدة" />
+      </div>
+
+      {msg && <Notice>{msg}</Notice>}
+      {error && <ErrorBox message={errorMessage(error)} onRetry={load} />}
+
+      <Card>
+        <div className="row" style={{ gap: ".5rem", marginBottom: ".7rem", flexWrap: "wrap" }}>
+          <Input value={typing} onChange={(e) => setTyping(e.target.value)} placeholder="دور باسم الأكاديمية أو المدرس أو الإيميل…" style={{ maxWidth: 320 }} />
+          <Input value={importSlug} onChange={(e) => setImportSlug(e.target.value)} placeholder="كود جديد للاستيراد (اختياري)" style={{ maxWidth: 220 }} />
+          <label className="btn btn-ghost btn-sm" style={{ cursor: "pointer" }}>
+            {busy === "import" ? "بيستورد…" : "استيراد نسخة أكاديمية"}
+            <input type="file" accept="application/json" style={{ display: "none" }} onChange={(e) => importTenant(e.target.files?.[0] || null)} />
+          </label>
+        </div>
+
+        {loading ? <Loading text="بجيب المدرسين…" /> : rows.length === 0 ? <EmptyState title="مفيش نتائج" /> : (
+          <div className="stack" style={{ gap: ".5rem" }}>
+            {rows.map((r) => (
+              <div key={r.tenantId} style={{ border: "1px solid var(--line)", borderRadius: 12, padding: ".6rem .7rem" }}>
+                <div className="row-between" style={{ flexWrap: "wrap", gap: ".5rem" }}>
+                  <div>
+                    <div className="row" style={{ gap: ".4rem" }}>
+                      <strong>{r.academyName}</strong>
+                      <Badge tone="brand">{r.plan}</Badge>
+                      <Badge tone={r.status === "active" ? "ok" : "warn"}>{r.status}</Badge>
+                    </div>
+                    <div className="tiny muted" dir="ltr">{r.slug} · {r.teacher?.email || "—"}</div>
+                    <div className="tiny muted">المدرس: {r.teacher?.name || "—"} · طلاب {num(r.students)} · كورسات {num(r.courses)} ({num(r.publishedCourses)} منشور) · إيراد {num(r.revenue)}</div>
+                  </div>
+                  <div className="row" style={{ gap: ".35rem", flexWrap: "wrap" }}>
+                    <Button size="sm" variant={openId === r.tenantId ? "soft" : "ghost"} onClick={() => open(r.tenantId)}>{openId === r.tenantId ? "إغلاق" : "التفاصيل والتعديل"}</Button>
+                    <Button size="sm" variant="ghost" onClick={() => exportTenant(r.tenantId, r.slug)} disabled={busy === "export"}>نسخة احتياطية</Button>
+                  </div>
+                </div>
+
+                {openId === r.tenantId && (
+                  <div style={{ marginTop: ".8rem", borderTop: "1px solid var(--line)", paddingTop: ".7rem" }}>
+                    {detailLoading ? <Loading text="بجيب التفاصيل…" /> : !detail ? null : (
+                      <div className="stack" style={{ gap: ".8rem" }}>
+                        <div className="grid-2">
+                          <div className="stack-sm">
+                            <h4 style={{ margin: 0 }}>بيانات المدرس</h4>
+                            <Field label="اسم المدرس"><Input value={edit?.name || ""} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
+                            <Field label="الإيميل"><Input value={edit?.email || ""} onChange={(e) => setEdit({ ...edit, email: e.target.value })} dir="ltr" /></Field>
+                            <Field label="الموبايل"><Input value={edit?.phone || ""} onChange={(e) => setEdit({ ...edit, phone: e.target.value })} dir="ltr" /></Field>
+                            <Field label="اسم الأكاديمية"><Input value={edit?.academyName || ""} onChange={(e) => setEdit({ ...edit, academyName: e.target.value })} /></Field>
+                            <div className="row" style={{ gap: ".4rem" }}>
+                              <Field label="الباقة">
+                                <Select value={edit?.plan || "free"} onChange={(e) => setEdit({ ...edit, plan: e.target.value })}>
+                                  <option value="free">مجانية</option>
+                                  <option value="pro">احترافية</option>
+                                  <option value="centre">مركز</option>
+                                </Select>
+                              </Field>
+                              <Field label="الحالة">
+                                <Select value={edit?.status || "active"} onChange={(e) => setEdit({ ...edit, status: e.target.value })}>
+                                  <option value="active">نشط</option>
+                                  <option value="trial">تجربة</option>
+                                  <option value="suspended">موقوف</option>
+                                  <option value="archived">مؤرشف</option>
+                                </Select>
+                              </Field>
+                            </div>
+                            <Field label="تاريخ انتهاء الاشتراك"><Input type="date" value={edit?.endsAt || ""} onChange={(e) => setEdit({ ...edit, endsAt: e.target.value })} /></Field>
+                            <Field label="باسورد جديد" hint="سيبه فاضي لو مش عايز تغيّره"><Input value={pass} onChange={(e) => setPass(e.target.value)} placeholder="٦ حروف على الأقل" /></Field>
+                            <div className="row" style={{ gap: ".4rem" }}>
+                              <Button onClick={saveTeacher} disabled={busy === "teacher"}>{busy === "teacher" ? "بيحفظ…" : "حفظ بيانات المدرس"}</Button>
+                              <Button variant="ghost" onClick={() => setEdit({ ...edit, active: !edit?.active })}>
+                                {edit?.active ? "إيقاف الحساب" : "تفعيل الحساب"}
+                              </Button>
+                            </div>
+                          </div>
+
+                          <div className="stack-sm">
+                            <h4 style={{ margin: 0 }}>طلاب الأكاديمية ({num(detail.students?.length || 0)})</h4>
+                            {(detail.students || []).length === 0 ? <EmptyState title="مفيش طلاب" /> : (
+                              <div className="table-wrap" style={{ maxHeight: 320, overflowY: "auto" }}>
+                                <table className="table">
+                                  <thead><tr><th>الطالب</th><th>كورسات</th><th>مدفوع</th><th></th></tr></thead>
+                                  <tbody>
+                                    {detail.students.map((s: Any) => (
+                                      <tr key={s.id}>
+                                        <td className="small">{s.name}<div className="tiny muted" dir="ltr">{s.phone || s.email || "—"}</div></td>
+                                        <td className="tabular">{s.courses}</td>
+                                        <td className="tabular">{num(s.paid)}</td>
+                                        <td><Button size="sm" variant="ghost" onClick={() => { setStudentEdit(s); setStudentPass(""); }}>تعديل</Button></td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            )}
+                            <div className="tiny muted">كورسات: {num(detail.courses?.length || 0)} · محصّل: {num(detail.money?.paid || 0)} · معلّق: {num(detail.money?.pending || 0)}</div>
+                          </div>
+                        </div>
+
+                        {studentEdit && (
+                          <Card className="card-flat">
+                            <h4 style={{ marginTop: 0 }}>تعديل بيانات الطالب: {studentEdit.name}</h4>
+                            <div className="grid-2">
+                              <Field label="الاسم"><Input value={studentEdit.name || ""} onChange={(e) => setStudentEdit({ ...studentEdit, name: e.target.value })} /></Field>
+                              <Field label="الموبايل"><Input value={studentEdit.phone || ""} onChange={(e) => setStudentEdit({ ...studentEdit, phone: e.target.value })} dir="ltr" /></Field>
+                              <Field label="الإيميل"><Input value={studentEdit.email || ""} onChange={(e) => setStudentEdit({ ...studentEdit, email: e.target.value })} dir="ltr" /></Field>
+                              <Field label="الصف"><Input value={studentEdit.grade || ""} onChange={(e) => setStudentEdit({ ...studentEdit, grade: e.target.value })} /></Field>
+                              <Field label="الحالة">
+                                <Select value={studentEdit.status || "active"} onChange={(e) => setStudentEdit({ ...studentEdit, status: e.target.value })}>
+                                  <option value="active">نشط</option>
+                                  <option value="paused">موقوف</option>
+                                  <option value="left">سايب</option>
+                                </Select>
+                              </Field>
+                              <Field label="باسورد جديد"><Input value={studentPass} onChange={(e) => setStudentPass(e.target.value)} placeholder="سيبه فاضي لو مش عايز تغيّره" /></Field>
+                            </div>
+                            <div className="row" style={{ gap: ".4rem", marginTop: ".5rem" }}>
+                              <Button onClick={saveStudent} disabled={busy === "student"}>{busy === "student" ? "بيحفظ…" : "حفظ"}</Button>
+                              <Button variant="ghost" onClick={() => { setStudentEdit(null); setStudentPass(""); }}>إلغاء</Button>
+                            </div>
+                          </Card>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <Card className="card-flat" style={{ background: "var(--surface-2)" }}>
+        <p className="small muted" style={{ margin: 0 }}>
+          النسخة الاحتياطية ملف JSON فيه كل حاجة: الأكاديمية، المدرس، الفريق، الطلاب، أولياء الأمور، الكورسات، الاشتراكات، المدفوعات، المسابقات، الحصص، أكواد الدخول، الملاحظات والحضور والدرجات. الاستيراد بيعمل أكاديمية جديدة بكود جديد (وباسورد مؤقت لكل الحسابات).
+        </p>
+      </Card>
+    </div>
+  );
+}

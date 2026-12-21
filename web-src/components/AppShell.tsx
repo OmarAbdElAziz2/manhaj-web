@@ -134,6 +134,9 @@ function navFor(role?: string, tenantSlug?: string): { group?: string; items: Na
       group: "المنصة",
       items: [
         { href: "/admin", label: "مركز التحكم", icon: "home", exact: true },
+        { href: "/admin/stats", label: "إحصائيات المنصة", icon: "grid" },
+        { href: "/admin/teachers", label: "المدرسون والأكاديميات", icon: "users" },
+        { href: "/admin/students", label: "كل الطلاب", icon: "child" },
         { href: "/admin/tenants", label: "المستأجرين", icon: "users" },
         { href: "/admin/billing", label: "الاشتراكات والفواتير", icon: "money" },
         { href: "/admin/plans", label: "الباقات والميزات", icon: "grid" },
