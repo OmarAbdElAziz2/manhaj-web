@@ -76,6 +76,7 @@ function navFor(role?: string, tenantSlug?: string): { group?: string; items: Na
           { href: "/dashboard/meetings", label: "الحصص المباشرة", icon: "video" },
           { href: "/dashboard/contests", label: "المسابقات", icon: "trophy" },
           { href: "/dashboard/certificates", label: "الشهادات", icon: "clip" },
+          { href: "/dashboard/tools", label: "مكتبة الأدوات", icon: "grid" },
         ],
       },
       {

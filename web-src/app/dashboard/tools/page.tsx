@@ -1,0 +1,337 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRequireAuth } from "@/lib/auth";
+import { api, errorMessage } from "@/lib/api";
+import { num } from "@/lib/format";
+import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notice, PageHeader, Select, Stat } from "@/components/ui";
+
+type Any = any;
+
+const PACK_LABEL: Record<string, string> = {
+  general: "حزمة عامة", math: "رياضيات", science: "علوم", languages: "لغات",
+  arabic: "لغة عربية", social: "دراسات وتاريخ", quran: "قرآن وعلوم دينية",
+};
+
+export default function ToolsPage() {
+  const { ready, authed } = useRequireAuth(["teacher"]);
+  const [data, setData] = useState<Any>(null);
+  const [students, setStudents] = useState<Any[]>([]);
+  const [courses, setCourses] = useState<Any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<Any>(null);
+  const [msg, setMsg] = useState("");
+  const [active, setActive] = useState("tool_timer");
+  const [busy, setBusy] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true); setError(null);
+    try {
+      const res = await api<Any>("/tools");
+      setData(res);
+      const st = await api<Any>("/students?per=100");
+      setStudents(st.students || []);
+      setCourses(st.courses || []);
+    } catch (e) { setError(e); } finally { setLoading(false); }
+  }, []);
+  useEffect(() => { if (ready && authed) load(); }, [ready, authed, load]);
+
+  const buy = async (toolId: string) => {
+    setBusy(toolId); setMsg("");
+    try {
+      await api(`/tools/${toolId}/buy`, { method: "POST", body: {} });
+      setMsg("الطلب اتسجل — أول ما إدارة المنصة تأكده الأداة بتفتح لوحدها.");
+      await load();
+    } catch (e) { setMsg(errorMessage(e)); } finally { setBusy(""); }
+  };
+
+  const tools: Any[] = data?.tools || [];
+  const enabled = tools.filter((t) => t.enabled);
+  const locked = tools.filter((t) => !t.enabled);
+  const current = tools.find((t) => t.id === active);
+
+  const byPack = useMemo(() => {
+    const groups: Record<string, Any[]> = {};
+    for (const t of tools) (groups[t.pack] = groups[t.pack] || []).push(t);
+    return groups;
+  }, [tools]);
+
+  if (!ready || !authed) return <Loading />;
+  if (loading) return <Loading text="بجيب مكتبة الأدوات…" />;
+  if (error) return <ErrorBox message={errorMessage(error)} onRetry={load} />;
+
+  return (
+    <div className="stack">
+      <PageHeader title="مكتبة الأدوات" subtitle="أدوات بتشتغل على طلابك وكورساتك — من غير أي برنامج خارجي" actions={<Button variant="ghost" onClick={load}>تحديث</Button>} />
+
+      {msg && <Notice>{msg}</Notice>}
+
+      <div className="stat-grid">
+        <Stat label="أدوات مفتوحة" value={num(enabled.length)} hint="في باقتك أو اشتريتها" accent />
+        <Stat label="مقفولة" value={num(locked.length)} hint="تقدر تفتحها بسعرها" />
+        <Stat label="حزم" value={num((data?.packs || []).length)} hint="حسب تخصص أكاديميتك" />
+      </div>
+
+      <div className="grid-2" style={{ alignItems: "start" }}>
+        <Card>
+          <h3 style={{ marginTop: 0 }}>الأدوات</h3>
+          {(data?.packs || []).map((p: Any) => (
+            <div key={p.id} style={{ marginBottom: ".7rem" }}>
+              <div className="row-between">
+                <strong className="small">{PACK_LABEL[p.id] || p.name}</strong>
+                {!p.mine && <Badge tone="warn">مش تخصصك</Badge>}
+              </div>
+              <div className="stack" style={{ gap: ".25rem", marginTop: ".3rem" }}>
+                {(byPack[p.id] || []).map((t: Any) => (
+                  <button key={t.id} type="button" onClick={() => t.enabled && setActive(t.id)} disabled={!t.enabled}
+                    className={`nav-item ${active === t.id ? "active" : ""}`}
+                    style={{ opacity: t.enabled ? 1 : 0.55, textAlign: "start", border: 0, cursor: t.enabled ? "pointer" : "not-allowed", width: "100%" }}>
+                    <span style={{ flex: 1 }}>
+                      <span className="small bold">{t.name}</span>
+                      <span className="tiny muted" style={{ display: "block" }}>{t.desc}</span>
+                    </span>
+                    {t.enabled ? <Badge tone="ok">مفتوحة</Badge> : <Badge tone="warn">{t.price ? `${num(t.price)} ج.م` : "مقفولة"}</Badge>}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </Card>
+
+        <Card>
+          {!current ? <EmptyState title="اختار أداة" /> : !current.enabled ? (
+            <div className="stack-sm">
+              <h3 style={{ marginTop: 0 }}>{current.name}</h3>
+              <p className="small muted">{current.desc}</p>
+              <p className="small">الأداة دي مقفولة في باقتك. تقدر تفتحها لوحدها:</p>
+              <div className="row" style={{ gap: ".4rem" }}>
+                <Badge tone="brand">{num(current.price)} ج.م</Badge>
+                <Badge>{current.days ? `${num(current.days)} يوم` : "مفتوحة للأبد"}</Badge>
+              </div>
+              <Button onClick={() => buy(current.id)} disabled={busy === current.id || !current.canBuy}>
+                {busy === current.id ? "بيبعت الطلب…" : current.price ? "اطلب الأداة" : "مش متاحة للشراء"}
+              </Button>
+            </div>
+          ) : (
+            <div>
+              <div className="row-between" style={{ marginBottom: ".6rem" }}>
+                <h3 style={{ margin: 0 }}>{current.name}</h3>
+                {current.source === "purchase" && current.purchase?.expiresAt && (
+                  <Badge tone="ok">مفعّلة لحد {new Date(current.purchase.expiresAt).toLocaleDateString("ar-EG")}</Badge>
+                )}
+              </div>
+              <ToolBody id={current.id} students={students} courses={courses} />
+            </div>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function ToolBody({ id, students, courses }: { id: string; students: Any[]; courses: Any[] }) {
+  if (id === "tool_timer") return <TimerTool />;
+  if (id === "tool_wheel") return <WheelTool students={students} courses={courses} />;
+  if (id === "tool_groups") return <GroupsTool students={students} />;
+  if (id === "tool_attendance") return <AttendanceTool students={students} courses={courses} />;
+  if (id === "tool_gradecalc") return <GradeCalcTool />;
+  return (
+    <div className="stack-sm">
+      <p className="small muted" style={{ marginTop: 0 }}>الأداة دي جاهزة في الكتالوج وواجهتها بتتبني في الخطوة الجاية.</p>
+    </div>
+  );
+}
+
+function TimerTool() {
+  const [min, setMin] = useState(10);
+  const [left, setLeft] = useState(600);
+  const [run, setRun] = useState(false);
+  const ref = useRef<Any>(null);
+
+  useEffect(() => {
+    if (!run) return;
+    ref.current = setInterval(() => {
+      setLeft((v) => {
+        if (v <= 1) {
+          clearInterval(ref.current);
+          setRun(false);
+          try {
+            const ctx = new (window.AudioContext || (window as Any).webkitAudioContext)();
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.connect(g); g.connect(ctx.destination);
+            o.frequency.value = 880; g.gain.value = 0.2;
+            o.start(); setTimeout(() => { o.stop(); ctx.close(); }, 700);
+          } catch {}
+          return 0;
+        }
+        return v - 1;
+      });
+    }, 1000);
+    return () => clearInterval(ref.current);
+  }, [run]);
+
+  const mm = String(Math.floor(left / 60)).padStart(2, "0");
+  const ss = String(left % 60).padStart(2, "0");
+
+  return (
+    <div className="stack-sm">
+      <div style={{ fontSize: "3.4rem", fontWeight: 800, textAlign: "center", letterSpacing: 2, fontVariantNumeric: "tabular-nums" }}>{mm}:{ss}</div>
+      <div className="row" style={{ gap: ".4rem", justifyContent: "center", flexWrap: "wrap" }}>
+        <Input type="number" value={min} onChange={(e) => { const v = Number(e.target.value) || 1; setMin(v); setLeft(v * 60); setRun(false); }} style={{ maxWidth: 90 }} />
+        <span className="small muted">دقيقة</span>
+        <Button onClick={() => setRun((v) => !v)}>{run ? "إيقاف مؤقت" : "ابدأ"}</Button>
+        <Button variant="ghost" onClick={() => { setRun(false); setLeft(min * 60); }}>إعادة</Button>
+      </div>
+      <div className="row" style={{ gap: ".3rem", justifyContent: "center", flexWrap: "wrap" }}>
+        {[5, 10, 15, 20, 30, 45].map((m) => (
+          <Button key={m} size="sm" variant="ghost" onClick={() => { setMin(m); setLeft(m * 60); setRun(false); }}>{m} د</Button>
+        ))}
+      </div>
+      <p className="tiny muted" style={{ textAlign: "center", margin: 0 }}>صوت تنبيه بيشتغل لما الوقت يخلص.</p>
+    </div>
+  );
+}
+
+function WheelTool({ students, courses }: { students: Any[]; courses: Any[] }) {
+  const [course, setCourse] = useState("");
+  const [picked, setPicked] = useState("");
+  const [spinning, setSpinning] = useState(false);
+  const pool = course ? students.filter((s) => (s.courses || 0) > 0) : students;
+
+  const spin = () => {
+    if (!pool.length) return;
+    setSpinning(true);
+    let i = 0;
+    const t = setInterval(() => {
+      setPicked(pool[Math.floor(Math.random() * pool.length)]?.name || "");
+      if (++i > 14) { clearInterval(t); setSpinning(false); }
+    }, 90);
+  };
+
+  return (
+    <div className="stack-sm">
+      <Field label="الكورس (اختياري)">
+        <Select value={course} onChange={(e) => setCourse(e.target.value)}>
+          <option value="">كل الطلاب</option>
+          {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+        </Select>
+      </Field>
+      <div style={{ minHeight: 90, display: "grid", placeItems: "center", border: "2px dashed var(--line)", borderRadius: 14, fontSize: "1.4rem", fontWeight: 800 }}>
+        {picked || "—"}
+      </div>
+      <div className="row" style={{ gap: ".4rem" }}>
+        <Button onClick={spin} disabled={spinning || !pool.length}>{spinning ? "بيسحب…" : "اسحب اسم"}</Button>
+        <span className="tiny muted">{num(pool.length)} طالب في السحب</span>
+      </div>
+    </div>
+  );
+}
+
+function GroupsTool({ students }: { students: Any[] }) {
+  const [count, setCount] = useState(2);
+  const [groups, setGroups] = useState<Any[][]>([]);
+
+  const split = () => {
+    const shuffled = [...students].sort(() => Math.random() - 0.5);
+    const out: Any[][] = Array.from({ length: Math.max(2, count) }, () => []);
+    shuffled.forEach((s, i) => out[i % out.length].push(s));
+    setGroups(out);
+  };
+
+  return (
+    <div className="stack-sm">
+      <div className="row" style={{ gap: ".4rem" }}>
+        <Input type="number" value={count} onChange={(e) => setCount(Math.min(8, Math.max(2, Number(e.target.value) || 2)))} style={{ maxWidth: 90 }} />
+        <span className="small muted">مجموعات</span>
+        <Button onClick={split} disabled={!students.length}>قسّم</Button>
+      </div>
+      {groups.length > 0 && (
+        <div className="grid-2">
+          {groups.map((g, i) => (
+            <div key={i} style={{ border: "1px solid var(--line)", borderRadius: 10, padding: ".5rem" }}>
+              <strong className="small">مجموعة {i + 1}</strong>
+              <ul className="small" style={{ margin: ".3rem 0 0", paddingInlineStart: "1.1rem" }}>
+                {g.map((s) => <li key={s.id}>{s.name}</li>)}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AttendanceTool({ students, courses }: { students: Any[]; courses: Any[] }) {
+  const [course, setCourse] = useState("");
+  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [marks, setMarks] = useState<Record<string, string>>({});
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const save = async () => {
+    setBusy(true); setMsg("");
+    try {
+      const entries = Object.entries(marks).map(([studentId, status]) => ({ studentId, status }));
+      if (!entries.length) { setMsg("علّم حضور طالب واحد على الأقل."); return; }
+      const res = await api<Any>("/attendance", { method: "POST", body: { courseId: course || undefined, date, entries } });
+      setMsg(`اتسجل حضور ${num(res.marked)} طالب بتاريخ ${date}.`);
+    } catch (e) { setMsg(errorMessage(e)); } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="stack-sm">
+      <div className="row" style={{ gap: ".4rem", flexWrap: "wrap" }}>
+        <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={{ maxWidth: 170 }} />
+        <Select value={course} onChange={(e) => setCourse(e.target.value)}>
+          <option value="">من غير كورس</option>
+          {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+        </Select>
+        <Button onClick={save} disabled={busy}>{busy ? "بيسجل…" : "حفظ الحضور"}</Button>
+      </div>
+      {msg && <Notice>{msg}</Notice>}
+      <div style={{ maxHeight: 300, overflowY: "auto" }}>
+        {students.map((s) => (
+          <div key={s.id} className="row-between" style={{ padding: ".3rem 0", borderBottom: "1px solid var(--line)" }}>
+            <span className="small">{s.name}</span>
+            <div className="row" style={{ gap: ".25rem" }}>
+              {[["present", "حضر"], ["absent", "غاب"], ["late", "متأخر"]].map(([v, label]) => (
+                <Button key={v} size="sm" variant={marks[s.id] === v ? "primary" : "ghost"} onClick={() => setMarks({ ...marks, [s.id]: v })}>{label}</Button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function GradeCalcTool() {
+  const [rows, setRows] = useState([{ name: "أعمال السنة", weight: 20, score: 18, max: 20 }, { name: "الامتحان", weight: 80, score: 60, max: 80 }]);
+  const totalWeight = rows.reduce((n, r) => n + (Number(r.weight) || 0), 0);
+  const pct = rows.reduce((n, r) => n + ((Number(r.score) || 0) / (Number(r.max) || 1)) * (Number(r.weight) || 0), 0);
+  const final = totalWeight ? Math.round((pct / totalWeight) * 100) : 0;
+  const grade = final >= 90 ? "امتياز" : final >= 80 ? "جيد جدًا" : final >= 70 ? "جيد" : final >= 60 ? "مقبول" : "راسب";
+
+  return (
+    <div className="stack-sm">
+      {rows.map((r, i) => (
+        <div key={i} className="row" style={{ gap: ".3rem", flexWrap: "wrap" }}>
+          <Input value={r.name} onChange={(e) => setRows(rows.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} style={{ maxWidth: 160 }} placeholder="البند" />
+          <Input type="number" value={r.score} onChange={(e) => setRows(rows.map((x, j) => j === i ? { ...x, score: Number(e.target.value) } : x))} style={{ maxWidth: 80 }} placeholder="الدرجة" />
+          <Input type="number" value={r.max} onChange={(e) => setRows(rows.map((x, j) => j === i ? { ...x, max: Number(e.target.value) } : x))} style={{ maxWidth: 80 }} placeholder="من" />
+          <Input type="number" value={r.weight} onChange={(e) => setRows(rows.map((x, j) => j === i ? { ...x, weight: Number(e.target.value) } : x))} style={{ maxWidth: 80 }} placeholder="الوزن" />
+          <Button size="sm" variant="ghost" onClick={() => setRows(rows.filter((_, j) => j !== i))}>حذف</Button>
+        </div>
+      ))}
+      <div className="row" style={{ gap: ".4rem" }}>
+        <Button size="sm" variant="ghost" onClick={() => setRows([...rows, { name: "", weight: 0, score: 0, max: 20 }])}>+ بند</Button>
+      </div>
+      <div className="row" style={{ gap: ".6rem", marginTop: ".4rem" }}>
+        <Badge tone="brand">النسبة {final}%</Badge>
+        <Badge tone={final >= 60 ? "ok" : "danger"}>{grade}</Badge>
+        <span className="tiny muted">مجموع الأوزان {num(totalWeight)}</span>
+      </div>
+    </div>
+  );
+}
