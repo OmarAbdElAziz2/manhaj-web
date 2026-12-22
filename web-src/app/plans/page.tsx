@@ -17,6 +17,7 @@ export default function PlansPage() {
   const [notice, setNotice] = useState<string>("");
   const [selected, setSelected] = useState<string>("");
   const [plans, setPlans] = useState<any[]>([]);
+  const [allFeatures, setAllFeatures] = useState<any[]>([]);
   const [cycle, setCycle] = useState<"monthly" | "yearly">("monthly");
   const [busy, setBusy] = useState("");
 
@@ -26,6 +27,7 @@ export default function PlansPage() {
     try {
       const pub = await api<any>("/plans", { token: null }).catch(() => ({ plans: [] }));
       setPlans((pub.plans || []).filter((p: any) => p.available !== false));
+      setAllFeatures(pub.allFeatures || []);
       if (auth?.token) {
         const [t, inv] = await Promise.all([
           api<any>("/tenant"),
@@ -171,12 +173,23 @@ export default function PlansPage() {
                     </div>
                     <div className="small muted">{p.tagline || ""}</div>
                     <ul className="stack-sm small" style={{ marginTop: ".35rem" }}>
-                      {(p.features || []).slice(0, 8).map((f: any) => (
-                        <li key={typeof f === "string" ? f : f.id} className="row" style={{ gap: ".4rem" }}>
-                          <span style={{ color: "var(--ok)" }}>✓</span>
-                          <span>{typeof f === "string" ? f : f.name}</span>
-                        </li>
-                      ))}
+                      <li className="row" style={{ gap: ".4rem" }}>
+                        <span style={{ color: "var(--ok)" }}>✓</span>
+                        <span>
+                          {p.limits?.courses ? `${num(p.limits.courses)} كورس` : "كورسات بلا حد"} ·{" "}
+                          {p.limits?.students ? `${num(p.limits.students)} طالب` : "طلاب بلا حد"}
+                        </span>
+                      </li>
+                      {(allFeatures.length ? allFeatures : (p.features || [])).map((f: any) => {
+                        const id = typeof f === "string" ? f : f.id;
+                        const has = (p.features || []).some((x: any) => (typeof x === "string" ? x : x.id) === id);
+                        return (
+                          <li key={id} className="row" style={{ gap: ".4rem", opacity: has ? 1 : 0.45 }}>
+                            <span style={{ color: has ? "var(--ok)" : "var(--muted)" }}>{has ? "✓" : "—"}</span>
+                            <span>{typeof f === "string" ? f : f.name}</span>
+                          </li>
+                        );
+                      })}
                     </ul>
                     <div style={{ marginTop: "auto", paddingTop: ".5rem" }}>
                       <Button
