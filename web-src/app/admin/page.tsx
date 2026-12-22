@@ -160,9 +160,11 @@ export default function AdminConsole() {
         actions={<Button variant="ghost" size="sm" onClick={load}>تحديث</Button>}
       />
       {err && <ErrorBox message={err} onRetry={load} />}
-      {loading && !data.revenue && <Loading />}
+      {!data.revenue ? (
+        loading ? <Loading text="بجيب أرقام المنصة…" /> : <EmptyState title="مفيش بيانات لسه">أول ما يبقى فيه مدرسين وطلاب الأرقام هتظهر هنا.</EmptyState>
+      ) : null}
 
-      <div className="kpi-grid">
+      <div className="kpi-grid" style={{ display: data.revenue ? undefined : "none" }}>
         <div className="kpi brand">
           <span className="k-label">إجمالي المبيعات</span>
           <span className="k-value tabular">{money(totals.gross || 0)} ج.م</span>
@@ -191,12 +193,6 @@ export default function AdminConsole() {
         ))}
       </div>
 
-      {loading && !data.revenue && (
-        <Card><Loading text="بجيب أرقام المنصة…" /></Card>
-      )}
-      {!loading && !data.revenue && !err && (
-        <Card><EmptyState title="مفيش بيانات لسه">أول ما يبقى فيه مدرسين وطلاب الأرقام هتظهر هنا.</EmptyState></Card>
-      )}
       {data.revenue && tab === "overview" && (
         <div className="split">
           <Card>

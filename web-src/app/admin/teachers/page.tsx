@@ -35,6 +35,8 @@ export default function AdminTeachersPage() {
   const [studentEdit, setStudentEdit] = useState<Any>(null);
   const [studentPass, setStudentPass] = useState("");
   const [importSlug, setImportSlug] = useState("");
+  const [delTarget, setDelTarget] = useState<Any>(null);
+  const [delCode, setDelCode] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true); setError(null);
@@ -89,15 +91,14 @@ export default function AdminTeachersPage() {
     } catch (e) { setMsg(errorMessage(e)); } finally { setBusy(""); }
   };
 
-  const deleteTenant = async (tenantId: string, slug: string, name: string) => {
-    const typed = window.prompt(`حذف أكاديمية «${name}» بكل بياناتها نهائيًا.\nاكتب كود الأكاديمية (${slug}) للتأكيد:`);
-    if (!typed) return;
-    if (typed.trim() !== slug) { setMsg("الكود مش مطابق — مفيش حاجة اتحذفت."); return; }
+  const deleteTenant = async () => {
+    if (!delTarget) return;
+    if (delCode.trim() !== delTarget.slug) { setMsg("الكود مش مطابق — مفيش حاجة اتحذفت."); return; }
     setBusy("delete");
     try {
-      const res = await api<any>(`/admin/teachers/${tenantId}?confirm=${encodeURIComponent(slug)}`, { method: "DELETE" });
+      const res = await api<any>(`/admin/teachers/${delTarget.tenantId}?confirm=${encodeURIComponent(delTarget.slug)}`, { method: "DELETE" });
       setMsg(`اتحذفت أكاديمية ${res.slug} بكل بياناتها.`);
-      setOpenId(""); setDetail(null);
+      setDelTarget(null); setDelCode(""); setOpenId(""); setDetail(null);
       await load();
     } catch (e) { setMsg(errorMessage(e)); } finally { setBusy(""); }
   };
@@ -118,7 +119,8 @@ export default function AdminTeachersPage() {
       const text = await file.text();
       const backup = JSON.parse(text);
       const res = await api<Any>("/admin/import/tenant", { method: "POST", body: { backup, slug: importSlug || undefined } });
-      setMsg(`اتستوردت «${res.tenant?.name}» بكود ${res.tenant?.slug} — الباسورد المؤقت لكل الحسابات: ${res.password || "manhaj1234"}`);
+      const logins = (res.logins || []).map((l: Any) => `${l.role === "teacher" ? "المدرس" : "طالب"}: ${l.email}`).join(" · ");
+      setMsg(`اتستوردت «${res.tenant?.name}» بكود ${res.tenant?.slug} — الباسورد المؤقت: ${res.password || "manhaj1234"}${logins ? ` — الدخول: ${logins}` : ""}`);
       await load();
     } catch (e) { setMsg(errorMessage(e)); } finally { setBusy(""); }
   };
@@ -167,7 +169,7 @@ export default function AdminTeachersPage() {
                   <div className="row" style={{ gap: ".35rem", flexWrap: "wrap" }}>
                     <Button size="sm" variant={openId === r.tenantId ? "soft" : "ghost"} onClick={() => open(r.tenantId)}>{openId === r.tenantId ? "إغلاق" : "التفاصيل والتعديل"}</Button>
                     <Button size="sm" variant="ghost" onClick={() => exportTenant(r.tenantId, r.slug)} disabled={busy === "export"}>نسخة احتياطية</Button>
-                    <Button size="sm" variant="danger" onClick={() => deleteTenant(r.tenantId, r.slug, r.academyName)} disabled={busy === "delete"}>حذف</Button>
+                    <Button size="sm" variant="danger" onClick={() => { setDelTarget(r); setDelCode(""); }}>حذف</Button>
                   </div>
                 </div>
 
@@ -203,11 +205,18 @@ export default function AdminTeachersPage() {
                             <Field label="باسورد جديد" hint="سيبه فاضي لو مش عايز تغيّره"><Input value={pass} onChange={(e) => setPass(e.target.value)} placeholder="٦ حروف على الأقل" /></Field>
                             <div className="row" style={{ gap: ".4rem" }}>
                               <Button onClick={saveTeacher} disabled={busy === "teacher"}>{busy === "teacher" ? "بيحفظ…" : "حفظ بيانات المدرس"}</Button>
-                              <Button variant="ghost" onClick={() => {
+                              <Button variant="ghost" disabled={busy === "toggle"} onClick={async () => {
                                 const suspending = edit?.status !== "suspended";
-                                setEdit({ ...edit, status: suspending ? "suspended" : "active", active: !suspending });
+                                setBusy("toggle"); setMsg("");
+                                try {
+                                  await api(`/admin/teachers/${edit.userId}/update`, { method: "PATCH", body: {
+                                    active: !suspending, status: suspending ? "suspended" : "active",
+                                  }});
+                                  setMsg(suspending ? "الحساب اتوقف فورًا — مش هيقدر يدخل." : "الحساب اترجع نشط.");
+                                  await open(openId);
+                                } catch (e) { setMsg(errorMessage(e)); } finally { setBusy(""); }
                               }}>
-                                {edit?.status === "suspended" ? "تفعيل الحساب" : "إيقاف الحساب"}
+                                {busy === "toggle" ? "…" : edit?.status === "suspended" ? "تفعيل الحساب" : "إيقاف الحساب"}
                               </Button>
                             </div>
                           </div>
@@ -267,6 +276,26 @@ export default function AdminTeachersPage() {
           </div>
         )}
       </Card>
+
+      {delTarget && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,.55)", zIndex: 60, display: "grid", placeItems: "center", padding: "1rem" }}>
+          <div className="card" style={{ width: "min(480px, 100%)", background: "var(--surface)" }}>
+            <h3 style={{ marginTop: 0 }}>حذف أكاديمية</h3>
+            <p className="small">
+              هتحذف <strong>{delTarget.academyName}</strong> ({delTarget.slug}) بكل بياناتها: المدرس، الفريق، الطلاب، أولياء الأمور، الكورسات، المدفوعات، المسابقات، الحصص والشهادات. الخطوة دي مش بترجع.
+            </p>
+            <Field label={`اكتب كود الأكاديمية (${delTarget.slug}) للتأكيد`}>
+              <Input value={delCode} onChange={(e) => setDelCode(e.target.value)} dir="ltr" placeholder={delTarget.slug} />
+            </Field>
+            <div className="row" style={{ gap: ".4rem", marginTop: ".6rem" }}>
+              <Button variant="danger" onClick={deleteTenant} disabled={busy === "delete" || delCode.trim() !== delTarget.slug}>
+                {busy === "delete" ? "بيحذف…" : "احذف نهائيًا"}
+              </Button>
+              <Button variant="ghost" onClick={() => { setDelTarget(null); setDelCode(""); }}>إلغاء</Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <Card className="card-flat" style={{ background: "var(--surface-2)" }}>
         <p className="small muted" style={{ margin: 0 }}>
