@@ -10,7 +10,7 @@ import {
 import { useT } from "@/lib/i18n/provider";
 import {
   COMPLETION_RULES, CURRENCIES, CURRENCY_SYMBOL, Course, DRIP_MODES, KIND_ICON, KIND_LABEL, Lesson,
-  courseStats, lessonsOf, parseDuration, priceLabel, sortByOrder, toDurationInput, unitsOf,
+  courseStats, labelEn, lessonsOf, parseDuration, priceLabel, sortByOrder, toDurationInput, unitsOf,
 } from "@/lib/course";
 
 type Op = Record<string, any>;
@@ -308,7 +308,7 @@ export default function BuilderPage() {
                 <span><b>{stats.lessons}</b> {L("درس", "lessons")}</span>
                 <span><b>{stats.hours}</b> {L("ساعة محتوى", "hours of content")}</span>
                 <span className={`pill ${course.published ? "ok" : "warn"}`}>{course.published ? "منشور" : "مسودة"}</span>
-                <span className="pill">{priceLabel(course)}</span>
+                <span className="pill">{priceLabel(course, locale)}</span>
               </div>
             )}
             {stats && stats.lessons > 0 && (
@@ -558,7 +558,7 @@ function LessonEditor({
       <div className="form-grid">
         <Field label={L("نوع الدرس", "Lesson type")}>
           <Select value={lesson.kind} onChange={(e) => onPatch({ kind: e.target.value as any })}>
-            {Object.entries(KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            {Object.entries(KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{L(v, labelEn(v))}</option>)}
           </Select>
         </Field>
         <Field label={L("المدة", "Duration")} hint={L("دقيقة:ثانية", "minutes:seconds")}>
@@ -624,7 +624,7 @@ function LessonEditor({
 
       <Field label={L("شرط الإكمال", "Completion rule")}>
         <Select value={lesson.completionRule || "watch90"} onChange={(e) => onPatch({ completionRule: e.target.value })}>
-          {COMPLETION_RULES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
+          {COMPLETION_RULES.map((r) => <option key={r.id} value={r.id}>{L(r.label, labelEn(r.label))}</option>)}
         </Select>
       </Field>
 
@@ -719,7 +719,7 @@ function CourseSettings({ course, busy, onPatch }: { course: Course; busy: boole
           <Field label={L("السعر", "Price")}><Input inputMode="decimal" value={f.price} onChange={(e) => set({ price: e.target.value })} /></Field>
           <Field label={L("العملة", "Currency")}>
             <Select value={f.currency} onChange={(e) => set({ currency: e.target.value })}>
-              {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
+              {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{L(c.label, labelEn(c.label))}</option>)}
             </Select>
           </Field>
           <Field label={L("خصم ٪", "Discount %")}><Input inputMode="numeric" value={f.discountPercent} onChange={(e) => set({ discountPercent: e.target.value })} /></Field>
@@ -740,10 +740,10 @@ function CourseSettings({ course, busy, onPatch }: { course: Course; busy: boole
         <h2 className="card-title">{L("الوصول والشهادة", "Access and certificate")}</h2>
         <Field label={L("طريقة فتح الدروس", "How lessons unlock")}>
           <Select value={f.dripMode} onChange={(e) => set({ dripMode: e.target.value })}>
-            {DRIP_MODES.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
+            {DRIP_MODES.map((d) => <option key={d.id} value={d.id}>{L(d.label, labelEn(d.label))}</option>)}
           </Select>
         </Field>
-        <p className="tiny muted">{DRIP_MODES.find((d) => d.id === f.dripMode)?.hint}</p>
+        <p className="tiny muted">{(() => { const h = DRIP_MODES.find((d) => d.id === f.dripMode)?.hint; return h ? L(h, labelEn(h)) : h; })()}</p>
         <Field label={L("ظهور الكورس", "Course visibility")}>
           <Select value={f.visibility} onChange={(e) => set({ visibility: e.target.value as any })}>
             <option value="public">{L("عام — يظهر في صفحة الأكاديمية", "Public — it shows on the academy page")}</option>

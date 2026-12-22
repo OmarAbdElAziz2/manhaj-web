@@ -133,11 +133,28 @@ export function finalPrice(course: Course): number {
   return Math.round((price - (price * off) / 100) * 100) / 100;
 }
 
-export function priceLabel(course: Course): string {
+/** الترجمة الإنجليزية لنصوص الكورس المشتركة — المفتاح هو النص العربي نفسه */
+export const LABEL_EN: Record<string, string> = {
+  "فيديو": "Video", "ملف PDF": "PDF file", "شرح مكتوب": "Written explanation", "اختبار": "Quiz",
+  "جنيه مصري": "Egyptian pound", "ريال سعودي": "Saudi riyal", "درهم إماراتي": "UAE dirham",
+  "دولار": "US dollar", "دينار كويتي": "Kuwaiti dinar",
+  "يتفرّج على ٩٠٪ من الفيديو": "Watches 90% of the video", "يتفرّج على الفيديو كامل": "Watches the whole video",
+  "يفتح الشرح المكتوب للنهاية": "Opens the written explanation to the end", "المدرس بيعلّم إنه خلص": "The teacher marks it complete",
+  "كل الدروس مفتوحة": "All lessons open", "الطالب يمشي بالترتيب اللي يحبه": "Students go in whatever order they like",
+  "بالترتيب": "In order", "مايفتحش درس غير لما يخلص اللي قبله": "A lesson opens only after the previous one is done",
+  "بمواعيد": "On a schedule", "كل وحدة بتفتح في تاريخ محدد": "Each unit opens on a set date",
+  "مجاني": "Free", "كورس جديد": "New course",
+};
+
+export function labelEn(ar: string): string {
+  return LABEL_EN[ar] || ar;
+}
+
+export function priceLabel(course: Course, locale = "ar"): string {
   const p = finalPrice(course);
-  if (p <= 0) return "مجاني";
+  if (p <= 0) return locale === "ar" ? "مجاني" : "Free";
   const sym = CURRENCY_SYMBOL[course.currency || "EGP"] || "";
-  return `${new Intl.NumberFormat("ar-EG", { maximumFractionDigits: 2 }).format(p)} ${sym}`;
+  return `${new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-GB", { maximumFractionDigits: 2 }).format(p)} ${sym}`;
 }
 
 export function lessonDuration(sec?: number): string {

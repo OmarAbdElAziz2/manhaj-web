@@ -262,7 +262,7 @@ export default function TeacherHome() {
                       <td><strong>{c.title}</strong><div className="tiny muted">{c.grade || "—"} • {c.subject || "—"}</div></td>
                       <td><Badge tone={c.published ? "ok" : "warn"}>{c.published ? L("منشور", "Published") : L("مسودة", "Draft")}</Badge></td>
                       <td className="tabular">{st.publishedLessons}/{st.lessons}</td>
-                      <td className="tabular">{priceLabel(c)}</td>
+                      <td className="tabular">{priceLabel(c, locale)}</td>
                       <td className="tabular">{enrolled || "—"}</td>
                       <td><Link className="btn btn-ghost btn-sm" href={`/dashboard/builder?course=${c._id}`}>{L("تحرير", "Edit")}</Link></td>
                     </tr>

@@ -164,7 +164,7 @@ export default function LearnHome() {
                 {available.map((c) => (
                   <div className="meet-card" key={c._id}>
                     <strong>{c.title}</strong>
-                    <div className="tiny muted">{c.lessons?.length || 0} {L("درس", "lessons")} • {priceLabel(c)}</div>
+                    <div className="tiny muted">{c.lessons?.length || 0} {L("درس", "lessons")} • {priceLabel(c, locale)}</div>
                     <Link className="btn btn-soft btn-sm" href={`/course/?id=${c._id}`}>{L("التفاصيل والاشتراك", "Details & join")}</Link>
                   </div>
                 ))}
