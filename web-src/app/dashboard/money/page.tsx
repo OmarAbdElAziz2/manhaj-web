@@ -134,6 +134,15 @@ export default function MoneyPage() {
     e.preventDefault();
     setNotice(null);
     setCouponError(null);
+    const v = Number(cValue);
+    if (!cValue || !Number.isFinite(v) || v <= 0) {
+      setNotice({ tone: "error", text: "اكتب قيمة خصم أكبر من صفر — نسبة أو مبلغ." });
+      return;
+    }
+    if (cType === "percent" && v > 100) {
+      setNotice({ tone: "error", text: "النسبة مابتعديش ١٠٠٪." });
+      return;
+    }
     setCouponBusy(true);
     try {
       const body: any = {
