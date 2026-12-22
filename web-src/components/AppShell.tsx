@@ -269,12 +269,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", beat); };
   }, []);
   const [off, setOff] = React.useState<string[]>([]);
+  const [offMeta, setOffMeta] = React.useState<Record<string, { name: string; plans: string[] }>>({});
   React.useEffect(() => {
     if (!ready || !auth || (role !== "teacher" && role !== "team")) return;
     api<any>("/features")
-      .then((r) => setOff((r.features || []).filter((f: any) => !f.enabled).map((f: any) => String(f.id))))
+      .then((r) => {
+        const offRows = (r.features || []).filter((f: any) => !f.enabled);
+        setOff(offRows.map((f: any) => String(f.id)));
+        const meta: Record<string, { name: string; plans: string[] }> = {};
+        offRows.forEach((f: any) => { meta[String(f.id)] = { name: f.name || String(f.id), plans: f.plans || [] }; });
+        setOffMeta(meta);
+      })
+      .catch(() => {});
+    api<any>("/plans", { token: null })
+      .then((r) => setPlanNames(Object.fromEntries((r.plans || []).map((p: any) => [p.slug, p.name]))))
       .catch(() => {});
   }, [ready, auth, role]);
+  const [planNames, setPlanNames] = React.useState<Record<string, string>>({});
   const keep = (items: NavItem[]) => items.filter((i) => {
     const f = FEATURE_BY_HREF[i.href];
     return !f || !off.includes(f);
