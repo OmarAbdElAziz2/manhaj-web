@@ -29,6 +29,8 @@ export default function AdminTeachersPage() {
   const [detail, setDetail] = useState<Any>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [msg, setMsg] = useState("");
+  const [toast, setToast] = useState("");
+  const [delErr, setDelErr] = useState("");
   const [busy, setBusy] = useState("");
   const [edit, setEdit] = useState<Any>(null);
   const [pass, setPass] = useState("");
@@ -91,16 +93,25 @@ export default function AdminTeachersPage() {
     } catch (e) { setMsg(errorMessage(e)); } finally { setBusy(""); }
   };
 
+  const flash = (text: string) => {
+    setToast(text);
+    window.setTimeout(() => setToast((cur) => (cur === text ? "" : cur)), 7000);
+  };
+
   const deleteTenant = async () => {
     if (!delTarget) return;
-    if (delCode.trim() !== delTarget.slug) { setMsg("الكود مش مطابق — مفيش حاجة اتحذفت."); return; }
-    setBusy("delete");
+    if (delCode.trim() !== delTarget.slug) {
+      setDelErr(`الكود مش مطابق — اكتب «${delTarget.slug}» بالظبط عشان الحذف يتم.`);
+      return;
+    }
+    setBusy("delete"); setDelErr("");
     try {
       const res = await api<any>(`/admin/teachers/${delTarget.tenantId}?confirm=${encodeURIComponent(delTarget.slug)}`, { method: "DELETE" });
       setMsg(`اتحذفت أكاديمية ${res.slug} بكل بياناتها.`);
+      flash(`اتحذفت أكاديمية ${res.slug} بكل بياناتها.`);
       setDelTarget(null); setDelCode(""); setOpenId(""); setDetail(null);
       await load();
-    } catch (e) { setMsg(errorMessage(e)); } finally { setBusy(""); }
+    } catch (e) { setDelErr(errorMessage(e)); flash(errorMessage(e)); } finally { setBusy(""); }
   };
 
   const exportTenant = async (tenantId: string, slug: string) => {
@@ -169,7 +180,7 @@ export default function AdminTeachersPage() {
                   <div className="row" style={{ gap: ".35rem", flexWrap: "wrap" }}>
                     <Button size="sm" variant={openId === r.tenantId ? "soft" : "ghost"} onClick={() => open(r.tenantId)}>{openId === r.tenantId ? "إغلاق" : "التفاصيل والتعديل"}</Button>
                     <Button size="sm" variant="ghost" onClick={() => exportTenant(r.tenantId, r.slug)} disabled={busy === "export"}>نسخة احتياطية</Button>
-                    <Button size="sm" variant="danger" onClick={() => { setDelTarget(r); setDelCode(""); }}>حذف</Button>
+                    <Button size="sm" variant="danger" onClick={() => { setDelTarget(r); setDelCode(""); setDelErr(""); }}>حذف</Button>
                   </div>
                 </div>
 
@@ -288,12 +299,29 @@ export default function AdminTeachersPage() {
               <Input value={delCode} onChange={(e) => setDelCode(e.target.value)} dir="ltr" placeholder={delTarget.slug} />
             </Field>
             <div className="row" style={{ gap: ".4rem", marginTop: ".6rem" }}>
-              <Button variant="danger" onClick={deleteTenant} disabled={busy === "delete" || delCode.trim() !== delTarget.slug}>
+              <Button variant="danger" onClick={deleteTenant} disabled={busy === "delete"}>
                 {busy === "delete" ? "بيحذف…" : "احذف نهائيًا"}
               </Button>
-              <Button variant="ghost" onClick={() => { setDelTarget(null); setDelCode(""); }}>إلغاء</Button>
+              <Button variant="ghost" onClick={() => { setDelTarget(null); setDelCode(""); setDelErr(""); }}>إلغاء</Button>
             </div>
+            {delErr && (
+              <p className="small" style={{ margin: ".6rem 0 0", color: "#b42318", background: "#fef3f2", border: "1px solid #fecdca", borderRadius: 8, padding: ".5rem .6rem" }}>
+                {delErr}
+              </p>
+            )}
           </div>
+        </div>
+      )}
+
+      {toast && (
+        <div
+          style={{
+            position: "fixed", insetInline: "1rem", bottom: "1rem", zIndex: 90,
+            background: "#0e5c4a", color: "#fff", borderRadius: 12, padding: ".7rem .9rem",
+            boxShadow: "0 10px 30px rgba(0,0,0,.25)", maxWidth: 520, margin: "0 auto", fontSize: ".9rem",
+          }}
+        >
+          {toast}
         </div>
       )}
 

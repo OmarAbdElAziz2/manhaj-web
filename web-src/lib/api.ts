@@ -159,18 +159,22 @@ export function errorMessage(e: any): string {
     TEMPLATE_NOT_FOUND: "قالب الشهادة مش موجود.",
     NO_STUDENTS: "اختار طالب أو كورس فيه طلاب.",
     IMPORT_FAILED: "الاستيراد فشل — الملف ناقص أو فيه تعارض في البيانات.",
+    EMAIL_TAKEN: "الإيميل ده مستخدم لحساب تاني — استخدم إيميل مختلف.",
+    AMBIGUOUS_EMAIL: "الإيميل ده متسجل في أكتر من أكاديمية — اكتب كود الأكاديمية.",
     TEAM_NO_PERM: "دورك في الفريق مش مسموح له بالجزء ده.",
     MEMBER_NOT_FOUND: "العضو مش موجود في أكاديميتك.",
     STUDENT_NOT_FOUND: "الطالب مش موجود في أكاديميتك.",
     COURSE_NOT_FOUND_OR_FOREIGN: "الكورس مش موجود في أكاديميتك.",
   };
-  if ((code === "FEATURE_DISABLED" || code === "ACCOUNT_SUSPENDED" || code === "INVALID_BACKUP" || code === "CONFIRM_REQUIRED") && e?.hint) return String(e.hint);
-  if (map[code]) return map[code];
+  // أي رسالة عربية جاية من السيرفر (hint / message / detail) بتوصل للمستخدم زي ما هي
+  const fromServer = [e?.data?.hint, e?.hint, e?.data?.message, e?.data?.detail]
+    .find((v) => typeof v === "string" && /[\u0600-\u06FF]/.test(v));
+  if (map[code]) return fromServer && (code === "FEATURE_DISABLED" || code === "ACCOUNT_SUSPENDED" || code === "INVALID_BACKUP" || code === "CONFIRM_REQUIRED" || code === "EMAIL_TAKEN" || code === "AMBIGUOUS_EMAIL" || code === "SLUG_TAKEN" || code === "VALIDATION_ERROR" || code === "INVALID_INPUT") ? String(fromServer) : map[code];
   if (e?.fields && typeof e.fields === "object") {
     const first = Object.values(e.fields)[0];
     if (typeof first === "string") return first;
   }
-  if (e?.data?.detail) return String(e.data.detail);
+  if (fromServer) return String(fromServer);
   return code ? `حصل خطأ: ${code}` : "حصل خطأ غير متوقع.";
 }
 

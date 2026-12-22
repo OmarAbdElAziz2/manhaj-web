@@ -23,6 +23,7 @@ export default function AdminStudentsPage() {
   const [rows, setRows] = useState<Any[]>([]);
   const [tenants, setTenants] = useState<Any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [hydrated, setHydrated] = useState(false);
   const [error, setError] = useState<Any>(null);
   const [typing, setTyping] = useState("");
   const [q, setQ] = useState("");
@@ -46,6 +47,7 @@ export default function AdminStudentsPage() {
       if (mine !== reqRef.current) return; // نتيجة قديمة اتلغت
       setRows(res.students || []);
       setTenants(res.tenants || []);
+      setHydrated(true);
     } catch (e) { if (mine === reqRef.current) setError(e); }
     finally { if (mine === reqRef.current) setLoading(false); }
   }, [q, tenant]);
@@ -94,9 +96,9 @@ export default function AdminStudentsPage() {
       <PageHeader title="كل الطلاب" subtitle="طلاب كل الأكاديميات في جدول واحد — تعديل كامل ونسخة احتياطية لكل طالب" actions={<Button variant="ghost" onClick={load}>تحديث</Button>} />
 
       <div className="stat-grid">
-        <Stat label="طلاب" value={loading && !rows.length ? "…" : num(rows.length)} hint="حسب الفلتر الحالي" accent />
-        <Stat label="إجمالي المدفوع" value={loading && !rows.length ? "…" : `${num(totalPaid)} ج.م`} hint="من الطلاب المعروضين" />
-        <Stat label="أكاديميات" value={loading && !tenants.length ? "…" : num(tenants.length)} hint="على المنصة" />
+        <Stat label="طلاب" value={!hydrated ? "…" : num(rows.length)} hint="حسب الفلتر الحالي" accent />
+        <Stat label="إجمالي المدفوع" value={!hydrated ? "…" : `${num(totalPaid)} ج.م`} hint="من الطلاب المعروضين" />
+        <Stat label="أكاديميات" value={!hydrated ? "…" : num(tenants.length)} hint="على المنصة" />
       </div>
 
       {msg && <Notice>{msg}</Notice>}
@@ -111,7 +113,7 @@ export default function AdminStudentsPage() {
           </Select>
         </div>
 
-        {loading ? <Loading text="بجيب الطلاب…" /> : rows.length === 0 ? <EmptyState title="مفيش طلاب مطابقين" /> : (
+        {!hydrated ? <Loading text="بجيب الطلاب…" /> : rows.length === 0 ? <EmptyState title="مفيش طلاب مطابقين" /> : (
           <div className="table-wrap">
             <table className="table">
               <thead><tr><th>الطالب</th><th>الأكاديمية</th><th>كورسات</th><th>مدفوع</th><th>الحالة</th><th>انضم</th><th></th></tr></thead>
