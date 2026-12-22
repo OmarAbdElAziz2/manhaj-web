@@ -29,12 +29,13 @@ export default function ToolsPage() {
   const load = useCallback(async () => {
     setLoading(true); setError(null);
     try {
-      // قراءة واحدة مجمّعة بدل طلبين ورا بعض
-      const parts = await apiBundle<{ tools: Any; students: Any }>(["tools", "students?per=100"]);
+      // الأدوات من الـbundle، لكن الطلاب والكورسات من مسار الطلاب مباشرة:
+      // نسخة الـbundle بترجع الطلاب من غير قايمة الكورسات، فالأدوات كانت بتشوف صفر كورسات.
+      const parts = await apiBundle<{ tools: Any }>(["tools"]);
       setData(parts.tools || {});
-      const st: Any = parts["students?per=100"] || {};
-      setStudents(st.students || []);
-      setCourses(st.courses || []);
+      const st: Any = await api<any>("/students?per=100").catch(() => ({}));
+      setStudents(st?.students || []);
+      setCourses(st?.courses || []);
     } catch (e) { setError(e); } finally { setLoading(false); }
   }, []);
   useEffect(() => { if (ready && authed) load(); }, [ready, authed, load]);
