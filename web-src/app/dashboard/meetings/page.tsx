@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { api, errorMessage } from "@/lib/api";
 import { useRequireAuth } from "@/lib/auth";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, PageHeader, Select, Textarea } from "@/components/ui";
+import { useT } from "@/lib/i18n/provider";
 import { arDateTime, num } from "@/lib/format";
 
 type Any = any;
@@ -14,6 +15,8 @@ const localInput = (d: Date) => {
 };
 
 export default function MeetingsPage() {
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
   const { auth, ready } = useRequireAuth(["teacher"]);
   const [meetings, setMeetings] = useState<Any[]>([]);
   const [students, setStudents] = useState<Any[]>([]);
@@ -98,37 +101,37 @@ export default function MeetingsPage() {
 
   return (
     <div className="stack">
-      <PageHeader title="الحصص المباشرة" subtitle="اعمل حصة من بانل المدرس، والطالب يدخل من المتصفح من غير أي حساب خارجي." />
+      <PageHeader title={L("الحصص المباشرة", "Live classes")} subtitle={L("اعمل حصة من بانل المدرس، والطالب يدخل من المتصفح من غير أي حساب خارجي.", "Create a class from the teacher panel, and the student joins from the browser with no outside account.")} />
       {err && <ErrorBox message={err} onRetry={load} />}
       {notice && <div className="ok-box">{notice}</div>}
 
       <div className="split">
         <Card>
-          <h2 className="card-title">حصة جديدة</h2>
-          <Field label="عنوان الحصة"><Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="مراجعة الباب الثاني" /></Field>
-          <Field label="جدول الأعمال (اختياري)"><Textarea rows={2} value={form.agenda} onChange={(e) => setForm({ ...form, agenda: e.target.value })} /></Field>
+          <h2 className="card-title">{L("حصة جديدة", "A new class")}</h2>
+          <Field label={L("عنوان الحصة", "Class title")}><Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder={L("مراجعة الباب الثاني", "Revision of the second chapter")} /></Field>
+          <Field label={L("جدول الأعمال (اختياري)", "Agenda (optional)")}><Textarea rows={2} value={form.agenda} onChange={(e) => setForm({ ...form, agenda: e.target.value })} /></Field>
           <div className="form-grid">
-            <Field label="الموعد"><Input type="datetime-local" value={form.startsAt} onChange={(e) => setForm({ ...form, startsAt: e.target.value })} /></Field>
-            <Field label="المدة (دقيقة)"><Input inputMode="numeric" value={form.durationMin} onChange={(e) => setForm({ ...form, durationMin: e.target.value })} /></Field>
+            <Field label={L("الموعد", "When")}><Input type="datetime-local" value={form.startsAt} onChange={(e) => setForm({ ...form, startsAt: e.target.value })} /></Field>
+            <Field label={L("المدة (دقيقة)", "Duration (minutes)")}><Input inputMode="numeric" value={form.durationMin} onChange={(e) => setForm({ ...form, durationMin: e.target.value })} /></Field>
           </div>
-          <Field label="مين يحضر؟">
+          <Field label={L("مين يحضر؟", "Who attends?")}>
             <Select value={form.audience} onChange={(e) => setForm({ ...form, audience: e.target.value })}>
-              <option value="course">كل المشتركين في كورس</option>
-              <option value="students">طلاب محددين</option>
-              <option value="all">كل طلاب الأكاديمية</option>
+              <option value="course">{L("كل المشتركين في كورس", "Everyone in one course")}</option>
+              <option value="students">{L("طلاب محددين", "Chosen students")}</option>
+              <option value="all">{L("كل طلاب الأكاديمية", "Every student in the academy")}</option>
             </Select>
           </Field>
           {form.audience === "course" && (
-            <Field label="الكورس">
+            <Field label={L("الكورس", "Course")}>
               <Select value={form.courseId} onChange={(e) => setForm({ ...form, courseId: e.target.value })}>
                 {courses.map((c: Any) => <option key={c._id} value={c._id}>{c.title}</option>)}
               </Select>
             </Field>
           )}
           {form.audience === "students" && (
-            <Field label="اختار الطلاب" hint={`${picked.length} مختار`}>
+            <Field label={L("اختار الطلاب", "Pick the students")} hint={`${picked.length} ${L("مختار", "selected")}`}>
               <div className="student-picker">
-                {students.length === 0 && <span className="tiny muted">مفيش طلاب مسجلين لسه.</span>}
+                {students.length === 0 && <span className="tiny muted">{L("مفيش طلاب مسجلين لسه.", "No students registered yet.")}</span>}
                 {students.map((s: Any) => (
                   <label key={s._id} className="toggle">
                     <input
@@ -143,7 +146,7 @@ export default function MeetingsPage() {
             </Field>
           )}
           <div className="form-actions">
-            <Button onClick={create} disabled={!form.title.trim() || (form.audience === "course" && !form.courseId)}>جدول الحصة</Button>
+            <Button onClick={create} disabled={!form.title.trim() || (form.audience === "course" && !form.courseId)}>{L("جدول الحصة", "Schedule the class")}</Button>
           </div>
           <p className="tiny muted">
             الغرفة بتتفتح داخل الموقع (Jitsi مدمج): كاميرا، مايك، مشاركة شاشة، وشات. لينك الغرفة عشوائي ومحدش يقدر يدخل غير المدعوين.
@@ -152,7 +155,7 @@ export default function MeetingsPage() {
 
         <div className="stack">
           {meetings.length === 0 ? (
-            <Card><EmptyState title="مفيش حصص">اعمل أول حصة من الفورم.</EmptyState></Card>
+            <Card><EmptyState title={L("مفيش حصص", "No classes")}>{L("اعمل أول حصة من الفورم.", "Create the first class in the form.")}</EmptyState></Card>
           ) : (
             meetings.map((m: Any) => {
               const live = m.status === "live" || (m.status !== "ended" && Math.abs(Date.now() - +new Date(m.startsAt)) < 30 * 60_000);
@@ -160,15 +163,15 @@ export default function MeetingsPage() {
                 <Card key={m._id} className="meet-card">
                   <div className="row-between">
                     <strong>{m.title}</strong>
-                    {m.status === "ended" ? <Badge>خلصت</Badge> : live ? <span className="live"><span className="dot-live" />شغالة الآن</span> : <Badge tone="brand">مجدولة</Badge>}
+                    {m.status === "ended" ? <Badge>{L("خلصت", "Ended")}</Badge> : live ? <span className="live"><span className="dot-live" />{L("شغالة الآن", "Live now")}</span> : <Badge tone="brand">{L("مجدولة", "Scheduled")}</Badge>}
                   </div>
                   <div className="when">{arDateTime(m.startsAt)} • {m.durationMin} دقيقة</div>
                   <div className="tiny muted">{audienceLabel(m)}</div>
                   <div className="row" style={{ gap: ".4rem", flexWrap: "wrap", marginTop: ".3rem" }}>
-                    <a className="btn btn-primary btn-sm" href={`/meet/?id=${m._id}`} target="_blank" rel="noreferrer">افتح الغرفة</a>
+                    <a className="btn btn-primary btn-sm" href={`/meet/?id=${m._id}`} target="_blank" rel="noreferrer">{L("افتح الغرفة", "Open the room")}</a>
                     <Badge tone="ok">{num(m.attendanceCount || 0)} حضروا</Badge>
-                    {m.status !== "ended" && <Button size="sm" variant="ghost" onClick={() => end(m._id)}>إنهاء</Button>}
-                    <Button size="sm" variant="danger" onClick={() => remove(m._id)}>حذف</Button>
+                    {m.status !== "ended" && <Button size="sm" variant="ghost" onClick={() => end(m._id)}>{L("إنهاء", "End")}</Button>}
+                    <Button size="sm" variant="danger" onClick={() => remove(m._id)}>{L("حذف", "Delete")}</Button>
                   </div>
                   {(m.attendance || []).length > 0 && (
                     <div className="tiny muted" style={{ marginTop: ".3rem" }}>
