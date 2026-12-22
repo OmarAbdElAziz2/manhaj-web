@@ -254,6 +254,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { auth, ready, logout, patchAuth } = useAuth();
   const [sub, setSub] = React.useState<any>(null);
   const { t, locale, setLocale } = useT();
+  const roleLabel = (r: string) => (locale === "ar" ? (ROLE_LABEL[r] || r) : ({ teacher: "Teacher", student: "Student", parent: "Guardian", platform_admin: "Platform admin", team: "Team" } as any)[r] || r);
   const [featureBlock, setFeatureBlock] = useState<FeatureBlock | null>(null);
   useEffect(() => subscribeFeatureBlock(setFeatureBlock), []);
   const router = useRouter();
@@ -379,7 +380,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <span className="avatar">{auth.name ? auth.name.charAt(0) : (ROLE_LABEL[role || ""] || "م").charAt(0)}</span>
                 <div style={{ minWidth: 0 }}>
                   <div className="small bold" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{auth.name || tenantName}</div>
-                  <div className="tiny muted">{ROLE_LABEL[role || ""] || role}</div>
+                  <div className="tiny muted">{roleLabel(role || "")}</div>
                 </div>
               </div>
               <div className="row" style={{ gap: ".35rem" }}>
@@ -389,7 +390,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   onClick={() => setLocale(locale === "ar" ? "en" : "ar")}
                   title={t("lang.switch")}
                 >
-                  {locale === "ar" ? "English" : "العربية"}
+                  <><Icon name="globe" /> {locale === "ar" ? "العربية" : "English"}</>
                 </button>
                 <button type="button" className="btn btn-ghost btn-sm" onClick={onLogout}>
                   <Icon name="logout" /> {t("auth.logout")}
@@ -403,7 +404,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 onClick={() => setLocale(locale === "ar" ? "en" : "ar")}
                 title={t("lang.switch")}
               >
-                {locale === "ar" ? "English" : "العربية"}
+                <><Icon name="globe" /> {locale === "ar" ? "العربية" : "English"}</>
               </button>
               <Link href="/auth/" className="btn btn-primary btn-sm btn-block">{t("auth.login")}</Link>
             </>
@@ -419,12 +420,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div style={{ minWidth: 0 }}>
             <div className="topbar-tenant">{tenantName}</div>
             <div className="topbar-sub">
-              {auth ? `${ROLE_LABEL[role || ""] || role} · ${auth.tenantSlug || "منصة منهاج"}` : "منصة منهاج"}
+              {auth ? `${roleLabel(role || "")} · ${auth.tenantSlug || (locale === "ar" ? "منصة منهاج" : "Manhaj")}` : (locale === "ar" ? "منصة منهاج" : "Manhaj")}
             </div>
           </div>
           <div className="row" style={{ gap: ".4rem" }}>
             {auth ? (
-              <button type="button" className="btn btn-ghost btn-sm" onClick={onLogout}>خروج</button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={onLogout}>{locale === "ar" ? "خروج" : "Sign out"}</button>
             ) : (
               <Link href="/auth/" className="btn btn-primary btn-sm">دخول</Link>
             )}
