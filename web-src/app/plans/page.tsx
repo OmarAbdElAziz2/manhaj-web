@@ -6,7 +6,7 @@ import { PublicFooter, PublicHeader } from "@/components/PublicHeader";
 import { Badge, Button, Card, EmptyState, ErrorBox, Loading, Notice } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { PAYMENT_STATUS_LABEL, arDate, currencyLabel, money, moneyLabel, num, systemTextLabel } from "@/lib/format";
+import { PAYMENT_STATUS_LABEL, PAYMENT_STATUS_LABEL_EN, arDate, currencyLabel, money, moneyLabel, num, systemTextLabel } from "@/lib/format";
 import { useT } from "@/lib/i18n/provider";
 
 export default function PlansPage() {
@@ -232,7 +232,7 @@ export default function PlansPage() {
                             <td className="tabular bold">{moneyLabel(inv.amount)}</td>
                             <td>
                               <Badge tone={inv.status === "paid" ? "ok" : "warn"}>
-                                {PAYMENT_STATUS_LABEL[inv.status] || inv.status || "—"}
+                                {(locale === "ar" ? PAYMENT_STATUS_LABEL[inv.status] : PAYMENT_STATUS_LABEL_EN[inv.status]) || inv.status || "—"}
                               </Badge>
                             </td>
                           </tr>

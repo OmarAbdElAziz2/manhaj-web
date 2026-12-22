@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage, fieldError, newIdempotencyKey } from "@/lib/api";
-import { LEDGER_TYPE_LABEL, LEDGER_TYPE_LABEL_EN, PAYMENT_STATUS_LABEL, systemTextLabel, PAYOUT_STATUS_LABEL, arDate, arDateTime, money, moneyLabel, num } from "@/lib/format";
+import { LEDGER_TYPE_LABEL, LEDGER_TYPE_LABEL_EN, PAYMENT_STATUS_LABEL, PAYMENT_STATUS_LABEL_EN, systemTextLabel, PAYOUT_STATUS_LABEL, arDate, arDateTime, money, moneyLabel, num } from "@/lib/format";
 import {
   Badge,
   Button,
@@ -591,7 +591,7 @@ export default function MoneyPage() {
                         <td className="tabular bold">{moneyLabel(inv.amount)}</td>
                         <td>
                           <Badge tone={inv.status === "paid" ? "ok" : inv.status === "failed" || inv.status === "refunded" ? "danger" : "warn"}>
-                            {PAYMENT_STATUS_LABEL[inv.status] || inv.status || "—"}
+                            {(locale === "ar" ? PAYMENT_STATUS_LABEL[inv.status] : PAYMENT_STATUS_LABEL_EN[inv.status]) || inv.status || "—"}
                           </Badge>
                         </td>
                       </tr>

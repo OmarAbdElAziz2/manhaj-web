@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage, newIdempotencyKey } from "@/lib/api";
-import { ENROLLMENT_STATUS_LABEL, PAYMENT_STATUS_LABEL, arDate, arDateTime, money, moneyLabel, num, percent, systemTextLabel } from "@/lib/format";
+import { ENROLLMENT_STATUS_LABEL, PAYMENT_STATUS_LABEL, PAYMENT_STATUS_LABEL_EN, arDate, arDateTime, money, moneyLabel, num, percent, systemTextLabel } from "@/lib/format";
 import { useT } from "@/lib/i18n/provider";
 import {
   Badge,
@@ -445,7 +445,7 @@ export default function MePage() {
                           <td className="small muted">{arDate(inv.createdAt || inv.issuedAt)}</td>
                           <td>{systemTextLabel(inv.title, locale) || courseTitle(inv.courseId)}</td>
                           <td className="tabular bold">{moneyLabel(inv.amount)}</td>
-                          <td><Badge tone={inv.status === "paid" ? "ok" : inv.status === "refunded" ? "danger" : "warn"}>{PAYMENT_STATUS_LABEL[inv.status] || inv.status || "—"}</Badge></td>
+                          <td><Badge tone={inv.status === "paid" ? "ok" : inv.status === "refunded" ? "danger" : "warn"}>{(locale === "ar" ? PAYMENT_STATUS_LABEL[inv.status] : PAYMENT_STATUS_LABEL_EN[inv.status]) || inv.status || "—"}</Badge></td>
                         </tr>
                       ))}
                     </tbody>
