@@ -7,27 +7,32 @@ import { api, errorMessage, getStoredAuth, setStoredAuth } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notice, PageHeader, Select } from "@/components/ui";
 import { arDate, money, moneyLabel, num } from "@/lib/format";
+import { useT } from "@/lib/i18n/provider";
 
 type Any = any;
 
 const TABS = [
-  { id: "overview", label: "نظرة عامة" },
-  { id: "teachers", label: "المدرسون" },
-  { id: "students", label: "الطلاب" },
-  { id: "subs", label: "الاشتراكات" },
-  { id: "money", label: "الأرباح" },
+  { id: "overview", ar: "نظرة عامة", en: "Overview" },
+  { id: "teachers", ar: "المدرسون", en: "Teachers" },
+  { id: "students", ar: "الطلاب", en: "Students" },
+  { id: "subs", ar: "الاشتراكات", en: "Subscriptions" },
+  { id: "money", ar: "الأرباح", en: "Revenue" },
 ] as const;
 
 const AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
-function monthLabel(key: string) {
+const EN_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function monthLabel(key: string, locale = "ar") {
   const m = /^(\d{4})-(\d{2})$/.exec(String(key || ""));
   if (!m) return String(key || "—");
   const idx = Number(m[2]) - 1;
-  return `${AR_MONTHS[idx] ?? m[2]} ${m[1].slice(2)}`;
+  const name = (locale === "ar" ? AR_MONTHS : EN_MONTHS)[idx] ?? m[2];
+  return `${name} ${m[1].slice(2)}`;
 }
 
 export default function AdminConsole() {
   const { auth, ready, patchAuth } = useAuth();
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
   const router = useRouter();
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("overview");
   const [data, setData] = useState<{ teachers: Any; students: Any; revenue: Any; money: Any; payouts: Any }>({
@@ -82,7 +87,7 @@ export default function AdminConsole() {
     try {
       if (mode === "login") {
         const res = await api<Any>("/auth/login", { method: "POST", token: null, body: { email, password } });
-        if (res.role !== "platform_admin") { setAuthErr("الحساب ده مش سوبر أدمن."); return; }
+        if (res.role !== "platform_admin") { setAuthErr(L("الحساب ده مش سوبر أدمن.", "That account isn't a platform admin.")); return; }
         const stored = { token: res.token, userId: res.userId, role: res.role, name: email };
         setStoredAuth(stored);
         patchAuth({ ...stored });
@@ -129,24 +134,24 @@ export default function AdminConsole() {
     return (
       <div className="stack" style={{ maxWidth: 520, margin: "2rem auto" }}>
         <Card>
-          <h1 style={{ fontSize: "1.3rem" }}>مركز تحكم المنصة</h1>
-          <p className="muted small">الدخول هنا للسوبر أدمن بس — صاحب المنصة.</p>
+          <h1 style={{ fontSize: "1.3rem" }}>{L("مركز تحكم المنصة", "Platform control centre")}</h1>
+          <p className="muted small">{L("الدخول هنا للسوبر أدمن بس — صاحب المنصة.", "Only the platform admin, the platform owner, signs in here.")}</p>
           <div className="tabs" style={{ margin: ".6rem 0" }}>
-            <button className={`tab ${mode === "login" ? "active" : ""}`} onClick={() => setMode("login")}>دخول</button>
-            <button className={`tab ${mode === "setup" ? "active" : ""}`} onClick={() => setMode("setup")}>إنشاء حساب أول مرة</button>
+            <button className={`tab ${mode === "login" ? "active" : ""}`} onClick={() => setMode("login")}>{L("دخول", "Sign in")}</button>
+            <button className={`tab ${mode === "setup" ? "active" : ""}`} onClick={() => setMode("setup")}>{L("إنشاء حساب أول مرة", "Create the first account")}</button>
           </div>
           {authErr && <ErrorBox message={authErr} />}
           {mode === "setup" && (
             <>
-              <Field label="الاسم"><Input value={login.name} onChange={(e) => setLogin({ ...login, name: e.target.value })} /></Field>
-              <Field label="مفتاح التثبيت" hint="ADMIN_SETUP_KEY اللي متسجل على سيرفر الـAPI">
+              <Field label={L("الاسم", "Name")}><Input value={login.name} onChange={(e) => setLogin({ ...login, name: e.target.value })} /></Field>
+              <Field label={L("مفتاح التثبيت", "Setup key")} hint={L("ADMIN_SETUP_KEY اللي متسجل على سيرفر الـAPI", "the ADMIN_SETUP_KEY set on the API server")}>
                 <Input dir="ltr" value={login.setupKey} onChange={(e) => setLogin({ ...login, setupKey: e.target.value })} />
               </Field>
             </>
           )}
-          <Field label="الإيميل"><Input id="admin-email" dir="ltr" value={login.email} onChange={(e) => setLogin({ ...login, email: e.target.value })} /></Field>
-          <Field label="الباسورد"><Input id="admin-password" dir="ltr" type="password" value={login.password} onChange={(e) => setLogin({ ...login, password: e.target.value })} /></Field>
-          <Button className="btn-block" onClick={doAuth}>دخول</Button>
+          <Field label={L("الإيميل", "Email")}><Input id="admin-email" dir="ltr" value={login.email} onChange={(e) => setLogin({ ...login, email: e.target.value })} /></Field>
+          <Field label={L("الباسورد", "Password")}><Input id="admin-password" dir="ltr" type="password" value={login.password} onChange={(e) => setLogin({ ...login, password: e.target.value })} /></Field>
+          <Button className="btn-block" onClick={doAuth}>{L("دخول", "Sign in")}</Button>
         </Card>
       </div>
     );
@@ -155,82 +160,82 @@ export default function AdminConsole() {
   return (
     <div className="stack">
       <PageHeader
-        title="مركز تحكم المنصة"
-        subtitle="كل المدرسين والطلاب والاشتراكات والأرباح — من شاشة واحدة."
-        actions={<Button variant="ghost" size="sm" onClick={load}>تحديث</Button>}
+        title={L("مركز تحكم المنصة", "Platform control centre")}
+        subtitle={L("كل المدرسين والطلاب والاشتراكات والأرباح — من شاشة واحدة.", "Every teacher, student, subscription and pound, from one screen.")}
+        actions={<Button variant="ghost" size="sm" onClick={load}>{L("تحديث", "Refresh")}</Button>}
       />
       {err && <ErrorBox message={err} onRetry={load} />}
       {!data.revenue ? (
-        loading ? <Loading text="بجيب أرقام المنصة…" /> : <EmptyState title="مفيش بيانات لسه">أول ما يبقى فيه مدرسين وطلاب الأرقام هتظهر هنا.</EmptyState>
+        loading ? <Loading text={L("بجيب أرقام المنصة…", "Loading the platform numbers…")} /> : <EmptyState title={L("مفيش بيانات لسه", "No data yet")}>{L("أول ما يبقى فيه مدرسين وطلاب الأرقام هتظهر هنا.", "As soon as there are teachers and students, the numbers show up here.")}</EmptyState>
       ) : null}
 
       <div className="kpi-grid" style={{ display: data.revenue ? undefined : "none" }}>
         <div className="kpi brand">
-          <span className="k-label">إجمالي المبيعات</span>
+          <span className="k-label">{L("إجمالي المبيعات", "Total sales")}</span>
           <span className="k-value tabular">{moneyLabel(totals.gross || 0)}</span>
-          <span className="k-hint">{num(totals.paidCount || 0)} عملية مدفوعة</span>
+          <span className="k-hint">{num(totals.paidCount || 0)} {L("عملية مدفوعة", "paid transactions")}</span>
         </div>
         <div className="kpi">
-          <span className="k-label">عمولة المنصة</span>
+          <span className="k-label">{L("عمولة المنصة", "Platform commission")}</span>
           <span className="k-value tabular">{moneyLabel(totals.commission || 0)}</span>
-          <span className="k-hint">صافي المدرسين: {money(totals.net || 0)}</span>
+          <span className="k-hint">{L("صافي المدرسين:", "Teachers' net:")} {money(totals.net || 0)}</span>
         </div>
         <div className="kpi">
-          <span className="k-label">الأكاديميات</span>
+          <span className="k-label">{L("الأكاديميات", "Academies")}</span>
           <span className="k-value tabular">{num(totals.tenants || tenants.length)}</span>
-          <span className="k-hint">{num(teachers.length)} مدرس</span>
+          <span className="k-hint">{num(teachers.length)} {L("مدرس", "teachers")}</span>
         </div>
         <div className="kpi">
-          <span className="k-label">الطلاب</span>
+          <span className="k-label">{L("الطلاب", "Students")}</span>
           <span className="k-value tabular">{num(totals.students || students.length)}</span>
-          <span className="k-hint">{num(totals.pendingCount || 0)} دفعة معلقة</span>
+          <span className="k-hint">{num(totals.pendingCount || 0)} {L("دفعة معلقة", "pending payments")}</span>
         </div>
       </div>
 
       <div className="tabs">
         {TABS.map((t) => (
-          <button key={t.id} className={`tab ${tab === t.id ? "active" : ""}`} onClick={() => setTab(t.id)}>{t.label}</button>
+          <button key={t.id} className={`tab ${tab === t.id ? "active" : ""}`} onClick={() => setTab(t.id)}>{L(t.ar, t.en)}</button>
         ))}
       </div>
 
       {data.revenue && tab === "overview" && (
         <div className="split">
           <Card>
-            <h2 className="card-title">الإيراد الشهري</h2>
+            <h2 className="card-title">{L("الإيراد الشهري", "Monthly revenue")}</h2>
             {months.length === 0 ? (
-              <EmptyState title="مفيش مدفوعات لسه">أول اشتراك مدفوع هيظهر هنا.</EmptyState>
+              <EmptyState title={L("مفيش مدفوعات لسه", "No payments yet")}>{L("أول اشتراك مدفوع هيظهر هنا.", "The first paid subscription shows up here.")}</EmptyState>
             ) : (
               <div className="bars" style={{ marginBottom: "1.3rem" }}>
                 {months.map((m) => {
                   const max = Math.max(...months.map((x) => x.gross || 1));
                   return (
                     <div key={m.month} className="bar" style={{ height: `${Math.max(4, ((m.gross || 0) / max) * 100)}%` }} title={`${m.month}: ${money(m.gross)}`}>
-                      <span>{monthLabel(m.month)}</span>
+                      <span>{monthLabel(m.month, locale)}</span>
                     </div>
                   );
                 })}
               </div>
             )}
             <div className="divider" />
-            <h3 style={{ fontSize: ".95rem" }}>أكبر الأكاديميات</h3>
+            <h3 style={{ fontSize: ".95rem" }}>{L("أكبر الأكاديميات", "Biggest academies")}</h3>
             <div className="timeline" style={{ marginTop: ".5rem" }}>
               {[...tenants].sort((a, b) => b.revenue - a.revenue).slice(0, 5).map((t) => (
                 <div className="t-item" key={t._id}>
                   <span className="t-dot" />
-                  <span style={{ flex: 1 }}>{t.name} <span className="tiny muted">({t.students} طالب)</span></span>
+                  <span style={{ flex: 1 }}>{t.name} <span className="tiny muted">({t.students} {L("طالب", "students")})</span></span>
                   <span className="tabular small">{moneyLabel(t.revenue)}</span>
                 </div>
               ))}
             </div>
           </Card>
           <Card>
-            <h2 className="card-title">آخر المدفوعات</h2>
+            <h2 className="card-title">{L("آخر المدفوعات", "Latest payments")}</h2>
             {(data.revenue?.recent || []).length === 0 ? (
-              <p className="muted small">مفيش مدفوعات.</p>
+              <p className="muted small">{L("مفيش مدفوعات.", "No payments.")}</p>
             ) : (
               <div className="table-wrap">
                 <table className="data-table">
-                  <thead><tr><th>الأكاديمية</th><th>المبلغ</th><th>الحالة</th><th>التاريخ</th></tr></thead>
+                  <thead><tr><th>{L("الأكاديمية", "Academy")}</th><th>{L("المبلغ", "Amount")}</th><th>{L("الحالة", "Status")}</th><th>{L("التاريخ", "Date")}</th></tr></thead>
                   <tbody>
                     {(data.revenue?.recent || []).slice(0, 8).map((p: Any) => (
                       <tr key={p._id}>
@@ -250,10 +255,10 @@ export default function AdminConsole() {
 
       {tab === "teachers" && (
         <Card>
-          <h2 className="card-title">المدرسون والأكاديميات</h2>
+          <h2 className="card-title">{L("المدرسون والأكاديميات", "Teachers and academies")}</h2>
           <div className="table-wrap">
             <table className="data-table">
-              <thead><tr><th>المدرس</th><th>الأكاديمية</th><th>الباقة</th><th>طلاب</th><th>كورسات</th><th>إيراد</th><th>تحكم</th></tr></thead>
+              <thead><tr><th>{L("المدرس", "Teacher")}</th><th>{L("الأكاديمية", "Academy")}</th><th>{L("الباقة", "Plan")}</th><th>{L("طلاب", "Students")}</th><th>{L("كورسات", "Courses")}</th><th>{L("إيراد", "Revenue")}</th><th>{L("تحكم", "Control")}</th></tr></thead>
               <tbody>
                 {teachers.map((t: Any) => (
                   <tr key={t._id}>
@@ -276,7 +281,7 @@ export default function AdminConsole() {
                     <td className="tabular">{money(t.revenue)}</td>
                     <td>
                       <Button size="sm" variant="ghost" onClick={() => setTenant(t.tenantId, { status: t.status === "active" ? "suspended" : "active" })}>
-                        {t.status === "active" ? "إيقاف" : "تفعيل"}
+                        {t.status === "active" ? L("إيقاف", "Suspend") : L("تفعيل", "Activate")}
                       </Button>
                     </td>
                   </tr>
@@ -284,19 +289,19 @@ export default function AdminConsole() {
               </tbody>
             </table>
           </div>
-          {teachers.length === 0 && <EmptyState title="مفيش مدرسين">لسه محدش عمل أكاديمية.</EmptyState>}
+          {teachers.length === 0 && <EmptyState title={L("مفيش مدرسين", "No teachers")}>{L("لسه محدش عمل أكاديمية.", "Nobody has created an academy yet.")}</EmptyState>}
         </Card>
       )}
 
       {tab === "students" && (
         <Card>
           <div className="row-between">
-            <h2 className="card-title">كل الطلاب ({num(students.length)})</h2>
-            <Input placeholder="دوّر بالاسم أو الإيميل…" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 240 }} />
+            <h2 className="card-title">{L("كل الطلاب", "All students")} ({num(students.length)})</h2>
+            <Input placeholder={L("دوّر بالاسم أو الإيميل…", "Search by name or email…")} value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 240 }} />
           </div>
           <div className="table-wrap">
             <table className="data-table">
-              <thead><tr><th>الطالب</th><th>الأكاديمية</th><th>الصف</th><th>كورسات</th><th>دفع</th><th>تقدم</th></tr></thead>
+              <thead><tr><th>{L("الطالب", "Student")}</th><th>{L("الأكاديمية", "Academy")}</th><th>{L("الصف", "Grade")}</th><th>{L("كورسات", "Courses")}</th><th>{L("دفع", "Payment")}</th><th>{L("تقدم", "Progress")}</th></tr></thead>
               <tbody>
                 {filteredStudents.slice(0, 100).map((s: Any) => (
                   <tr key={s._id}>
@@ -305,22 +310,22 @@ export default function AdminConsole() {
                     <td>{s.grade || "—"}</td>
                     <td className="tabular">{num(s.courses)}</td>
                     <td className="tabular">{money(s.paidTotal)}</td>
-                    <td className="tabular">{num(s.progress)}٪</td>
+                    <td className="tabular">{num(s.progress)}{L("٪", "%")}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          {filteredStudents.length === 0 && <EmptyState title="مفيش طلاب مطابقين" />}
+          {filteredStudents.length === 0 && <EmptyState title={L("مفيش طلاب مطابقين", "No matching students")} />}
         </Card>
       )}
 
       {tab === "subs" && (
         <Card>
-          <h2 className="card-title">اشتراكات الأكاديميات</h2>
+          <h2 className="card-title">{L("اشتراكات الأكاديميات", "Academy subscriptions")}</h2>
           <div className="table-wrap">
             <table className="data-table">
-              <thead><tr><th>الأكاديمية</th><th>الباقة</th><th>الحالة</th><th>حد الطلاب</th><th>حد الكورسات</th><th>المستخدم</th><th>إيراد</th></tr></thead>
+              <thead><tr><th>{L("الأكاديمية", "Academy")}</th><th>{L("الباقة", "Plan")}</th><th>{L("الحالة", "Status")}</th><th>{L("حد الطلاب", "Student cap")}</th><th>{L("حد الكورسات", "Course cap")}</th><th>{L("المستخدم", "Used")}</th><th>{L("إيراد", "Revenue")}</th></tr></thead>
               <tbody>
                 {tenants.map((t: Any) => (
                   <tr key={t._id}>
@@ -349,24 +354,24 @@ export default function AdminConsole() {
       {tab === "money" && (
         <div className="split">
           <Card>
-            <h2 className="card-title">المحفظة والتحصيل</h2>
+            <h2 className="card-title">{L("المحفظة والتحصيل", "Wallet and collection")}</h2>
             <div className="kpi-grid">
-              <div className="kpi"><span className="k-label">إجمالي المحصل</span><span className="k-value tabular">{money(data.money?.collected ?? totals.gross ?? 0)}</span></div>
-              <div className="kpi"><span className="k-label">عمولة المنصة</span><span className="k-value tabular">{money(data.money?.commission ?? totals.commission ?? 0)}</span></div>
-              <div className="kpi"><span className="k-label">مستحق للمدرسين</span><span className="k-value tabular">{money(data.money?.net ?? totals.net ?? 0)}</span></div>
+              <div className="kpi"><span className="k-label">{L("إجمالي المحصل", "Total collected")}</span><span className="k-value tabular">{money(data.money?.collected ?? totals.gross ?? 0)}</span></div>
+              <div className="kpi"><span className="k-label">{L("عمولة المنصة", "Platform commission")}</span><span className="k-value tabular">{money(data.money?.commission ?? totals.commission ?? 0)}</span></div>
+              <div className="kpi"><span className="k-label">{L("مستحق للمدرسين", "Owed to teachers")}</span><span className="k-value tabular">{money(data.money?.net ?? totals.net ?? 0)}</span></div>
             </div>
             <p className="tiny muted" style={{ marginTop: ".6rem" }}>
-              التحصيل الحقيقي (فوري/فودافون كاش/إنستاباي) محتاج مفاتيح تاجر. دلوقتي المنصة بتسجّل الطلبات والأكواد.
+              {L("التحصيل الحقيقي (فوري/فودافون كاش/إنستاباي) محتاج مفاتيح تاجر. دلوقتي المنصة بتسجّل الطلبات والأكواد.", "Real collection (Fawry, Vodafone Cash, InstaPay) needs merchant keys. For now the platform records the requests and codes.")}
             </p>
           </Card>
           <Card>
-            <h2 className="card-title">طلبات السحب</h2>
+            <h2 className="card-title">{L("طلبات السحب", "Withdrawal requests")}</h2>
             {(data.payouts?.payouts || []).length === 0 ? (
-              <p className="muted small">مفيش طلبات سحب.</p>
+              <p className="muted small">{L("مفيش طلبات سحب.", "No withdrawal requests.")}</p>
             ) : (
               <div className="table-wrap">
                 <table className="data-table">
-                  <thead><tr><th>الأكاديمية</th><th>المبلغ</th><th>الحالة</th></tr></thead>
+                  <thead><tr><th>{L("الأكاديمية", "Academy")}</th><th>{L("المبلغ", "Amount")}</th><th>{L("الحالة", "Status")}</th></tr></thead>
                   <tbody>
                     {(data.payouts?.payouts || []).map((p: Any) => (
                       <tr key={p._id}>
@@ -384,15 +389,15 @@ export default function AdminConsole() {
       )}
 
       <Card>
-        <h2 className="card-title">كلمة سر حسابك</h2>
-        <p className="tiny muted">غيّرها من هنا في أي وقت.</p>
+        <h2 className="card-title">{L("كلمة سر حسابك", "Your account password")}</h2>
+        <p className="tiny muted">{L("غيّرها من هنا في أي وقت.", "Change it here at any time.")}</p>
         {passMsg && <Notice tone={passMsg.includes("✓") ? "ok" : "error"}>{passMsg}</Notice>}
         <div className="row" style={{ gap: ".5rem", flexWrap: "wrap" }}>
           <Input
             id="admin-new-pass"
             dir="ltr"
             type="password"
-            placeholder="كلمة السر الجديدة"
+            placeholder={L("كلمة السر الجديدة", "The new password")}
             value={newPass}
             onChange={(e) => setNewPass(e.target.value)}
             style={{ maxWidth: 280 }}
@@ -402,23 +407,23 @@ export default function AdminConsole() {
             onClick={async () => {
               const dom = (document.getElementById("admin-new-pass") as HTMLInputElement | null)?.value || "";
               const value = newPass || dom;
-              if (value.length < 6) { setPassMsg("٦ حروف على الأقل"); return; }
+              if (value.length < 6) { setPassMsg(L("٦ حروف على الأقل", "At least 6 characters")); return; }
               try {
                 await api("/auth/password", { method: "POST", body: { password: value } });
-                setPassMsg("اتغيرت ✓");
+                setPassMsg(L("اتغيرت ✓", "Changed ✓"));
                 setNewPass("");
               } catch (e: any) {
                 setPassMsg(errorMessage(e));
               }
             }}
           >
-            حفظ
+            {L("حفظ", "Save")}
           </Button>
         </div>
       </Card>
 
       <Notice tone="warn">
-        مركز التحكم ده للسوبر أدمن. أي تغيير في الباقة أو الحالة بيتطبق فورًا على الأكاديمية.
+        {L("مركز التحكم ده للسوبر أدمن. أي تغيير في الباقة أو الحالة بيتطبق فورًا على الأكاديمية.", "This control centre is for the platform admin. Any change to a plan or status applies to the academy immediately.")}
       </Notice>
     </div>
   );
