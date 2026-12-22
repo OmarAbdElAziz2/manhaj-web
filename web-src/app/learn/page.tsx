@@ -22,6 +22,8 @@ function firstLessonId(course: Any): string {
 export default function LearnHome() {
   const { t, locale } = useT();
   const L = (a: string, e: string) => (locale === "ar" ? a : e);
+  // التواريخ في الوضع الإنجليزي بتتكتب إنجليزي، وفي العربي بترجع للفورمات المصري
+  const DT = (d: any) => (locale === "ar" ? arDateTime(d) : new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }));
   const { auth, ready } = useRequireAuth(["student"]);
   const [data, setData] = useState<{ courses: Course[]; enrollments: Any[]; meetings: Any[]; assignments: Any }>({
     courses: [], enrollments: [], meetings: [], assignments: null,
@@ -94,7 +96,7 @@ export default function LearnHome() {
         <div className="kpi">
           <span className="k-label">{L("حصص قادمة", "Upcoming classes")}</span>
           <span className="k-value tabular">{num(upcoming.length)}</span>
-          <span className="k-hint">{upcoming[0] ? arDateTime(upcoming[0].startsAt) : t("learn.noMeeting")}</span>
+          <span className="k-hint">{upcoming[0] ? DT(upcoming[0].startsAt) : t("learn.noMeeting")}</span>
         </div>
         <div className="kpi">
           <span className="k-label">{L("متوسط التقدم", "Average progress")}</span>
@@ -181,7 +183,7 @@ export default function LearnHome() {
                   <div className="list-item" key={m._id}>
                     <div>
                       <div className="small bold">{m.title}</div>
-                      <div className="tiny muted">{arDateTime(m.startsAt)}</div>
+                      <div className="tiny muted">{DT(m.startsAt)}</div>
                     </div>
                     <Link className="btn btn-primary btn-sm" href={`/meet/?id=${m._id}`}>{L("ادخل", "Join")}</Link>
                   </div>
@@ -203,7 +205,7 @@ export default function LearnHome() {
                   <div className="list-item" key={a._id}>
                     <div>
                       <div className="small bold">{a.title}</div>
-                      <div className="tiny muted">{a.dueAt ? L(`تسليم قبل ${arDateTime(a.dueAt)}`, `Due ${arDateTime(a.dueAt)}`) : L("بلا موعد", "No deadline")}</div>
+                      <div className="tiny muted">{a.dueAt ? L(`تسليم قبل ${DT(a.dueAt)}`, `Due ${DT(a.dueAt)}`) : L("بلا موعد", "No deadline")}</div>
                     </div>
                     <Link className="btn btn-ghost btn-sm" href="/learn/assignments">{L("سلّم", "Submit")}</Link>
                   </div>
