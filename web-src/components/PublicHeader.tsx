@@ -13,8 +13,8 @@ export function PublicHeader({
 }: {
   tenantName?: string;
   tenantSlug?: string;
-  links?: { href: string; label: string }[];
-  cta?: { href: string; label: string };
+  links?: { href: string; label: string; labelEn?: string }[];
+  cta?: { href: string; label: string; labelEn?: string };
 }) {
   const { locale, setLocale, t } = useT();
   const defaultLinks = links || [
@@ -30,13 +30,13 @@ export function PublicHeader({
         <Link href="/" className="row" style={{ gap: ".55rem" }}>
           <span className="logo-mark">م</span>
           <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.2 }}>
-            <strong>{tenantName || "منهاج"}</strong>
+            <strong>{tenantName || (locale === "ar" ? "منهاج" : "Manhaj")}</strong>
             <span className="tiny muted">{tenantSlug ? `${tenantSlug}.minhaj.app` : t("pub.academy")}</span>
           </span>
         </Link>
         <nav className="pub-nav">
           {defaultLinks.map((l) => (
-            <Link key={l.href + l.label} href={l.href}>{l.label}</Link>
+            <Link key={l.href + l.label} href={l.href}>{locale === "ar" ? l.label : (l.labelEn || l.label)}</Link>
           ))}
           <button
             type="button"
@@ -47,7 +47,7 @@ export function PublicHeader({
           >
             {locale === "ar" ? "English" : "العربية"}
           </button>
-          <Link href={cta?.href || "/auth/"} className="btn btn-primary btn-sm">{cta?.label || t("pub.login")}</Link>
+          <Link href={cta?.href || "/auth/"} className="btn btn-primary btn-sm">{cta ? (locale === "ar" ? cta.label : (cta.labelEn || cta.label)) : t("pub.login")}</Link>
         </nav>
       </div>
     </header>
