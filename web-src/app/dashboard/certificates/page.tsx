@@ -107,7 +107,9 @@ export default function CertificatesPage() {
     setBusy("create"); setMsg("");
     try {
       const res = await api<Any>("/certificate-templates", { method: "POST", body: {
-        name: `شهادة ${style.name}`, style: style.id,
+        name: locale === "ar" ? `شهادة ${style.name}` : `Certificate — ${style.nameEn || style.name}`,
+        nameEn: `Certificate — ${style.nameEn || style.name}`,
+        style: style.id,
         title: "شهادة إتمام", body: "تشهد أكاديمية {{academy}} بأن الطالب {{student}} قد أتم بنجاح {{course}}.",
         footer: "حرر في {{date}}", sealText: "ختم الأكاديمية",
       }});
@@ -188,7 +190,7 @@ export default function CertificatesPage() {
           {styles.map((s) => (
             <div key={s.id} style={{ border: `2px solid ${s.brandColor}22`, borderRadius: 12, padding: ".6rem", background: "#fff" }}>
               <div style={{ height: 54, borderRadius: 8, background: `linear-gradient(135deg, ${s.brandColor}, ${s.accentColor})`, display: "grid", placeItems: "center", color: "#fff", fontWeight: 700, fontSize: ".85rem" }}>{s.name}</div>
-              <div className="small bold" style={{ marginTop: ".4rem" }}>{s.name}</div>
+              <div className="small bold" style={{ marginTop: ".4rem" }}>{L(s.name, s.nameEn || s.name)}</div>
               <div className="tiny muted">{locale === "ar" ? (STYLE_HINT[s.id] || s.desc) : (STYLE_HINT_EN[s.id] || s.desc)}</div>
               <Button size="sm" variant="ghost" onClick={() => createFrom(s)} disabled={busy === "create"} style={{ marginTop: ".35rem" }}>{L("استخدم الشكل", "Use this style")}</Button>
             </div>
@@ -232,7 +234,7 @@ export default function CertificatesPage() {
               <Field label={L("اسم القالب", "Template name")}><Input value={edit.name || ""} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
               <Field label={L("الشكل", "Style")}>
                 <Select value={edit.style || "classic"} onChange={(e) => setEdit({ ...edit, style: e.target.value })}>
-                  {styles.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  {styles.map((s) => <option key={s.id} value={s.id}>{L(s.name, s.nameEn || s.name)}</option>)}
                 </Select>
               </Field>
               <Field label={L("الاتجاه", "Orientation")}>
