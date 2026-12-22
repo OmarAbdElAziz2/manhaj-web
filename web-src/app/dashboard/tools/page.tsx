@@ -139,6 +139,7 @@ function ToolBody({ id, students, courses }: { id: string; students: Any[]; cour
   if (id === "tool_mindmap") return <MindMapTool />;
   if (id === "tool_roadmap") return <RoadmapTool courses={courses} />;
   if (id === "tool_cards") return <CardsTool courses={courses} />;
+  if (id === "tool_charts") return <ChartsTool students={students} />;
   return (
     <div className="stack-sm">
       <p className="small muted" style={{ marginTop: 0 }}>الأداة دي جاهزة في الكتالوج وواجهتها بتتبني في الخطوة الجاية.</p>
@@ -526,6 +527,70 @@ function CardsTool({ courses }: { courses: Any[] }) {
             <Button size="sm" variant="ghost" onClick={() => setOpen(null)}>إغلاق</Button>
           </div>
           <p className="tiny muted" style={{ textAlign: "center", margin: 0 }}>اضغط على البطاقة عشان تشوف الإجابة. {num(courses.length)} كورس متاح للربط.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ChartsTool({ students }: { students: Any[] }) {
+  const [metric, setMetric] = useState<"avgScore" | "courses" | "paid">("avgScore");
+  const [picked, setPicked] = useState("");
+  const [grades, setGrades] = useState<Any[]>([]);
+
+  useEffect(() => {
+    if (!picked) { setGrades([]); return; }
+    api<Any>(`/students/${picked}/full`).then((r) => setGrades(r.grades || [])).catch(() => setGrades([]));
+  }, [picked]);
+
+  const rows = students
+    .map((s) => ({ name: s.name, value: metric === "avgScore" ? (s.avgScore || 0) : metric === "courses" ? (s.courses || 0) : (s.paid ? 1 : 0) }))
+    .sort((a, b) => b.value - a.value)
+    .slice(0, 12);
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  const label = metric === "avgScore" ? "متوسط الدرجات %" : metric === "courses" ? "عدد الكورسات" : "حالة الدفع";
+
+  return (
+    <div className="stack-sm">
+      <div className="row" style={{ gap: ".4rem", flexWrap: "wrap" }}>
+        <Select value={metric} onChange={(e) => setMetric(e.target.value as Any)}>
+          <option value="avgScore">متوسط الدرجات</option>
+          <option value="courses">عدد الكورسات</option>
+          <option value="paid">الطلاب الدافعين</option>
+        </Select>
+        <span className="tiny muted">{label} — أعلى {rows.length} طالب</span>
+      </div>
+      {rows.length === 0 ? <p className="small muted">مفيش طلاب لسه.</p> : (
+        <div className="stack" style={{ gap: ".3rem" }}>
+          {rows.map((r) => (
+            <div key={r.name} className="row" style={{ gap: ".4rem", alignItems: "center" }}>
+              <span className="tiny" style={{ minWidth: 90, textAlign: "start" }}>{r.name}</span>
+              <div style={{ flex: 1, height: 16, background: "var(--line)", borderRadius: 6 }}>
+                <div style={{ width: `${Math.round((r.value / max) * 100)}%`, height: 16, background: "var(--brand)", borderRadius: 6 }} />
+              </div>
+              <span className="tiny tabular" style={{ minWidth: 34 }}>{num(r.value)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <Field label="درجات طالب معيّن">
+        <Select value={picked} onChange={(e) => setPicked(e.target.value)}>
+          <option value="">اختار طالب</option>
+          {students.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+        </Select>
+      </Field>
+      {grades.length > 0 && (
+        <div className="stack" style={{ gap: ".25rem" }}>
+          {grades.map((g: Any, i: number) => (
+            <div key={i} className="row" style={{ gap: ".4rem", alignItems: "center" }}>
+              <span className="tiny" style={{ minWidth: 110 }}>{g.title}</span>
+              <div style={{ flex: 1, height: 12, background: "var(--line)", borderRadius: 6 }}>
+                <div style={{ width: `${Math.round(((g.score || 0) / (g.max || 1)) * 100)}%`, height: 12, background: "var(--accent, #c8912f)", borderRadius: 6 }} />
+              </div>
+              <span className="tiny tabular">{g.score}/{g.max}</span>
+            </div>
+          ))}
         </div>
       )}
     </div>
