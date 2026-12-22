@@ -6,7 +6,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { api, errorMessage } from "@/lib/api";
 import { useRequireAuth } from "@/lib/auth";
-import { Badge, Button, Card, EmptyState, ErrorBox, Loading, PageHeader, ProgressBar } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, ErrorBox, Loading, PageHeader, ProgressBar, Stat } from "@/components/ui";
 import { arDate, arDateTime, money, moneyLabel, num } from "@/lib/format";
 
 type Any = any;
@@ -19,12 +19,14 @@ export default function ParentHome() {
   const [err, setErr] = useState("");
   const [active, setActive] = useState<string>("");
   const [tab, setTab] = useState<"progress" | "grades" | "homework" | "money" | "notes">("progress");
+  const [report, setReport] = useState<Any>(null);
 
   const load = useCallback(async () => {
     try {
       const res = await api<Any>("/parents/dashboard");
       setData(res);
       setActive((prev) => prev || res.children?.[0]?._id || "");
+      api<Any>("/parents/report").then(setReport).catch(() => {});
     } catch (e: any) {
       setErr(errorMessage(e));
     } finally {
@@ -281,6 +283,64 @@ export default function ParentHome() {
                   {child.avg !== null ? ` متوسط الدرجات ${num(child.avg)}٪.` : ""}
                 </p>
               </Card>
+
+              {(() => {
+                const r = (report?.children || []).find((c: Any) => String(c.studentId) === String(child._id));
+                if (!r) return null;
+                const w = r.week || {};
+                return (
+                  <>
+                    <Card>
+                      <h2 className="card-title">التقرير التعليمي للأسبوع</h2>
+                      <div className="grid-3" style={{ marginTop: ".6rem" }}>
+                        <Stat label="دروس أكملها" value={w.lessonsCompleted ?? 0} />
+                        <Stat label="الالتزام بالخطة" value={w.planCommitment != null ? `${w.planCommitment}٪` : "—"} />
+                        <Stat label="واجبات سلّمها" value={w.homeworkSubmitted ?? 0} hint={w.homeworkOverdue ? `${w.homeworkOverdue} متأخر` : undefined} />
+                        <Stat label="امتحانات دخلها" value={w.examsTaken ?? 0} hint={w.avgScore != null ? `متوسط ${w.avgScore}٪` : undefined} />
+                        <Stat label="أيام نشاط" value={`${w.activeDays ?? 0} / ٧`} hint={w.inactiveDays != null && w.inactiveDays >= 3 ? `بقاله ${w.inactiveDays} يوم مش نشط` : undefined} />
+                        <Stat label="حصص مباشرة" value={w.meetingsAttended ?? 0} />
+                      </div>
+                    </Card>
+
+                    {(r.comparison || []).length > 0 && (
+                      <Card>
+                        <h2 className="card-title">مقارنة بأدائه هو (مش بالطلاب التانيين)</h2>
+                        <div className="stack-sm" style={{ marginTop: ".6rem" }}>
+                          {(r.comparison || []).map((c: Any) => (
+                            <div key={c.label} className="row-between small">
+                              <span>{c.label}</span>
+                              <span className="row" style={{ gap: ".4rem" }}>
+                                <strong>{c.now ?? "—"}</strong>
+                                <span className="tiny muted">قبل: {c.before ?? "—"}</span>
+                                {c.change != null && <Badge tone={c.change >= 0 ? "ok" : "warn"}>{c.change >= 0 ? "+" : ""}{c.change}٪</Badge>}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </Card>
+                    )}
+
+                    <Card>
+                      <h2 className="card-title">ما الذي يمكنني فعله لمساعدة ابني؟</h2>
+                      <div className="stack-sm" style={{ marginTop: ".5rem" }}>
+                        {(r.recommendations || []).map((rec: string) => <div key={rec} className="small">• {rec}</div>)}
+                      </div>
+                    </Card>
+
+                    <Card>
+                      <h2 className="card-title">خطة الأسبوع الجاي</h2>
+                      <div className="stack-sm" style={{ marginTop: ".5rem" }}>
+                        {(r.nextWeek?.upcomingExams || []).length > 0 && <div className="small"><strong>امتحانات قادمة:</strong> {(r.nextWeek.upcomingExams || []).map((x: Any) => x.title).join(" • ")}</div>}
+                        {(r.nextWeek?.upcomingAssignments || []).length > 0 && <div className="small"><strong>واجبات مطلوبة:</strong> {(r.nextWeek.upcomingAssignments || []).map((x: Any) => x.title).join(" • ")}</div>}
+                        {(r.nextWeek?.nextLessons || []).length > 0 && <div className="small"><strong>دروس مطلوب يكملها:</strong> {(r.nextWeek.nextLessons || []).map((x: Any) => x.title).join(" • ")}</div>}
+                        {(r.mastery?.needReview || []).length > 0 && <div className="small"><strong>موضوعات تحتاج مراجعة:</strong> {(r.mastery.needReview || []).join(" • ")}</div>}
+                        {(r.mastery?.mastered || []).length > 0 && <div className="small"><strong>موضوعات أتقنها:</strong> {(r.mastery.mastered || []).join(" • ")}</div>}
+                        {(r.nextWeek?.teacherNotes || []).length > 0 && <div className="small"><strong>ملاحظات المدرس:</strong> {(r.nextWeek.teacherNotes || []).map((n: Any) => n.body).join(" • ")}</div>}
+                      </div>
+                    </Card>
+                  </>
+                );
+              })()}
             </>
           )}
         </>
