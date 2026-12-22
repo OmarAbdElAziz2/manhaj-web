@@ -28,3 +28,37 @@ export const STAGE_GROUPS: { label: string; items: string[] }[] = [
 ];
 
 export const SUBJECT_LIST = ["رياضيات", "فيزياء", "كيمياء", "أحياء", "علوم", "لغة عربية", "لغة إنجليزية", "لغة فرنسية", "دراسات اجتماعية", "برمجة", "تصميم", "محاسبة", "تسويق", "تنمية بشرية", "تحضير شهادات"];
+
+/** التسميات الإنجليزية للعرض بس — القيم اللي بتتخزن على السيرفر تفضل عربية زي ما هي */
+export const SITE_LABEL_EN: Record<string, string> = {
+  "نور": "Nour", "ليل": "Layl", "مدرسة": "School", "مركز": "Centre", "سوق": "Market", "أقلام": "Aqlam",
+  "أخضر هادي وورق كريمي — للدروس والدعم": "Calm green and cream paper — for lessons and support",
+  "غامق فخم بذهبي — للمحتوى المدفوع والباقات": "Rich dark with gold — for paid content and plans",
+  "رسمي بنبيتي — للمدارس والمراكز الكبيرة": "Formal burgundy — for schools and large centres",
+  "ألوان حيوية — للمراكز والسن الصغير": "Vivid colours — for centres and younger ages",
+  "أزرق عملي — للكتالوج والكورسات الكتير": "Practical blue — for catalogues and many courses",
+  "أبيض بسيط بلمسة تركواز — للكتابة واللغات": "Simple white with a teal touch — for writing and languages",
+  "واجهة مقسومة: كلام يمين وصورة شمال": "Split hero: text right, image left",
+  "صورة كاملة والكلام فوقها": "Full image with the text over it",
+  "واجهة مقسومة بحواف حادة": "Split hero with sharp edges",
+  "كلام في النص فوق لون مشبع": "Centred text on a saturated colour",
+  "واجهة مقسومة بجانب بيع": "Split hero with a sales column",
+  "كلام في النص على أبيض": "Centred text on white",
+  "مدرس": "Teacher", "صانع كورسات": "Course creator", "سنتر أو أكاديمية": "Centre or academy",
+  "مدرب مهارات": "Skills coach", "مدرس لغة": "Language teacher", "محاضر جامعي": "University lecturer",
+  "مدرب شهادات": "Certificates trainer",
+  "ابتدائي": "Primary", "إعدادي": "Preparatory", "ثانوي": "Secondary", "بعد الثانوي": "Post-secondary",
+  "ابتدائي ١": "Primary 1", "ابتدائي ٢": "Primary 2", "ابتدائي ٣": "Primary 3", "ابتدائي ٤": "Primary 4",
+  "ابتدائي ٥": "Primary 5", "ابتدائي ٦": "Primary 6",
+  "إعدادي ١": "Preparatory 1", "إعدادي ٢": "Preparatory 2", "إعدادي ٣": "Preparatory 3",
+  "ثانوي ١": "Secondary 1", "ثانوي ٢": "Secondary 2", "ثانوي ٣": "Secondary 3",
+  "جامعي": "University", "كبار": "Adults",
+  "رياضيات": "Maths", "فيزياء": "Physics", "كيمياء": "Chemistry", "أحياء": "Biology", "علوم": "Science",
+  "لغة عربية": "Arabic", "لغة إنجليزية": "English", "لغة فرنسية": "French", "دراسات اجتماعية": "Social studies",
+  "برمجة": "Programming", "تصميم": "Design", "محاسبة": "Accounting", "تسويق": "Marketing",
+  "تنمية بشرية": "Personal development", "تحضير شهادات": "Certificate preparation",
+};
+
+export function siteLabelEn(ar: string): string {
+  return SITE_LABEL_EN[ar] || ar;
+}

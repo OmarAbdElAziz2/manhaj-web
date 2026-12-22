@@ -8,7 +8,7 @@ import { Badge, Button, Card, Field, Input, Loading, Notice, Select } from "@/co
 import { api, errorMessage, fieldError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { money, num, PLANS } from "@/lib/format";
-import { SITE_TEMPLATES, PROVIDER_TYPES, STAGE_GROUPS, SUBJECT_LIST } from "@/lib/site-templates";
+import { SITE_TEMPLATES, PROVIDER_TYPES, STAGE_GROUPS, SUBJECT_LIST, siteLabelEn } from "@/lib/site-templates";
 
 const SUBJECTS = ["فيزياء", "كيمياء", "أحياء", "رياضيات", "لغة عربية", "لغة إنجليزية", "دراسات", "علوم"];
 const GRADES = ["الأول الثانوي", "الثاني الثانوي", "الثالث الثانوي", "الإعدادي", "الابتدائي", "كل المراحل"];
@@ -276,7 +276,7 @@ export default function StartPage() {
               </div>
               <Field label={L("إنت مين؟", "Who are you?")} hint={L("بيظهر في دليل المنصة، والناس تفلتر بيه", "It shows in the platform directory and people filter by it")}>
                 <Select value={providerType} onChange={(e) => setProviderType(e.target.value)}>
-                  {PROVIDER_TYPES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+                  {PROVIDER_TYPES.map((p) => <option key={p.id} value={p.id}>{L(p.label, siteLabelEn(p.label))}</option>)}
                 </Select>
               </Field>
             </div>
@@ -332,7 +332,7 @@ export default function StartPage() {
                   <div className="row" style={{ flexWrap: "wrap", gap: ".35rem" }}>
                     {SUBJECT_LIST.map((s) => (
                       <button key={s} type="button" onClick={() => setSubjects((cur) => cur.includes(s) ? cur.filter((x) => x !== s) : [...cur, s])}
-                        className={`chip ${subjects.includes(s) ? "chip-on" : ""}`}>{s}</button>
+                        className={`chip ${subjects.includes(s) ? "chip-on" : ""}`}>{L(s, siteLabelEn(s))}</button>
                     ))}
                   </div>
                 </Field>
@@ -340,10 +340,10 @@ export default function StartPage() {
                   <div className="stack-sm">
                     {STAGE_GROUPS.map((g) => (
                       <div key={g.label} className="row" style={{ flexWrap: "wrap", gap: ".3rem" }}>
-                        <span className="tiny muted" style={{ minWidth: 56 }}>{g.label}</span>
+                        <span className="tiny muted" style={{ minWidth: 56 }}>{L(g.label, siteLabelEn(g.label))}</span>
                         {g.items.map((st) => (
                           <button key={st} type="button" onClick={() => setStages((cur) => cur.includes(st) ? cur.filter((x) => x !== st) : [...cur, st])}
-                            className={`chip ${stages.includes(st) ? "chip-on" : ""}`}>{st}</button>
+                            className={`chip ${stages.includes(st) ? "chip-on" : ""}`}>{L(st, siteLabelEn(st))}</button>
                         ))}
                       </div>
                     ))}
@@ -383,9 +383,9 @@ export default function StartPage() {
                     <div className="row" style={{ gap: ".35rem" }}>
                       {t.colors.map((c) => <span key={c} className="swatch" style={{ background: c }} />)}
                     </div>
-                    <strong style={{ display: "block", marginTop: ".5rem" }}>{t.name}</strong>
-                    <span className="tiny muted">{t.hint}</span>
-                    <span className="tiny muted" style={{ display: "block", marginTop: ".3rem" }}>{L("الواجهة", "Hero")}: {t.hero} · {L("خط", "font")} {t.font}</span>
+                    <strong style={{ display: "block", marginTop: ".5rem" }}>{L(t.name, siteLabelEn(t.name))}</strong>
+                    <span className="tiny muted">{L(t.hint, siteLabelEn(t.hint))}</span>
+                    <span className="tiny muted" style={{ display: "block", marginTop: ".3rem" }}>{L("الواجهة", "Hero")}: {L(t.hero, siteLabelEn(t.hero))} · {L("خط", "font")} {t.font}</span>
                   </button>
                 ))}
               </div>
@@ -419,7 +419,7 @@ export default function StartPage() {
                 <div className="row-between">
                   <div>
                     <div className="small bold">{academyName || L("أكاديميتك", "Your academy")}</div>
-                    <div className="tiny muted">{subjects.join("، ")} · {stages.join("، ")} · {PROVIDER_TYPES.find((p) => p.id === providerType)?.label}</div>
+                    <div className="tiny muted">{subjects.map((x) => L(x, siteLabelEn(x))).join("، ")} · {stages.map((x) => L(x, siteLabelEn(x))).join("، ")} · {(() => { const l = PROVIDER_TYPES.find((p) => p.id === providerType)?.label; return l ? L(l, siteLabelEn(l)) : l; })()}</div>
                     <div className="tiny muted" dir="ltr">/s/{slug || "your-slug"}/</div>
                   </div>
                   <div className="stack-sm" style={{ alignItems: "flex-end" }}>
