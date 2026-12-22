@@ -6,6 +6,7 @@ import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage, fieldError } from "@/lib/api";
 import { arDate, arDateTime, num } from "@/lib/format";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notice, PageHeader, Select, Textarea } from "@/components/ui";
+import { useT } from "@/lib/i18n/provider";
 import { Guard } from "@/components/Guard";
 
 type QDraft = { q: string; options: string[]; correct: number; points: number };
@@ -28,6 +29,8 @@ function contestStatus(c: any): { label: string; tone: "ok" | "warn" | "default"
 }
 
 export default function ContestsPage() {
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
   const { ready, authed, denied } = useRequireAuth(["teacher"]);
   const [contests, setContests] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -193,11 +196,11 @@ export default function ContestsPage() {
   return (
     <div className="stack">
       <PageHeader
-        title="المسابقات"
-        subtitle="اعمل مسابقات للطلاب بوقت محدد، وتابع الترتيب والنتائج."
+        title={L("المسابقات", "Contests")}
+        subtitle={L("اعمل مسابقات للطلاب بوقت محدد، وتابع الترتيب والنتائج.", "Create timed contests for the students, and follow the ranking and the results.")}
         actions={
           <>
-            <Button variant="ghost" onClick={load}>تحديث</Button>
+            <Button variant="ghost" onClick={load}>{L("تحديث", "Refresh")}</Button>
             <Button onClick={() => { setShowForm((v) => !v); if (showForm) { resetForm(); setEditingId(""); } }}>
               {showForm ? "إلغاء" : "مسابقة جديدة"}
             </Button>
@@ -209,40 +212,40 @@ export default function ContestsPage() {
 
       {showForm && (
         <Card>
-          <h2 className="card-title">إنشاء مسابقة</h2>
+          <h2 className="card-title">{L("إنشاء مسابقة", "Create a contest")}</h2>
           <p className="card-sub" style={{ marginBottom: ".8rem" }}>
             الطالب بيدخل المسابقة مرة واحدة والوقت بيتحسب له من السيرفر. التصحيح آلي.
           </p>
           <form onSubmit={create} className="stack-sm">
             <div className="form-grid">
-              <Field label="عنوان المسابقة" error={fieldError(formError, "title")}>
-                <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="مسابقة الفيزياء — الفصل الأول" required />
+              <Field label={L("عنوان المسابقة", "Contest title")} error={fieldError(formError, "title")}>
+                <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={L("مسابقة الفيزياء — الفصل الأول", "The physics contest — chapter one")} required />
               </Field>
-              <Field label="الجائزة (اختياري)">
-                <Input value={prize} onChange={(e) => setPrize(e.target.value)} placeholder="مثال: ٥٠٠ ج.م أو كورس مجاني" />
+              <Field label={L("الجائزة (اختياري)", "Prize (optional)")}>
+                <Input value={prize} onChange={(e) => setPrize(e.target.value)} placeholder={L("مثال: ٥٠٠ ج.م أو كورس مجاني", "for example 500 EGP or a free course")} />
               </Field>
-              <Field label="تبدأ في">
+              <Field label={L("تبدأ في", "Starts on")}>
                 <Input type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} required />
               </Field>
-              <Field label="تنتهي في">
+              <Field label={L("تنتهي في", "Ends on")}>
                 <Input type="datetime-local" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} required />
               </Field>
-              <Field label="مدة المسابقة (دقيقة)">
+              <Field label={L("مدة المسابقة (دقيقة)", "Contest duration (minutes)")}>
                 <Input type="number" min={1} max={180} value={durationMin} onChange={(e) => setDurationMin(Number(e.target.value))} />
               </Field>
-              <Field label="الحالة">
+              <Field label={L("الحالة", "Status")}>
                 <Select value={published ? "1" : "0"} onChange={(e) => setPublished(e.target.value === "1")}>
-                  <option value="1">منشورة للطلاب</option>
-                  <option value="0">مسودة</option>
+                  <option value="1">{L("منشورة للطلاب", "Published to students")}</option>
+                  <option value="0">{L("مسودة", "Draft")}</option>
                 </Select>
               </Field>
             </div>
-            <Field label="وصف المسابقة (اختياري)">
-              <Textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="تفاصيل القواعد والمواضيع المطلوبة" />
+            <Field label={L("وصف المسابقة (اختياري)", "Contest description (optional)")}>
+              <Textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={L("تفاصيل القواعد والمواضيع المطلوبة", "The rules and the topics required")} />
             </Field>
 
             <div className="row-between" style={{ marginTop: ".4rem" }}>
-              <h3 className="section-title">الأسئلة</h3>
+              <h3 className="section-title">{L("الأسئلة", "The questions")}</h3>
               <Button type="button" size="sm" variant="soft" onClick={() => setQuestions((q) => [...q, emptyQuestion()])}>
                 + إضافة سؤال
               </Button>
@@ -260,8 +263,8 @@ export default function ContestsPage() {
                     )}
                   </div>
                   <div className="stack-sm">
-                    <Field label="نص السؤال">
-                      <Input value={q.q} onChange={(e) => updateQuestion(qi, { q: e.target.value })} placeholder="اكتب السؤال هنا" />
+                    <Field label={L("نص السؤال", "The question")}>
+                      <Input value={q.q} onChange={(e) => updateQuestion(qi, { q: e.target.value })} placeholder={L("اكتب السؤال هنا", "Write the question here")} />
                     </Field>
                     <div className="form-grid">
                       {q.options.map((opt, oi) => (
@@ -271,14 +274,14 @@ export default function ContestsPage() {
                       ))}
                     </div>
                     <div className="row" style={{ alignItems: "flex-end" }}>
-                      <Field label="الإجابة الصحيحة">
+                      <Field label={L("الإجابة الصحيحة", "The right answer")}>
                         <Select value={q.correct} onChange={(e) => updateQuestion(qi, { correct: Number(e.target.value) })}>
                           {q.options.map((_, oi) => (
                             <option key={oi} value={oi}>الاختيار {num(oi + 1)}</option>
                           ))}
                         </Select>
                       </Field>
-                      <Field label="النقاط">
+                      <Field label={L("النقاط", "Points")}>
                         <Input type="number" min={1} max={100} value={q.points} onChange={(e) => updateQuestion(qi, { points: Number(e.target.value) })} style={{ width: 100 }} />
                       </Field>
                       <Button
@@ -310,7 +313,7 @@ export default function ContestsPage() {
 
             <div className="form-actions">
               <Button type="submit" disabled={saving}>{saving ? "بيحفظ…" : "نشر المسابقة"}</Button>
-              <Button type="button" variant="ghost" onClick={() => { setShowForm(false); resetForm(); }}>إلغاء</Button>
+              <Button type="button" variant="ghost" onClick={() => { setShowForm(false); resetForm(); }}>{L("إلغاء", "Cancel")}</Button>
             </div>
           </form>
         </Card>
@@ -318,8 +321,8 @@ export default function ContestsPage() {
 
       {contests.length === 0 ? (
         <EmptyState
-          title="مفيش مسابقات لسه"
-          action={<Button size="sm" onClick={() => setShowForm(true)}>اعمل أول مسابقة</Button>}
+          title={L("مفيش مسابقات لسه", "No contests yet")}
+          action={<Button size="sm" onClick={() => setShowForm(true)}>{L("اعمل أول مسابقة", "Create the first contest")}</Button>}
         >
           المسابقات بتخلي الطلاب يتنافسوا وبتظهر تلقائيًا في صفحة أكاديميتك العامة.
         </EmptyState>
@@ -345,7 +348,7 @@ export default function ContestsPage() {
                       <span>الدرجة: {num(c.totalPoints)}</span>
                       <span>المشاركين: {num(c.entrants)}</span>
                     </div>
-                    {c.prize && <p className="small" style={{ marginTop: ".4rem" }}>الجائزة: <strong>{c.prize}</strong></p>}
+                    {c.prize && <p className="small" style={{ marginTop: ".4rem" }}>{L("الجائزة:", "Prize:")} <strong>{c.prize}</strong></p>}
                   </div>
                   <div className="row" style={{ gap: ".35rem", flexWrap: "wrap" }}>
                     <Button
@@ -355,11 +358,11 @@ export default function ContestsPage() {
                     >
                       {open ? "إخفاء لوحة الصدارة" : "لوحة الصدارة"}
                     </Button>
-                    <Button size="sm" variant="ghost" onClick={() => editContest(c)}>تعديل</Button>
+                    <Button size="sm" variant="ghost" onClick={() => editContest(c)}>{L("تعديل", "Edit")}</Button>
                     <Button size="sm" variant="ghost" onClick={() => togglePublish(c)}>
                       {c.published === false ? "نشر" : "إخفاء"}
                     </Button>
-                    <Button size="sm" variant="danger" onClick={() => removeContest(c)}>حذف</Button>
+                    <Button size="sm" variant="danger" onClick={() => removeContest(c)}>{L("حذف", "Delete")}</Button>
                   </div>
                 </div>
 
@@ -367,19 +370,19 @@ export default function ContestsPage() {
                   <div style={{ marginTop: ".9rem" }}>
                     <hr className="divider" />
                     <div className="row-between" style={{ marginBottom: ".4rem" }}>
-                      <strong className="small">لوحة الصدارة</strong>
-                      <span className="tiny muted">الترتيب بالدرجة ثم بأسرع تسليم</span>
+                      <strong className="small">{L("لوحة الصدارة", "Leaderboard")}</strong>
+                      <span className="tiny muted">{L("الترتيب بالدرجة ثم بأسرع تسليم", "Ranked by score, then by the fastest submission")}</span>
                     </div>
                     {resultsLoading && <Loading text="بجيب النتائج…" />}
                     {resultsError && <ErrorBox message={errorMessage(resultsError)} onRetry={() => loadResults(String(c.id))} />}
                     {!resultsLoading && !resultsError && results && (
                       results.length === 0 ? (
-                        <EmptyState title="لسه محدش دخل المسابقة">أول ما الطلاب يبدؤوا هتلاقي نتايجهم هنا.</EmptyState>
+                        <EmptyState title={L("لسه محدش دخل المسابقة", "Nobody has entered the contest yet")}>{L("أول ما الطلاب يبدؤوا هتلاقي نتايجهم هنا.", "Once the students start, their results show here.")}</EmptyState>
                       ) : (
                         <div className="table-wrap">
                           <table className="table" style={{ minWidth: 520 }}>
                             <thead>
-                              <tr><th>الترتيب</th><th>الطالب</th><th>الدرجة</th><th>التسليم</th><th>البداية</th></tr>
+                              <tr><th>{L("الترتيب", "Rank")}</th><th>{L("الطالب", "Student")}</th><th>{L("الدرجة", "Score")}</th><th>{L("التسليم", "Submitted")}</th><th>{L("البداية", "Started")}</th></tr>
                             </thead>
                             <tbody>
                               {results.map((r, i) => (
@@ -406,7 +409,7 @@ export default function ContestsPage() {
 
       <Card className="card-flat" style={{ background: "var(--surface-2)" }}>
         <p className="small muted">
-          المسابقات المنشورة بتظهر تلقائيًا في <Link href="/dashboard/builder/" className="bold" style={{ color: "var(--brand)" }}>متجر الأكاديمية</Link> وفي صفحة <Link href="/contests" className="bold" style={{ color: "var(--brand)" }}>المسابقات</Link>.
+          {L("المسابقات المنشورة بتظهر تلقائيًا في", "Published contests show automatically in")} <Link href="/dashboard/builder/" className="bold" style={{ color: "var(--brand)" }}>{L("متجر الأكاديمية", "the academy store")}</Link> {L("وفي صفحة", "and on the")} <Link href="/contests" className="bold" style={{ color: "var(--brand)" }}>{L("المسابقات", "contests")}</Link> {L("", "page")}.
         </p>
       </Card>
     </div>
