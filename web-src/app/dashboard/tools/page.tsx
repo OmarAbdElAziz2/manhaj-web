@@ -136,6 +136,8 @@ function ToolBody({ id, students, courses }: { id: string; students: Any[]; cour
   if (id === "tool_attendance") return <AttendanceTool students={students} courses={courses} />;
   if (id === "tool_gradecalc") return <GradeCalcTool />;
   if (id === "tool_qr") return <QrTool courses={courses} />;
+  if (id === "tool_mindmap") return <MindMapTool />;
+  if (id === "tool_roadmap") return <RoadmapTool courses={courses} />;
   return (
     <div className="stack-sm">
       <p className="small muted" style={{ marginTop: 0 }}>الأداة دي جاهزة في الكتالوج وواجهتها بتتبني في الخطوة الجاية.</p>
@@ -371,6 +373,61 @@ function QrTool({ courses }: { courses: Any[] }) {
         </div>
       )}
       <p className="tiny muted" style={{ margin: 0 }}>ينفع للحصة، أو لينك الكورس، أو صفحة المسابقة — اطبع الكود وحطه على السبورة.</p>
+    </div>
+  );
+}
+
+function MindMapTool() {
+  const [topic, setTopic] = useState("الوحدة الأولى");
+  const [raw, setRaw] = useState("مقدمة\n- تعريف\n- أمثلة\nالجمع\n- خصائص\n- تمارين");
+  const branches = raw.split("\n").map((l) => l.trim()).filter(Boolean);
+
+  return (
+    <div className="stack-sm">
+      <Field label="موضوع الدرس"><Input value={topic} onChange={(e) => setTopic(e.target.value)} /></Field>
+      <Field label="العناوين" hint="كل سطر عنوان رئيسي، وأي سطر يبدأ بـ - يبقى فرع تحته">
+        <textarea className="field" rows={6} value={raw} onChange={(e) => setRaw(e.target.value)} style={{ fontFamily: "inherit" }} />
+      </Field>
+      <div style={{ border: "1px solid var(--line)", borderRadius: 14, padding: "1rem", background: "var(--surface-2, #faf8f2)" }}>
+        <div style={{ textAlign: "center", fontWeight: 800, background: "var(--brand)", color: "#fff", padding: ".45rem .8rem", borderRadius: 999, display: "inline-block", marginBottom: ".7rem" }}>{topic}</div>
+        <div className="stack" style={{ gap: ".35rem" }}>
+          {branches.map((b, i) => b.startsWith("-")
+            ? <div key={i} style={{ paddingInlineStart: "2rem", borderInlineStart: "2px solid var(--brand)", marginInlineStart: ".8rem", fontSize: ".9rem" }}>{b.replace(/^-+\s*/, "")}</div>
+            : <div key={i} style={{ fontWeight: 700, fontSize: ".95rem", padding: ".25rem .5rem", background: "#fff", borderRadius: 8, border: "1px solid var(--line)" }}>{b}</div>
+          )}
+        </div>
+      </div>
+      <p className="tiny muted" style={{ margin: 0 }}>تقدر تصوّر الشاشة وتحطها في الدرس أو تطبعها.</p>
+    </div>
+  );
+}
+
+function RoadmapTool({ courses }: { courses: Any[] }) {
+  const [title, setTitle] = useState("خطة الكورس");
+  const [steps, setSteps] = useState("الحصة ١ — مقدمة\nالحصة ٢ — الأساسيات\nامتحان قصير\nالحصة ٣ — التطبيقات\nالمراجعة النهائية");
+  const list = steps.split("\n").map((s) => s.trim()).filter(Boolean);
+
+  return (
+    <div className="stack-sm">
+      <Field label="عنوان الخطة"><Input value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
+      <Field label="الخطوات" hint="كل سطر مرحلة — تقدر تكتب بعدها تاريخ">
+        <textarea className="field" rows={6} value={steps} onChange={(e) => setSteps(e.target.value)} style={{ fontFamily: "inherit" }} />
+      </Field>
+      <div style={{ border: "1px solid var(--line)", borderRadius: 14, padding: "1rem" }}>
+        <strong>{title}</strong>
+        <div style={{ marginTop: ".6rem" }}>
+          {list.map((step, i) => (
+            <div key={i} className="row" style={{ gap: ".6rem", alignItems: "flex-start" }}>
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+                <span style={{ width: 22, height: 22, borderRadius: "50%", background: "var(--brand)", color: "#fff", display: "grid", placeItems: "center", fontSize: ".7rem", fontWeight: 700 }}>{i + 1}</span>
+                {i < list.length - 1 && <span style={{ width: 2, height: 26, background: "var(--line)" }} />}
+              </div>
+              <div className="small" style={{ paddingTop: ".15rem" }}>{step}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <p className="tiny muted" style={{ margin: 0 }}>{num(courses.length)} كورس متاح عندك — اربط الخطة بأي كورس واعرضها في أوله.</p>
     </div>
   );
 }
