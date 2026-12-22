@@ -49,6 +49,8 @@ export default function PayClient() {
     try {
       const res = await api<Any>(`/payments/mock/${intent.providerRef}/settle`, { method: "POST", body: { status: "paid" } });
       setMsg(res?.duplicated ? "الدفعة دي كانت متسجلة قبل كده — مفيش تحصيل مكرر." : "تم الدفع ✓");
+      // الحالة بترجع من رد الـsettle نفسه — مش من قراءة ممكن تكون متخزنة
+      if (res?.intent) setIntent({ ...res.intent, amount: res.intent.amount ?? (res.intent.amountPiastres || 0) / 100 });
       await load();
     } catch (e: any) {
       setErr(errorMessage(e));
