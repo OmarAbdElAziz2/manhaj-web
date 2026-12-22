@@ -45,7 +45,7 @@ export default function SettingsPage() {
     setAllMsg(null);
     try {
       const res = await api<any>("/sessions/revoke-all", { method: "POST", body: { userId: targetUser } });
-      setAllMsg({ tone: "ok", text: `اتلغت ${num(res?.revoked || 0)} جلسة. المستخدم هيدخل من جديد.` });
+      setAllMsg({ tone: "ok", text: locale === "ar" ? `اتلغت ${num(res?.revoked || 0)} جلسة. المستخدم هيدخل من جديد.` : `${num(res?.revoked || 0)} sessions ended. The user will sign in again.` });
       setConfirmAll(false);
       setTargetUser("");
       await load();
@@ -112,7 +112,7 @@ export default function SettingsPage() {
         },
       });
       if (res.tenant) setTenant(res.tenant);
-      setNotice({ tone: "ok", text: "إعدادات الأكاديمية اتحفظت." });
+      setNotice({ tone: "ok", text: L("إعدادات الأكاديمية اتحفظت.", "The academy settings are saved.") });
     } catch (err) {
       setFormError(err);
       setNotice({ tone: "error", text: errorMessage(err) });
@@ -123,7 +123,7 @@ export default function SettingsPage() {
 
   const pickLogo = (file: File | null) => {
     if (!file) return;
-    if (file.size > 300 * 1024) { setBrandMsg("اللوجو كبير — اختار صورة أقل من ٣٠٠ كيلوبايت."); return; }
+    if (file.size > 300 * 1024) { setBrandMsg(L("اللوجو كبير — اختار صورة أقل من ٣٠٠ كيلوبايت.", "The logo is too large — pick an image under 300 KB.")); return; }
     const reader = new FileReader();
     reader.onload = () => setBrand((b) => ({ ...b, logoUrl: String(reader.result || "") }));
     reader.readAsDataURL(file);
@@ -139,7 +139,7 @@ export default function SettingsPage() {
       }});
       await api("/tenant", { method: "PATCH", body: { name: form.name.trim(), brandColor: form.brandColor, accentColor: form.accentColor } });
       try { await api("/site/publish", { method: "POST", body: {} }); } catch {}
-      setBrandMsg("هوية المنصة اتحفظت وظهرت على موقعك.");
+      setBrandMsg(L("هوية المنصة اتحفظت وظهرت على موقعك.", "The branding is saved and now shows on your site."));
       await load();
     } catch (e) { setBrandMsg(errorMessage(e)); } finally { setBrandBusy(false); }
   };
@@ -149,7 +149,7 @@ export default function SettingsPage() {
     setRevoking(id);
     try {
       await api<any>(`/sessions/${id}/revoke`, { method: "POST", body: {} });
-      setNotice({ tone: "ok", text: "الجلسة اتلغت." });
+      setNotice({ tone: "ok", text: L("الجلسة اتلغت.", "The session is ended.") });
       const s = await api<any>("/sessions");
       setSessions(s.sessions || []);
     } catch (e) {
@@ -160,9 +160,9 @@ export default function SettingsPage() {
   };
 
   if (!ready || !authed || denied) {
-    return <Guard ready={ready} authed={authed} denied={denied} roleLabel="المدرس">{null}</Guard>;
+    return <Guard ready={ready} authed={authed} denied={denied} roleLabel={L("المدرس", "Teacher")}>{null}</Guard>;
   }
-  if (loading) return <Loading text="بجيب الإعدادات…" />;
+  if (loading) return <Loading text={L("بجيب الإعدادات…", "Loading the settings…")} />;
   if (error) return <ErrorBox message={errorMessage(error)} onRetry={load} />;
   if (!tenant) {
     return <EmptyState title={L("مفيش أكاديمية مرتبطة بالحساب", "No academy is linked to this account")} action={<Link href="/auth/" className="btn btn-primary btn-sm">{L("تسجيل الدخول", "Sign in")}</Link>}>{L("الإعدادات دي متاحة لحساب مدرس تابع لأكاديمية.", "These settings are for a teacher account that belongs to an academy.")}</EmptyState>;
@@ -174,7 +174,7 @@ export default function SettingsPage() {
     <div className="stack">
       <PageHeader
         title={L("الإعدادات", "Settings")}
-        subtitle={`${tenant.name || "أكاديمية"} · ${tenant.slug || ""}.minhaj.app`}
+        subtitle={`${tenant.name || L("أكاديمية", "Academy")} · ${tenant.slug || ""}.minhaj.app`}
         actions={<Button variant="ghost" onClick={load}>{L("تحديث", "Refresh")}</Button>}
       />
 
@@ -238,9 +238,9 @@ export default function SettingsPage() {
               <Field label={L("اللوجو", "Logo")} hint={L("صورة مربعة أو أفقية، أقل من ٣٠٠ كيلوبايت", "a square or wide image, under 300 KB")}>
                 <div className="row" style={{ gap: ".5rem", alignItems: "center" }}>
                   {brand.logoUrl ? (
-                    <img src={brand.logoUrl} alt="اللوجو" style={{ height: 44, width: "auto", borderRadius: 10, border: "1px solid var(--line)" }} />
+                    <img src={brand.logoUrl} alt={L("اللوجو", "Logo")} style={{ height: 44, width: "auto", borderRadius: 10, border: "1px solid var(--line)" }} />
                   ) : (
-                    <span className="logo-mark">{brand.logoText || (form.name || "م").charAt(0)}</span>
+                    <span className="logo-mark">{brand.logoText || (form.name || L("م", "M")).charAt(0)}</span>
                   )}
                   <label className="btn btn-ghost btn-sm" style={{ cursor: "pointer" }}>
                     {L("اختار صورة", "Choose an image")}
@@ -265,10 +265,12 @@ export default function SettingsPage() {
           <Card>
             <div className="row-between" style={{ marginBottom: ".6rem" }}>
               <h2 className="section-title">{L("الأجهزة والجلسات", "Devices and sessions")}</h2>
-              <Badge>{num(activeSessions)} نشطة</Badge>
+              <Badge>{num(activeSessions)} {L("نشطة", "active")}</Badge>
             </div>
             <p className="small muted" style={{ marginBottom: ".6rem" }}>
-              حسابك بيسمح بـ {num(sessionLimit)} جلسات متزامنة. لو دخلت من جهاز زيادة، الأقدم بيخرج تلقائيًا.
+              {locale === "ar"
+                ? `حسابك بيسمح بـ ${num(sessionLimit)} جلسات متزامنة. لو دخلت من جهاز زيادة، الأقدم بيخرج تلقائيًا.`
+                : `Your account allows ${num(sessionLimit)} sessions at the same time. If you sign in from one more device, the oldest signs out automatically.`}
             </p>
             {sessions.length === 0 ? (
               <EmptyState title={L("مفيش جلسات مسجلة", "No sessions recorded")}>{L("الجلسات هتظهر هنا بعد أول دخول من المتصفح.", "Sessions show here after the first sign-in from a browser.")}</EmptyState>
@@ -283,7 +285,7 @@ export default function SettingsPage() {
                       <tr key={String(s.id)}>
                         <td className="small">{arDateTime(s.at)}</td>
                         <td className="tiny muted" style={{ maxWidth: 180, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} dir="ltr">{s.ua || "—"}</td>
-                        <td><Badge tone={s.revoked ? "default" : "ok"}>{s.revoked ? "متوقفة" : "نشطة"}</Badge></td>
+                        <td><Badge tone={s.revoked ? "default" : "ok"}>{s.revoked ? L("متوقفة", "Ended") : L("نشطة", "Active")}</Badge></td>
                         <td>
                           {!s.revoked && (
                             <Button size="sm" variant="danger" disabled={revoking === String(s.id)} onClick={() => revoke(String(s.id))}>
@@ -302,8 +304,9 @@ export default function SettingsPage() {
           <Card>
             <h2 className="section-title">{L("إنهاء جلسات مستخدم", "End a user\u2019s sessions")}</h2>
             <p className="small muted" style={{ marginBottom: ".6rem" }}>
-              لو جهاز طالب ضاع أو حسابه اتسرّب، اختاره هنا وأنهِ كل جلساته النشطة. الخروج العادي بيلغي الجلسة الحالية بس؛
-              الزرار ده بيلغي كل الأجهزة مرة واحدة، ومش رجوع فيه.
+              {locale === "ar"
+                ? "لو جهاز طالب ضاع أو حسابه اتسرّب، اختاره هنا وأنهِ كل جلساته النشطة. الخروج العادي بيلغي الجلسة الحالية بس؛ الزرار ده بيلغي كل الأجهزة مرة واحدة، ومش رجوع فيه."
+                : "If a student's device is lost or their account leaks, pick them here and end all their active sessions. An ordinary sign-out only ends the current session; this button ends every device at once, and it cannot be undone."}
             </p>
             <div className="row" style={{ gap: ".5rem", flexWrap: "wrap", alignItems: "flex-end" }}>
               <Field label={L("المستخدم", "User")}>
@@ -316,15 +319,15 @@ export default function SettingsPage() {
               </Field>
               {!confirmAll ? (
                 <Button variant="danger" disabled={!targetUser} onClick={() => { setConfirmAll(true); setAllMsg(null); }}>
-                  أنهِ كل الجلسات
+                  {L("أنهِ كل الجلسات", "End all the sessions")}
                 </Button>
               ) : (
                 <div className="row" style={{ gap: ".5rem" }}>
                   <span className="small" style={{ color: "#8c2b2b" }}>
-                    متأكد؟ كل أجهزة {students.find((x) => String(x.userId || x._id) === targetUser)?.name || "المستخدم"} هتخرج.
+                    {L("متأكد؟ كل أجهزة", "Are you sure? Every device of")} {students.find((x) => String(x.userId || x._id) === targetUser)?.name || L("المستخدم", "this user")} {L("هتخرج.", "will be signed out.")}
                   </span>
                   <Button variant="danger" disabled={allBusy} onClick={revokeAll}>
-                    {allBusy ? "…" : "أيوه، أنهِ الكل"}
+                    {allBusy ? "…" : L("أيوه، أنهِ الكل", "Yes, end them all")}
                   </Button>
                   <Button variant="ghost" onClick={() => setConfirmAll(false)}>{L("إلغاء", "Cancel")}</Button>
                 </div>
