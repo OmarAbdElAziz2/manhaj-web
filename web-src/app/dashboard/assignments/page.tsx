@@ -107,7 +107,7 @@ export default function AssignmentsPage() {
               <option value="lesson">{L("درس واحد", "One lesson")}</option>
             </Select>
           </Field>
-          <Field label={form.scope === "unit" ? "الوحدة" : "الدرس"}>
+          <Field label={form.scope === "unit" ? L("الوحدة", "Unit") : L("الدرس", "Lesson")}>
             <Select value={form.scopeId} onChange={(e) => setForm({ ...form, scopeId: e.target.value })}>
               {scopeOptions.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
             </Select>
@@ -136,12 +136,12 @@ export default function AssignmentsPage() {
                   <div>
                     <strong>{a.title}</strong>
                     <div className="tiny muted">
-                      {a.dueAt ? `تسليم قبل ${arDate(a.dueAt)}` : "بلا موعد"} • من {a.maxMark} درجة
+                      {a.dueAt ? `${L("تسليم قبل", "Due by")} ${arDate(a.dueAt)}` : L("بلا موعد", "No deadline")} • {L("من", "out of")} {a.maxMark}
                     </div>
                   </div>
                   <div className="row">
-                    <Badge tone={pending.length ? "warn" : "ok"}>{pending.length} للتصحيح</Badge>
-                    <Badge>{subs.length} تسليم</Badge>
+                    <Badge tone={pending.length ? "warn" : "ok"}>{pending.length} {L("للتصحيح", "to mark")}</Badge>
+                    <Badge>{subs.length} {L("تسليم", "submissions")}</Badge>
                   </div>
                 </div>
                 {isOpen && (

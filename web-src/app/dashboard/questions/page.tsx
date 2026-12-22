@@ -62,8 +62,8 @@ export default function QuestionsPage() {
     }
   };
 
-  if (!ready || !authed || denied) return <Guard ready={ready} authed={authed} denied={denied} roleLabel="المدرس">{null}</Guard>;
-  if (loading) return <Loading text="بجيب أسئلة الطلاب…" />;
+  if (!ready || !authed || denied) return <Guard ready={ready} authed={authed} denied={denied} roleLabel={L("المدرس", "Teacher")}>{null}</Guard>;
+  if (loading) return <Loading text={L("بجيب أسئلة الطلاب…", "Loading the students\u2019 questions…")} />;
 
   return (
     <div className="stack">
@@ -92,7 +92,7 @@ export default function QuestionsPage() {
               <Card key={q._id}>
                 <div className="row-between">
                   <div>
-                    <div className="small bold">{q.studentName || "طالب"}</div>
+                    <div className="small bold">{q.studentName || L("طالب", "Student")}</div>
                     <div className="tiny muted">{q.lessonTitle || "—"} • {q.at ? arDate(q.at) : ""}</div>
                   </div>
                   <Badge tone="danger">{L("مستني رد", "Waiting")}</Badge>
@@ -109,7 +109,7 @@ export default function QuestionsPage() {
                 <div className="form-actions">
                   <Button variant="ghost" size="sm" onClick={() => dismiss(q._id)}>{L("تجاهل", "Dismiss")}</Button>
                   <Button size="sm" onClick={() => answer(q._id)} disabled={sending === q._id || !(answers[q._id] || "").trim()}>
-                    {sending === q._id ? "بيبعت…" : "ابعت الرد"}
+                    {sending === q._id ? L("بيبعت…", "Sending…") : L("ابعت الرد", "Send the reply")}
                   </Button>
                 </div>
               </Card>
@@ -128,7 +128,7 @@ export default function QuestionsPage() {
                   <div className="t-item" key={l.lessonId}>
                     <span className="t-dot" />
                     <span style={{ flex: 1 }}>{l.title}</span>
-                    <span className="tiny muted tabular">{num(l.questions)} سؤال</span>
+                    <span className="tiny muted tabular">{num(l.questions)} {L("سؤال", "questions")}</span>
                   </div>
                 ))}
               </div>

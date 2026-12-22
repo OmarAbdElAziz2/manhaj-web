@@ -214,7 +214,7 @@ export default function BuilderPage() {
   };
 
   const removeNode = async (level: "chapter" | "unit" | "lesson", id: string) => {
-    const label = level === "chapter" ? "الباب" : level === "unit" ? "الوحدة" : "الدرس";
+    const label = level === "chapter" ? L("الباب", "Chapter") : level === "unit" ? L("الوحدة", "Unit") : L("الدرس", "Lesson");
     if (!window.confirm(`متأكد إنك تحذف ${label}؟ اللي جواه بيتمسح معاه.`)) return;
     if (level === "lesson" && String(selected) === String(id)) setSelected(null);
     await op({ op: "deleteNode", level, id });
@@ -307,7 +307,7 @@ export default function BuilderPage() {
                 <span><b>{stats.units}</b> {L("وحدة", "units")}</span>
                 <span><b>{stats.lessons}</b> {L("درس", "lessons")}</span>
                 <span><b>{stats.hours}</b> {L("ساعة محتوى", "hours of content")}</span>
-                <span className={`pill ${course.published ? "ok" : "warn"}`}>{course.published ? "منشور" : "مسودة"}</span>
+                <span className={`pill ${course.published ? "ok" : "warn"}`}>{course.published ? L("منشور", "Published") : L("مسودة", "Draft")}</span>
                 <span className="pill">{priceLabel(course, locale)}</span>
               </div>
             )}
@@ -351,7 +351,7 @@ export default function BuilderPage() {
                           onSave={(title) => op({ op: "updateChapter", id: ch._id, title })}
                           strong
                         />
-                        <span className="tiny muted">{units.length} وحدة</span>
+                        <span className="tiny muted">{units.length} {L("وحدة", "units")}</span>
                         <div className="node-actions">
                           <button className="icon-btn" title={L("لأعلى", "Move up")} onClick={() => nudge("chapter", ch._id, -1)} disabled={ci === 0}>↑</button>
                           <button className="icon-btn" title={L("لتحت", "Move down")} onClick={() => nudge("chapter", ch._id, 1)} disabled={ci === course.chapters.length - 1}>↓</button>
@@ -405,7 +405,7 @@ export default function BuilderPage() {
                                     <span className="lesson-title">{l.title}</span>
                                     <span className="tiny muted tabular">{toDurationInput(l.durationSec)}</span>
                                     {l.free && <Badge tone="accent">{L("معاينة", "Preview")}</Badge>}
-                                    <Badge tone={l.published ? "ok" : "warn"}>{l.published ? "منشور" : "مسودة"}</Badge>
+                                    <Badge tone={l.published ? "ok" : "warn"}>{l.published ? L("منشور", "Published") : L("مسودة", "Draft")}</Badge>
                                     <div className="node-actions" onClick={(e) => e.stopPropagation()}>
                                       <button className="icon-btn" title={L("لأعلى", "Move up")} onClick={() => nudge("lesson", l._id, -1)} disabled={li === 0}>↑</button>
                                       <button className="icon-btn" title={L("لتحت", "Move down")} onClick={() => nudge("lesson", l._id, 1)} disabled={li === lessons.length - 1}>↓</button>

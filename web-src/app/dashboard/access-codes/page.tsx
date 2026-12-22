@@ -98,8 +98,8 @@ export default function AccessCodesPage() {
 
   const active = useMemo(() => codes.filter((c) => c.active && !c.expired && !c.full), [codes]);
 
-  if (!ready || !authed || denied) return <Guard ready={ready} authed={authed} denied={denied} roleLabel="المدرس">{null}</Guard>;
-  if (loading) return <Loading text="بجيب أكواد الدخول…" />;
+  if (!ready || !authed || denied) return <Guard ready={ready} authed={authed} denied={denied} roleLabel={L("المدرس", "Teacher")}>{null}</Guard>;
+  if (loading) return <Loading text={L("بجيب أكواد الدخول…", "Loading the entry codes…")} />;
 
   return (
     <div className="stack">
@@ -151,7 +151,7 @@ export default function AccessCodesPage() {
             <Field label={L("أقصى عدد استخدامات", "Maximum uses")} hint={L("سيبه فاضي = بلا حد", "leave it empty = no limit")}><Input inputMode="numeric" value={form.usageCap} onChange={(e) => setForm({ ...form, usageCap: e.target.value })} placeholder={L("بلا حد", "no limit")} /></Field>
           </div>
           <Button onClick={create} disabled={creating || (form.scope === "courses" && form.courseIds.length === 0)}>
-            {creating ? "بيتعمل…" : "اعمل الكود"}
+            {creating ? L("بيتعمل…", "Creating…") : L("اعمل الكود", "Create the code")}
           </Button>
           <p className="tiny muted">
             الطالب بيكتب الكود في صفحة أكاديميتك ويدخل على طول — من غير تسجيل. لو رجع تاني بيكتبه تاني.
@@ -170,11 +170,11 @@ export default function AccessCodesPage() {
                 <div>
                   <div className="code-big" dir="ltr">{c.code}</div>
                   <div className="tiny muted">
-                    {c.label || "بدون اسم"} • {c.scope === "all" ? "كل الكورسات" : c.courseTitles.join("، ")}
+                    {c.label || L("بدون اسم", "no name")} • {c.scope === "all" ? L("كل الكورسات", "all courses") : c.courseTitles.join("، ")}
                   </div>
                   <div className="tiny muted">
                     استُخدم {num(c.usedCount)}{c.usageCap ? ` / ${num(c.usageCap)}` : ""}
-                    {c.expiresAt ? ` • ينتهي ${arDate(c.expiresAt)}` : ""}
+                    {c.expiresAt ? ` • ${L("ينتهي", "expires")} ${arDate(c.expiresAt)}` : ""}
                   </div>
                 </div>
                 <div className="row" style={{ gap: ".3rem" }}>

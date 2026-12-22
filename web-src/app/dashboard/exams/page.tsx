@@ -236,7 +236,7 @@ export default function ExamsPage() {
                 {questions.map((q, i) => (
                   <div key={i} className="card card-flat" style={{ background: "var(--surface-2)", padding: ".85rem" }}>
                     <div className="row-between" style={{ marginBottom: ".5rem" }}>
-                      <strong className="small">سؤال {i + 1}</strong>
+                      <strong className="small">{L("سؤال", "Question")} {i + 1}</strong>
                       {questions.length > 1 && (
                         <Button type="button" variant="danger" size="sm" onClick={() => setQuestions((list) => list.filter((_, k) => k !== i))}>{L("حذف", "Delete")}</Button>
                       )}
@@ -320,11 +320,11 @@ export default function ExamsPage() {
                 <div className="row-between" style={{ alignItems: "flex-start" }}>
                   <div>
                     <div className="row" style={{ marginBottom: ".3rem" }}>
-                      <Badge tone={ex.published ? "ok" : "default"}>{ex.published ? "منشور" : "مسودة"}</Badge>
-                      <Badge>{ex.scope === "lesson" ? "درس" : ex.scope === "unit" ? "وحدة" : "باب"}</Badge>
+                      <Badge tone={ex.published ? "ok" : "default"}>{ex.published ? L("منشور", "Published") : L("مسودة", "Draft")}</Badge>
+                      <Badge>{ex.scope === "lesson" ? L("درس", "Lesson") : ex.scope === "unit" ? L("وحدة", "Unit") : L("باب", "Chapter")}</Badge>
                     </div>
                     <h3 className="card-title">{ex.title}</h3>
-                    <p className="small muted">{course?.title || "بدون كورس"} · {arDate(ex.createdAt)}</p>
+                    <p className="small muted">{course?.title || L("بدون كورس", "no course")} · {arDate(ex.createdAt)}</p>
                   </div>
                   <div className="center">
                     <div className="bold tabular">{ex.durationMin || 20}</div>
@@ -334,7 +334,7 @@ export default function ExamsPage() {
                 <div className="row small muted" style={{ margin: ".8rem 0" }}>
                   <span>{(ex.questions || []).length} {L("سؤال", "questions")}</span><span>·</span>
                   <span>{num(exAttempts.length)} {L("تسليم", "submissions")}</span><span>·</span>
-                  <span>متوسط {avg}%</span>
+                  <span>{L("متوسط", "Average")} {avg}%</span>
                 </div>
                 <div className="row">
                   <Link href={`/dashboard/exam/?id=${ex._id}`} className="btn btn-primary btn-sm">{L("فتح الباني", "Open the builder")}</Link>
@@ -359,7 +359,7 @@ export default function ExamsPage() {
             {(tagExam.questions || []).map((q: any, i: number) => (
               <div key={i} className="item-edit">
                 <div className="row-between">
-                  <strong className="small">سؤال {i + 1}: {String(q.text || "").slice(0, 90)}</strong>
+                  <strong className="small">{L("سؤال", "Question")} {i + 1}: {String(q.text || "").slice(0, 90)}</strong>
                   {tagBusy === String(i) && <span className="tiny muted">{L("بيحفظ…", "Saving…")}</span>}
                 </div>
                 <div className="row" style={{ gap: ".5rem", flexWrap: "wrap", marginTop: ".35rem" }}>
