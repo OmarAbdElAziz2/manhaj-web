@@ -81,11 +81,13 @@ export default function CertificatesPage() {
   const load = useCallback(async () => {
     setLoading(true); setError(null);
     try {
-      const [t, c] = await Promise.all([api<Any>("/certificate-templates"), api<Any>("/certificates")]);
-      setData(t); setCerts(c.certificates || []);
-      const st = await api<Any>("/students?per=100");
-      setStudents(st.students || []);
-      setCourses(st.courses || []);
+      // طلب واحد مجمّع بدل ٣ طلبات في جولتين
+      const b = await api<Any>("/bundle?p=certificate-templates,certificates,students");
+      const parts = b?.parts || {};
+      setData(parts["certificate-templates"] || {});
+      setCerts(parts.certificates?.certificates || []);
+      setStudents(parts.students?.students || []);
+      setCourses(parts.students?.courses || []);
     } catch (e) { setError(e); } finally { setLoading(false); }
   }, []);
   useEffect(() => { if (ready && authed) load(); }, [ready, authed, load]);

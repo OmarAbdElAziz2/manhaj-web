@@ -65,16 +65,13 @@ export default function MoneyPage() {
     setLoading(true);
     setError(null);
     try {
-      const [w, cp, inv, crs] = await Promise.all([
-        api<any>("/wallet"),
-        api<any>("/coupons"),
-        api<any>("/invoices"),
-        api<any>("/courses"),
-      ]);
-      setWallet(w);
-      setCoupons(cp.coupons || []);
-      setInvoices(inv.invoices || []);
-      setCourses(crs.courses || []);
+      // طلب واحد مجمّع بدل ٤ طلبات (كل طلب لوحده بيدفع تكلفة دخول السيرفر)
+      const b = await api<any>("/bundle?p=wallet,coupons,invoices,courses");
+      const parts = b?.parts || {};
+      setWallet(parts.wallet || {});
+      setCoupons(parts.coupons?.coupons || []);
+      setInvoices(parts.invoices?.invoices || []);
+      setCourses(parts.courses?.courses || []);
     } catch (e) {
       setError(e);
     } finally {
