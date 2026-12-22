@@ -138,6 +138,7 @@ function ToolBody({ id, students, courses }: { id: string; students: Any[]; cour
   if (id === "tool_qr") return <QrTool courses={courses} />;
   if (id === "tool_mindmap") return <MindMapTool />;
   if (id === "tool_roadmap") return <RoadmapTool courses={courses} />;
+  if (id === "tool_cards") return <CardsTool courses={courses} />;
   return (
     <div className="stack-sm">
       <p className="small muted" style={{ marginTop: 0 }}>الأداة دي جاهزة في الكتالوج وواجهتها بتتبني في الخطوة الجاية.</p>
@@ -428,6 +429,105 @@ function RoadmapTool({ courses }: { courses: Any[] }) {
         </div>
       </div>
       <p className="tiny muted" style={{ margin: 0 }}>{num(courses.length)} كورس متاح عندك — اربط الخطة بأي كورس واعرضها في أوله.</p>
+    </div>
+  );
+}
+
+function CardsTool({ courses }: { courses: Any[] }) {
+  const [decks, setDecks] = useState<Any[]>([]);
+  const [open, setOpen] = useState<Any>(null);
+  const [name, setName] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState("");
+  const [idx, setIdx] = useState(0);
+  const [flipped, setFlipped] = useState(false);
+
+  const load = useCallback(async () => {
+    try { const res = await api<Any>("/decks"); setDecks(res.decks || []); } catch (e) { setMsg(errorMessage(e)); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  const create = async () => {
+    if (!name.trim()) return;
+    setBusy("new");
+    try {
+      await api("/decks", { method: "POST", body: { name: name.trim(), cards: [{ front: "", back: "" }] } });
+      setName(""); setMsg("المجموعة اتعملت — ضيف البطاقات."); await load();
+    } catch (e) { setMsg(errorMessage(e)); } finally { setBusy(""); }
+  };
+
+  const save = async (deck: Any) => {
+    setBusy("save");
+    try {
+      await api(`/decks/${deck.id}`, { method: "PATCH", body: { name: deck.name, cards: deck.cards } });
+      setMsg("البطاقات اتحفظت."); await load();
+    } catch (e) { setMsg(errorMessage(e)); } finally { setBusy(""); }
+  };
+
+  const review = open && open.cards?.filter((c: Any) => c.front && c.back).length > 0;
+  const cards = (open?.cards || []).filter((c: Any) => c.front && c.back);
+
+  return (
+    <div className="stack-sm">
+      {msg && <Notice>{msg}</Notice>}
+      <div className="row" style={{ gap: ".4rem" }}>
+        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="اسم مجموعة البطاقات" />
+        <Button onClick={create} disabled={busy === "new" || !name.trim()}>مجموعة جديدة</Button>
+      </div>
+
+      {decks.length === 0 ? <p className="small muted">مفيش مجموعات لسه.</p> : (
+        <div className="stack" style={{ gap: ".35rem" }}>
+          {decks.map((d) => (
+            <div key={d.id} className="row-between" style={{ border: "1px solid var(--line)", borderRadius: 10, padding: ".45rem .6rem" }}>
+              <div>
+                <div className="small bold">{d.name}</div>
+                <div className="tiny muted">{num(d.count)} بطاقة</div>
+              </div>
+              <div className="row" style={{ gap: ".3rem" }}>
+                <Button size="sm" variant="ghost" onClick={() => { setOpen(d); setIdx(0); setFlipped(false); }}>مراجعة</Button>
+                <Button size="sm" variant="ghost" onClick={() => setOpen({ ...d, editing: true })}>تعديل</Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {open?.editing && (
+        <div className="stack-sm" style={{ border: "1px solid var(--line)", borderRadius: 12, padding: ".6rem" }}>
+          <div className="row-between">
+            <strong className="small">تعديل: {open.name}</strong>
+            <div className="row" style={{ gap: ".3rem" }}>
+              <Button size="sm" onClick={() => save(open)} disabled={busy === "save"}>حفظ</Button>
+              <Button size="sm" variant="ghost" onClick={() => setOpen(null)}>إغلاق</Button>
+            </div>
+          </div>
+          {(open.cards || []).map((c: Any, i: number) => (
+            <div key={i} className="row" style={{ gap: ".3rem" }}>
+              <Input value={c.front} onChange={(e) => { const cards2 = [...open.cards]; cards2[i] = { ...c, front: e.target.value }; setOpen({ ...open, cards: cards2 }); }} placeholder="السؤال / الكلمة" />
+              <Input value={c.back} onChange={(e) => { const cards2 = [...open.cards]; cards2[i] = { ...c, back: e.target.value }; setOpen({ ...open, cards: cards2 }); }} placeholder="الإجابة" />
+              <Button size="sm" variant="ghost" onClick={() => setOpen({ ...open, cards: open.cards.filter((_: Any, j: number) => j !== i) })}>×</Button>
+            </div>
+          ))}
+          <Button size="sm" variant="ghost" onClick={() => setOpen({ ...open, cards: [...(open.cards || []), { front: "", back: "" }] })}>+ بطاقة</Button>
+        </div>
+      )}
+
+      {open && !open.editing && review && (
+        <div className="stack-sm">
+          <div className="row-between"><strong className="small">{open.name}</strong><span className="tiny muted">{idx + 1} / {cards.length}</span></div>
+          <div onClick={() => setFlipped((f) => !f)}
+               style={{ minHeight: 130, display: "grid", placeItems: "center", textAlign: "center", padding: "1rem", borderRadius: 14, border: "2px solid var(--line)", background: flipped ? "var(--brand)" : "#fff", color: flipped ? "#fff" : "inherit", cursor: "pointer", fontSize: "1.15rem", fontWeight: 700 }}>
+            {flipped ? cards[idx]?.back : cards[idx]?.front}
+          </div>
+          <div className="row" style={{ gap: ".4rem", justifyContent: "center" }}>
+            <Button size="sm" variant="ghost" onClick={() => { setIdx((i) => (i - 1 + cards.length) % cards.length); setFlipped(false); }}>السابق</Button>
+            <Button size="sm" variant="ghost" onClick={() => setFlipped((f) => !f)}>اقلب</Button>
+            <Button size="sm" onClick={() => { setIdx((i) => (i + 1) % cards.length); setFlipped(false); }}>التالي</Button>
+            <Button size="sm" variant="ghost" onClick={() => setOpen(null)}>إغلاق</Button>
+          </div>
+          <p className="tiny muted" style={{ textAlign: "center", margin: 0 }}>اضغط على البطاقة عشان تشوف الإجابة. {num(courses.length)} كورس متاح للربط.</p>
+        </div>
+      )}
     </div>
   );
 }
