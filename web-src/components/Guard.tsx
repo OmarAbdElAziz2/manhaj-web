@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { EmptyState, Loading } from "./ui";
+import { useT } from "@/lib/i18n/provider";
 
 /**
  * Shared auth/role gate for client pages. `useRequireAuth` handles redirects;
@@ -22,17 +23,19 @@ export function Guard({
   roleLabel?: string;
   children: React.ReactNode;
 }) {
-  if (!ready) return <Loading text="بجيب صلاحيات حسابك…" />;
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
+  if (!ready) return <Loading text={L("بجيب صلاحيات حسابك…", "Checking your account permissions…")} />;
   if (denied) {
     return (
       <EmptyState
-        title="مش مسموح لك بالدخول للصفحة دي"
-        action={<Link href="/" className="btn btn-primary btn-sm">رجوع للرئيسية</Link>}
+        title={L("مش مسموح لك بالدخول للصفحة دي", "You're not allowed into this page")}
+        action={<Link href="/" className="btn btn-primary btn-sm">{L("رجوع للرئيسية", "Back to the home page")}</Link>}
       >
-        {roleLabel ? `الصفحة دي مخصصة لـ ${roleLabel}.` : "حسابك الحالي مش له صلاحية على الصفحة دي."}
+        {roleLabel ? L(`الصفحة دي مخصصة لـ ${roleLabel}.`, `This page is for ${roleLabel} only.`) : L("حسابك الحالي مش له صلاحية على الصفحة دي.", "Your current account doesn't have access to this page.")}
       </EmptyState>
     );
   }
-  if (!authed) return <Loading text="بنتأكد من حسابك…" />;
+  if (!authed) return <Loading text={L("بنتأكد من حسابك…", "Checking your account…")} />;
   return <>{children}</>;
 }
