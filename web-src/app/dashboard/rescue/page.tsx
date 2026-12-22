@@ -10,6 +10,7 @@ type Any = any;
 
 const SEVERITY_TONE: Record<string, any> = { watch: "warn", declining: "accent", urgent: "danger" };
 const STATUS_LABEL: Record<string, string> = { open: "جديدة", in_progress: "شغال عليها", resolved: "محلولة", dismissed: "اتلغت" };
+const STATUS_LABEL_EN: Record<string, string> = { open: "New", in_progress: "In progress", resolved: "Resolved", dismissed: "Dismissed" };
 const SEV_LABEL: Record<string, Record<string, string>> = {
   ar: { watch: "يحتاج متابعة", declining: "معرض للتراجع", urgent: "يحتاج تدخل عاجل" },
   en: { watch: "Needs follow-up", declining: "At risk of decline", urgent: "Needs urgent action" },
@@ -28,6 +29,13 @@ export default function RescuePage() {
   const { ready, authed } = useRequireAuth(["teacher"]);
   const { locale } = useT();
   const L = (a: string, e: string) => (locale === "ar" ? a : e);
+  const statusLabel = (st: string) => (locale === "ar" ? STATUS_LABEL[st] : STATUS_LABEL_EN[st]) || st;
+  // الأسباب جاية من السيرفر بالعربي ومعاها نسخة إنجليزي؛ بنختار حسب اللغة
+  const reasonsFor = (c: Any): string[] => {
+    const ar: string[] = c?.reasons || [];
+    const en: string[] = c?.reasonsEn || [];
+    return locale === "ar" ? ar : (en.length ? en : ar);
+  };
   const [data, setData] = useState<Any>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
@@ -194,8 +202,8 @@ export default function RescuePage() {
                   <strong className="small">{c.studentName}</strong>
                   <Badge tone={SEVERITY_TONE[c.severity] || "default"}>{SEV_LABEL[locale]?.[c.severity] || sevLabel[c.severity] || c.severity}</Badge>
                 </div>
-                <div className="tiny muted">{c.courseTitle || "من غير كورس"}{c.groupName ? ` • ${c.groupName}` : ""} • {STATUS_LABEL[c.status] || c.status} • درجة {c.score}</div>
-                <div className="tiny" style={{ marginTop: ".25rem" }}>{(c.reasons || []).slice(0, 3).join(" • ")}</div>
+                <div className="tiny muted">{c.courseTitle || L("من غير كورس", "No course")}{c.groupName ? ` • ${c.groupName}` : ""} • {statusLabel(c.status)} • {L("درجة", "score")} {c.score}</div>
+                <div className="tiny" style={{ marginTop: ".25rem" }}>{reasonsFor(c).slice(0, 3).join(" • ")}</div>
               </button>
             ))}
           </div>
@@ -209,10 +217,10 @@ export default function RescuePage() {
             <Button variant="ghost" onClick={() => setOpenCase(null)}>{L("إغلاق", "Close")}</Button>
           </div>
           <p className="small muted" style={{ marginTop: ".3rem" }}>
-            {openCase.courseTitle || L("من غير كورس", "No course")} • {SEV_LABEL[locale]?.[openCase.severity] || sevLabel[openCase.severity] || openCase.severity} • {L("درجة", "score")} {openCase.score} • {L(STATUS_LABEL[openCase.status], { open: "New", in_progress: "In progress", resolved: "Resolved", dismissed: "Dismissed" } as any)[openCase.status] || openCase.status}
+            {openCase.courseTitle || L("من غير كورس", "No course")} • {SEV_LABEL[locale]?.[openCase.severity] || sevLabel[openCase.severity] || openCase.severity} • {L("درجة", "score")} {openCase.score} • {statusLabel(openCase.status)}
           </p>
           <div className="stack-sm" style={{ marginTop: ".6rem" }}>
-            {(openCase.reasons || []).map((r: string) => <div key={r} className="small">• {r}</div>)}
+            {reasonsFor(openCase).map((r: string) => <div key={r} className="small">• {r}</div>)}
           </div>
 
           <div className="grid-2" style={{ marginTop: ".9rem" }}>
