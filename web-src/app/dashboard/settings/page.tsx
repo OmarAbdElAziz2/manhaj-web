@@ -319,7 +319,7 @@ export default function SettingsPage() {
               </Field>
               {!confirmAll ? (
                 <Button variant="danger" disabled={!targetUser} onClick={() => { setConfirmAll(true); setAllMsg(null); }}>
-                  {L("أنهِ كل الجلسات", "End all the sessions")}
+                  {L("أنهِ كل الجلسات", "End all sessions")}
                 </Button>
               ) : (
                 <div className="row" style={{ gap: ".5rem" }}>
