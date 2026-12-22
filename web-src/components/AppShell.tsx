@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
+import { ConnBar } from "@/components/ConnBar";
 import { useT } from "@/lib/i18n/provider";
 import { subscribeFeatureBlock, type FeatureBlock } from "@/lib/api";
 import { api, go } from "@/lib/api";
@@ -321,6 +322,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="app-shell">
+      <ConnBar />
       <aside className="sidebar">
         <div className="side-brand">
           <Logo />

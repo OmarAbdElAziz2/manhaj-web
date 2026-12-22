@@ -20,11 +20,13 @@ import {
   Tabs,
 } from "@/components/ui";
 import { Guard } from "@/components/Guard";
+import { useOffline } from "@/lib/offline";
 
 type Tab = "courses" | "results" | "certificates" | "invoices";
 
 export default function MePage() {
   const { t } = useT();
+  const { lowBandwidth, setLowBandwidth, pending } = useOffline();
   const { auth, ready, authed, denied } = useRequireAuth(["student", "parent"]);
   const [tab, setTab] = useState<Tab>("courses");
   const [loading, setLoading] = useState(true);
@@ -370,6 +372,19 @@ export default function MePage() {
           )}
 
           {tab === "invoices" && (
+            <>
+            <Card>
+              <div className="row-between">
+                <h2 className="card-title">وضع الإنترنت الضعيف</h2>
+                <label className="row small" style={{ gap: ".4rem" }}>
+                  <input type="checkbox" checked={lowBandwidth} onChange={(e) => setLowBandwidth(e.target.checked)} />
+                  {lowBandwidth ? "مفعّل" : "مقفول"}
+                </label>
+              </div>
+              <p className="small muted" style={{ marginTop: ".35rem" }}>
+                بيخفّف الصور والحركات ويأجّل غير المهم، وبيحفظ اللي بتعمله لو النت قطع لحد ما يرجع. {pending.length > 0 ? `${pending.length} عملية مستنية المزامنة.` : ""}
+              </p>
+            </Card>
             <Card>
               <div className="row-between" style={{ marginBottom: ".6rem" }}>
                 <h2 className="section-title">{t("me.invoices")}</h2>
@@ -402,6 +417,7 @@ export default function MePage() {
                 </p>
               )}
             </Card>
+            </>
           )}
         </>
       )}

@@ -504,3 +504,15 @@ table.table tr:hover td { background: color-mix(in srgb, var(--surface-2) 40%, t
 @media (prefers-reduced-motion: reduce) {
   .skeleton { animation: none; }
 }
+
+
+/* ===== وضع الإنترنت الضعيف ===== */
+html[data-lowbw="1"] img:not([data-keep]) { display: none !important; }
+html[data-lowbw="1"] .skeleton { animation: none; background: var(--surface-2, #f1f1ee); }
+html[data-lowbw="1"] *, html[data-lowbw="1"] *::before, html[data-lowbw="1"] *::after { animation: none !important; transition: none !important; }
+html[data-lowbw="1"] .hero-art, html[data-lowbw="1"] .cover-art { display: none !important; }
+
+/* شريط حالة الاتصال والمزامنة */
+.conn-bar { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: .5rem; padding: .4rem .8rem; font-size: .82rem; border-bottom: 1px solid var(--line); background: #fff7e6; color: #7a5310; }
+.conn-bar-off { background: #fdecec; border-color: #f3c2c2; color: #8c2b2b; }
+.conn-bar-ok { background: #e9f6ee; border-color: #bfe3cd; color: #1c6b45; }

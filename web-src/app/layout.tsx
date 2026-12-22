@@ -5,7 +5,7 @@ import { Providers } from "./providers";
 export const metadata: Metadata = {
   title: "منهاج — أكاديمية المدرس",
   description: "منصّة متعددة المستأجرين للمدرسين والسناتر: كورسات، امتحانات، طلاب، ومدفوعات — وكل مدرس معزول تمامًا.",
-  manifest: undefined,
+  manifest: `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/manifest.webmanifest`,
 };
 
 export const viewport: Viewport = {
