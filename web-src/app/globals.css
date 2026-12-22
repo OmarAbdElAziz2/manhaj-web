@@ -490,3 +490,17 @@ table.table tr:hover td { background: color-mix(in srgb, var(--surface-2) 40%, t
 /* subscription strip */
 .sub-strip { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; padding: .6rem .85rem; border-radius: .8rem; background: #fff7e6; border: 1px solid #f0d9a8; color: #7a5310; font-size: .86rem; margin-bottom: .9rem; }
 .sub-strip-bad { background: #fdecec; border-color: #f3c2c2; color: #8c2b2b; }
+
+/* ===== هيكل عظمي للتحميل ===== */
+.skeleton {
+  background: linear-gradient(90deg, var(--surface-2, #f1f1ee) 25%, rgba(0,0,0,.05) 37%, var(--surface-2, #f1f1ee) 63%);
+  background-size: 400% 100%;
+  animation: skeleton-shimmer 1.2s ease-in-out infinite;
+}
+@keyframes skeleton-shimmer {
+  0% { background-position: 100% 50%; }
+  100% { background-position: 0 50%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}

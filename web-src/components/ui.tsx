@@ -58,8 +58,24 @@ export function Badge({ tone = "default", children }: { tone?: "default" | "bran
 }
 
 export function Loading({ text = "بيحمّل…" }: { text?: string }) {
-  return <div className="loading-box"><span className="spinner" />{text}</div>;
+  // هيكل عظمي بدل سبينر: الصفحة بتبان فورًا والشكل قريب من المحتوى النهائي
+  return (
+    <div className="stack" aria-busy="true" aria-live="polite" style={{ minHeight: 220 }}>
+      <div className="row-between" style={{ marginBottom: ".4rem" }}>
+        <div className="skeleton" style={{ width: 180, height: 22, borderRadius: 8 }} />
+        <div className="skeleton" style={{ width: 90, height: 30, borderRadius: 10 }} />
+      </div>
+      <div className="skeleton" style={{ width: "60%", height: 14, borderRadius: 6 }} />
+      <div style={{ display: "grid", gap: ".6rem", marginTop: ".8rem" }}>
+        <div className="skeleton" style={{ height: 64, borderRadius: 12 }} />
+        <div className="skeleton" style={{ height: 64, borderRadius: 12 }} />
+        <div className="skeleton" style={{ height: 64, borderRadius: 12 }} />
+      </div>
+      <span className="tiny muted" style={{ marginTop: ".4rem" }}>{text}</span>
+    </div>
+  );
 }
+
 
 export function EmptyState({ title, children, action }: { title: string; children?: React.ReactNode; action?: React.ReactNode }) {
   return (

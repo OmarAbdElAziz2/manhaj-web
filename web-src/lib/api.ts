@@ -58,6 +58,40 @@ export function getToken(): string | null {
   return getStoredAuth()?.token ?? null;
 }
 
+
+/* ===== كاش القراءات: نفس البيانات تظهر فورًا لو رجعنا لنفس الصفحة ===== */
+const CACHE_PREFIX = "mhc:";
+const CACHE_TTL_MS = 30_000;
+
+function cacheGet(url: string): any | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(CACHE_PREFIX + url);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || Date.now() - parsed.at > CACHE_TTL_MS) return null;
+    return parsed.data;
+  } catch { return null; }
+}
+
+function cacheSet(url: string, data: any) {
+  if (typeof window === "undefined") return;
+  try { window.sessionStorage.setItem(CACHE_PREFIX + url, JSON.stringify({ at: Date.now(), data })); } catch {}
+}
+
+/** أي كتابة بتلغي الكاش — عشان ماتشوفش بيانات قديمة بعد تعديل */
+export function clearApiCache() {
+  if (typeof window === "undefined") return;
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < window.sessionStorage.length; i++) {
+      const k = window.sessionStorage.key(i);
+      if (k && k.startsWith(CACHE_PREFIX)) keys.push(k);
+    }
+    keys.forEach((k) => window.sessionStorage.removeItem(k));
+  } catch {}
+}
+
 export type ApiOptions = {
   method?: string;
   body?: any;
@@ -69,6 +103,7 @@ export type ApiOptions = {
 /** Calls /api/v1/<path> with JSON body and bearer token; throws ApiError on failure. */
 export async function api<T = any>(path: string, opts: ApiOptions = {}): Promise<T> {
   const { method = "GET", body, query, signal } = opts;
+  const cacheable = method === "GET";
   const token = opts.token === undefined ? getToken() : opts.token;
   let url = `${API_BASE}/api/v1${path.startsWith("/") ? path : `/${path}`}`;
   if (query) {
@@ -82,6 +117,10 @@ export async function api<T = any>(path: string, opts: ApiOptions = {}): Promise
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["content-type"] = "application/json";
   if (token) headers.authorization = `Bearer ${token}`;
+  if (cacheable) {
+    const hit = cacheGet(url);
+    if (hit) return hit as T;
+  }
   let res: Response;
   try {
     res = await fetch(url, {
@@ -113,6 +152,8 @@ export async function api<T = any>(path: string, opts: ApiOptions = {}): Promise
     const code = data?.error || `HTTP_${res.status}`;
     throw new ApiError(code, res.status, data, data?.fields);
   }
+  if (!cacheable) clearApiCache();
+  else cacheSet(url, data);
   return data as T;
 }
 
