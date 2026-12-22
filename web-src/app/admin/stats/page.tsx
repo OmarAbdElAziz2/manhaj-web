@@ -40,8 +40,8 @@ export default function AdminStatsPage() {
         <Stat label="الطلاب" value={num(t.students)} hint={`${num(t.last30Students)} انضموا آخر ٣٠ يوم`} />
         <Stat label="الكورسات" value={num(t.courses)} hint={`${num(t.publishedCourses)} منشور`} />
         <Stat label="الاشتراكات" value={num(t.enrollments)} hint={`${num(t.contests)} مسابقة · ${num(t.meetings)} حصة`} />
-        <Stat label="الإيراد المحصّل" value={`${moneyLabel(t.revenue)}م`} hint="مدفوعات مؤكدة" />
-        <Stat label="مستحق معلّق" value={`${moneyLabel(t.pending)}م`} hint="فواتير مستنية تأكيد" />
+        <Stat label="الإيراد المحصّل" value={`${moneyLabel(t.revenue)}`} hint="مدفوعات مؤكدة" />
+        <Stat label="مستحق معلّق" value={`${moneyLabel(t.pending)}`} hint="فواتير مستنية تأكيد" />
         <Stat label="حسابات جديدة" value={num(t.last30Signups)} hint="آخر ٣٠ يوم" />
         <Stat label="أولياء أمور" value={num(t.parents)} hint="على المنصة" />
       </div>

@@ -36,7 +36,14 @@ export default function BuilderPage() {
     const res = await api<{ courses: Course[] }>("/courses");
     const list = res.courses || [];
     setCourses(list);
-    setCourseId((prev) => prev || list[0]?._id || null);
+    // ?course=<id> في اللينك هو اللي بيحدد الكورس المفتوح — مش أول كورس في القايمة
+    let want = "";
+    try {
+      const q = new URLSearchParams(window.location.search);
+      want = q.get("course") || q.get("id") || "";
+    } catch {}
+    const fromUrl = want && list.some((c) => String(c._id) === String(want)) ? want : "";
+    setCourseId((prev) => fromUrl || prev || list[0]?._id || null);
     return list;
   }, []);
 

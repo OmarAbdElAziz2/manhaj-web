@@ -151,7 +151,7 @@ export default function AdminTeachersPage() {
       <div className="stat-grid">
         <Stat label="أكاديميات" value={num(rows.length)} hint="على المنصة" accent />
         <Stat label="إجمالي الطلاب" value={num(totals.students)} hint="كل الأكاديميات" />
-        <Stat label="إجمالي الإيراد" value={`${moneyLabel(totals.revenue)}م`} hint="مدفوعات مؤكدة" />
+        <Stat label="إجمالي الإيراد" value={`${moneyLabel(totals.revenue)}`} hint="مدفوعات مؤكدة" />
       </div>
 
       {msg && <Notice>{msg}</Notice>}

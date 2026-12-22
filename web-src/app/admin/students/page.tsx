@@ -97,7 +97,7 @@ export default function AdminStudentsPage() {
 
       <div className="stat-grid">
         <Stat label="طلاب" value={!hydrated ? "…" : num(rows.length)} hint="حسب الفلتر الحالي" accent />
-        <Stat label="إجمالي المدفوع" value={!hydrated ? "…" : `${moneyLabel(totalPaid)}م`} hint="من الطلاب المعروضين" />
+        <Stat label="إجمالي المدفوع" value={!hydrated ? "…" : `${moneyLabel(totalPaid)}`} hint="من الطلاب المعروضين" />
         <Stat label="أكاديميات" value={!hydrated ? "…" : num(tenants.length)} hint="على المنصة" />
       </div>
 
