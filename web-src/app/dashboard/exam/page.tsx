@@ -7,8 +7,11 @@ import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage } from "@/lib/api";
 import { arDate, num } from "@/lib/format";
 import { Badge, Button, Card, EmptyState, ErrorBox, Loading, Notice, PageHeader } from "@/components/ui";
+import { useT } from "@/lib/i18n/provider";
 
 function ExamBuilderInner() {
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
   const params = useSearchParams();
   const id = params.get("id") || "";
   const { ready, authed } = useRequireAuth(["teacher"]);
@@ -48,7 +51,7 @@ function ExamBuilderInner() {
     setNotice(null);
     try {
       await api(`/exams/${exam._id}/publish`, { method: "POST", body: newVersion ? { newVersion: true } : {} });
-      setNotice({ tone: "ok", text: newVersion ? "نسخة جديدة اتنشرت." : "الامتحان اتنشر." });
+      setNotice({ tone: "ok", text: newVersion ? L("نسخة جديدة اتنشرت.", "A new version was published.") : L("الامتحان اتنشر.", "The exam was published.") });
       await load();
     } catch (e) {
       setNotice({ tone: "error", text: errorMessage(e) });
@@ -57,15 +60,15 @@ function ExamBuilderInner() {
 
   if (!ready || !authed) return <Loading />;
   if (!id) {
-    return <EmptyState title="اختار امتحان" action={<Link href="/dashboard/exams/" className="btn btn-primary">رجوع للامتحانات</Link>} />;
+    return <EmptyState title={L("اختار امتحان", "Pick an exam")} action={<Link href="/dashboard/exams/" className="btn btn-primary">{L("رجوع للامتحانات", "Back to the exams")}</Link>} />;
   }
-  if (loading) return <Loading text="بجيب الامتحان…" />;
+  if (loading) return <Loading text={L("بجيب الامتحان…", "Loading the exam…")} />;
   if (error) return <ErrorBox message={errorMessage(error)} onRetry={load} />;
   if (!exam) {
     return (
       <div className="stack">
-        <ErrorBox message="الامتحان غير موجود." />
-        <div><Link href="/dashboard/exams/" className="btn btn-ghost">ارجع للامتحانات</Link></div>
+        <ErrorBox message={L("الامتحان غير موجود.", "The exam doesn't exist.")} />
+        <div><Link href="/dashboard/exams/" className="btn btn-ghost">{L("ارجع للامتحانات", "Back to the exams")}</Link></div>
       </div>
     );
   }
@@ -80,13 +83,13 @@ function ExamBuilderInner() {
     <div className="stack">
       <PageHeader
         title={exam.title}
-        subtitle={`${course?.title || "بدون كورس"} · ${exam.scope === "lesson" ? "درس" : exam.scope === "unit" ? "وحدة" : "باب"} · ${exam.durationMin || 20} دقيقة`}
+        subtitle={`${course?.title || L("بدون كورس", "no course")} · ${exam.scope === "lesson" ? L("درس", "lesson") : exam.scope === "unit" ? L("وحدة", "unit") : L("باب", "chapter")} · ${exam.durationMin || 20} ${L("دقيقة", "min")}`}
         actions={
           <>
-            <Link href="/dashboard/exams/" className="btn btn-ghost btn-sm">رجوع</Link>
-            <Button variant="soft" size="sm" onClick={() => setPreview((v) => !v)}>{preview ? "إخفاء المعاينة" : "معاينة كطالب"}</Button>
-            {!exam.published && <Button size="sm" onClick={() => publish(false)}>نشر</Button>}
-            {exam.published && <Button size="sm" variant="ghost" onClick={() => publish(true)}>نسخة جديدة</Button>}
+            <Link href="/dashboard/exams/" className="btn btn-ghost btn-sm">{L("رجوع", "Back")}</Link>
+            <Button variant="soft" size="sm" onClick={() => setPreview((v) => !v)}>{preview ? L("إخفاء المعاينة", "Hide the preview") : L("معاينة كطالب", "Preview as a student")}</Button>
+            {!exam.published && <Button size="sm" onClick={() => publish(false)}>{L("نشر", "Publish")}</Button>}
+            {exam.published && <Button size="sm" variant="ghost" onClick={() => publish(true)}>{L("نسخة جديدة", "New version")}</Button>}
           </>
         }
       />
@@ -94,42 +97,42 @@ function ExamBuilderInner() {
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
 
       <div className="stat-grid">
-        <div className="stat-card"><div className="label">الحالة</div><div className="value" style={{ fontSize: "1.25rem" }}>{exam.published ? "منشور" : "مسودة"}</div><div className="hint">نسخة {exam.version || 1}</div></div>
-        <div className="stat-card"><div className="label">الأسئلة</div><div className="value tabular">{questions.length}</div><div className="hint">الدرجة الكلية {totalPoints}</div></div>
-        <div className="stat-card"><div className="label">التسليمات</div><div className="value tabular">{num(exAttempts.length)}</div><div className="hint">من الطلاب</div></div>
-        <div className="stat-card"><div className="label">المتوسط</div><div className="value tabular">{avg}%</div><div className="hint">على التسليمات</div></div>
+        <div className="stat-card"><div className="label">{L("الحالة", "Status")}</div><div className="value" style={{ fontSize: "1.25rem" }}>{exam.published ? L("منشور", "Published") : L("مسودة", "Draft")}</div><div className="hint">{L("نسخة", "version")} {exam.version || 1}</div></div>
+        <div className="stat-card"><div className="label">{L("الأسئلة", "Questions")}</div><div className="value tabular">{questions.length}</div><div className="hint">{L("الدرجة الكلية", "total marks")} {totalPoints}</div></div>
+        <div className="stat-card"><div className="label">{L("التسليمات", "Submissions")}</div><div className="value tabular">{num(exAttempts.length)}</div><div className="hint">{L("من الطلاب", "from students")}</div></div>
+        <div className="stat-card"><div className="label">{L("المتوسط", "Average")}</div><div className="value tabular">{avg}%</div><div className="hint">{L("على التسليمات", "across submissions")}</div></div>
       </div>
 
       <div className="grid-2" style={{ alignItems: "start" }}>
         <Card>
           <div className="row-between" style={{ marginBottom: ".7rem" }}>
-            <h2 className="section-title">الأسئلة</h2>
+            <h2 className="section-title">{L("الأسئلة", "Questions")}</h2>
             <div className="row">
-              <Badge tone={exam.shuffle ? "accent" : "default"}>{exam.shuffle ? "ترتيب عشوائي" : "ترتيب ثابت"}</Badge>
-              <Badge tone={exam.tabSwitchBlock ? "brand" : "default"}>{exam.tabSwitchBlock ? "رصد التبويب" : "بدون رصد"}</Badge>
+              <Badge tone={exam.shuffle ? "accent" : "default"}>{exam.shuffle ? L("ترتيب عشوائي", "Shuffled") : L("ترتيب ثابت", "Fixed order")}</Badge>
+              <Badge tone={exam.tabSwitchBlock ? "brand" : "default"}>{exam.tabSwitchBlock ? L("رصد التبويب", "Tab switching tracked") : L("بدون رصد", "Not tracked")}</Badge>
             </div>
           </div>
           {questions.length === 0 ? (
-            <EmptyState title="الامتحان فاضي">الامتحان ده اتعمل من غير أسئلة. اعمل امتحان جديد بأسئلة من صفحة الامتحانات.</EmptyState>
+            <EmptyState title={L("الامتحان فاضي", "The exam is empty")}>{L("الامتحان ده اتعمل من غير أسئلة. اعمل امتحان جديد بأسئلة من صفحة الامتحانات.", "This exam was created without questions. Create a new exam with questions from the exams page.")}</EmptyState>
           ) : (
             <div>
               {questions.map((q, i) => (
                 <div key={i} className="exam-question">
                   <div className="row-between">
-                    <strong className="small">سؤال {i + 1} · {q.text}</strong>
-                    <Badge>{q.type === "mcq" ? "اختيار متعدد" : q.type === "tf" ? "صح/خطأ" : "مقالي"} · {q.points || 1} درجة</Badge>
+                    <strong className="small">{L("سؤال", "Question")} {i + 1} · {q.text}</strong>
+                    <Badge>{q.type === "mcq" ? L("اختيار متعدد", "Multiple choice") : q.type === "tf" ? L("صح/خطأ", "True/false") : L("مقالي", "Essay")} · {q.points || 1} {L("درجة", "marks")}</Badge>
                   </div>
                   {q.type !== "essay" && (
                     <div className="stack-sm" style={{ marginTop: ".5rem" }}>
                       {(q.choices || []).map((c: any, ci: number) => (
                         <div key={ci} className={`choice ${Number(q.answer) === ci ? "selected" : ""}`} style={{ cursor: "default", marginTop: 0 }}>
                           <span className="small">{c}</span>
-                          {Number(q.answer) === ci && <Badge tone="ok">صح</Badge>}
+                          {Number(q.answer) === ci && <Badge tone="ok">{L("صح", "Correct")}</Badge>}
                         </div>
                       ))}
                     </div>
                   )}
-                  {q.type === "essay" && <p className="tiny muted" style={{ marginTop: ".4rem" }}>سؤال مقالي — بيتصحح يدويًا بعد التسليم.</p>}
+                  {q.type === "essay" && <p className="tiny muted" style={{ marginTop: ".4rem" }}>{L("سؤال مقالي — بيتصحح يدويًا بعد التسليم.", "An essay question — marked by hand after submission.")}</p>}
                 </div>
               ))}
             </div>
@@ -140,31 +143,31 @@ function ExamBuilderInner() {
           {preview && (
             <Card>
               <div className="row-between" style={{ marginBottom: ".5rem" }}>
-                <h2 className="section-title">شكل الامتحان للطالب</h2>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPreview(false)}>إغلاق</button>
+                <h2 className="section-title">{L("شكل الامتحان للطالب", "The exam as the student sees it")}</h2>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPreview(false)}>{L("إغلاق", "Close")}</button>
               </div>
               <div className="stack-sm">
                 {questions.map((q, i) => (
                   <div key={i} className="card card-flat" style={{ padding: ".7rem" }}>
                     <div className="small bold">{i + 1}. {q.text}</div>
                     {q.type === "essay" ? (
-                      <textarea className="field" style={{ marginTop: ".4rem" }} placeholder="إجابة الطالب..." readOnly />
+                      <textarea className="field" style={{ marginTop: ".4rem" }} placeholder={L("إجابة الطالب...", "The student's answer...")} readOnly />
                     ) : (
-                      (q.type === "tf" ? ["صح", "خطأ"] : q.choices || []).map((c: any, ci: number) => (
+                      (q.type === "tf" ? [L("صح", "True"), L("خطأ", "False")] : q.choices || []).map((c: any, ci: number) => (
                         <div key={ci} className="choice"><input type="radio" disabled name={`preview-${i}`} /> <span className="small">{c}</span></div>
                       ))
                     )}
                   </div>
                 ))}
-                <Button disabled>تسليم الامتحان</Button>
+                <Button disabled>{L("تسليم الامتحان", "Submit the exam")}</Button>
               </div>
             </Card>
           )}
 
           <Card>
-            <h2 className="section-title" style={{ marginBottom: ".6rem" }}>آخر التسليمات</h2>
+            <h2 className="section-title" style={{ marginBottom: ".6rem" }}>{L("آخر التسليمات", "Latest submissions")}</h2>
             {exAttempts.length === 0 ? (
-              <p className="small muted">مفيش تسليمات لسه.</p>
+              <p className="small muted">{L("مفيش تسليمات لسه.", "No submissions yet.")}</p>
             ) : (
               exAttempts.slice(0, 8).map((a: any) => (
                 <div key={a._id} className="list-item">
@@ -173,7 +176,7 @@ function ExamBuilderInner() {
                     <div className="tiny muted">{arDateTimeSafe(a.submittedAt || a.startedAt)} · {a.status}</div>
                   </div>
                   <Badge tone={a.late ? "warn" : a.status === "graded" ? "ok" : "default"}>
-                    {a.late ? "متأخر" : a.status === "graded" ? "مصحح" : a.status === "pending_review" ? "مراجعة" : "جاري"}
+                    {a.late ? L("متأخر", "Late") : a.status === "graded" ? L("مصحح", "Marked") : a.status === "pending_review" ? L("مراجعة", "In review") : L("جاري", "In progress")}
                   </Badge>
                 </div>
               ))
