@@ -4,9 +4,23 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { api, errorMessage } from "@/lib/api";
 import { useRequireAuth } from "@/lib/auth";
 import { Badge, Button, Card, ErrorBox, Field, Input, Loading, Notice, Select, Textarea } from "@/components/ui";
+import { useT } from "@/lib/i18n/provider";
 
 type Any = any;
 type Section = { id: string; type: string; visible: boolean; props: Any };
+
+const SECTION_LABEL_EN: Record<string, { name: string; hint: string }> = {
+  hero: { name: "Hero", hint: "the first thing a student sees" },
+  trust: { name: "Numbers you trust", hint: "students, courses, rating" },
+  categories: { name: "Categories", hint: "subjects or tracks" },
+  courses: { name: "Courses", hint: "pulled from your courses automatically" },
+  about: { name: "About the teacher", hint: "a short bio and a photo" },
+  testimonials: { name: "Student reviews", hint: "social proof" },
+  faq: { name: "FAQ", hint: "fewer questions before buying" },
+  blog: { name: "Articles", hint: "content that shows up on Google" },
+  cta: { name: "Sign-up call", hint: "an action bar" },
+  newsletter: { name: "Newsletter", hint: "collect emails" },
+};
 
 const SECTION_LABEL: Record<string, { name: string; hint: string }> = {
   hero: { name: "الواجهة", hint: "أول حاجة الطالب يشوفها" },
@@ -22,6 +36,8 @@ const SECTION_LABEL: Record<string, { name: string; hint: string }> = {
 };
 
 export default function SiteEditor() {
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
   const { auth, ready } = useRequireAuth(["teacher"]);
   const [site, setSite] = useState<Any>(null);
   const [templates, setTemplates] = useState<Any[]>([]);
@@ -127,7 +143,7 @@ export default function SiteEditor() {
     try {
       await persist({ sections: site.sections, template: site.template, brandColor: site.brandColor, accentColor: site.accentColor, logoText: site.logoText, heroImage: site.heroImage, seo: site.seo });
       await api("/site/publish", { method: "POST", body: {} });
-      setMsg("الموقع اتنشر ✓ — الطلاب بيشوفوا النسخة دي دلوقتي.");
+      setMsg(L("الموقع اتنشر ✓ — الطلاب بيشوفوا النسخة دي دلوقتي.", "The site is published ✓ — students see this version now."));
       await load();
     } catch (e: any) {
       setErr(errorMessage(e));
@@ -140,7 +156,7 @@ export default function SiteEditor() {
     setBusy(true);
     try {
       await api("/site/unpublish", { method: "POST", body: {} });
-      setMsg("الموقع اتقفل — مش ظاهر للطلاب.");
+      setMsg(L("الموقع اتقفل — مش ظاهر للطلاب.", "The site is off — students cannot see it."));
       await load();
     } catch (e: any) {
       setErr(errorMessage(e));
@@ -148,9 +164,9 @@ export default function SiteEditor() {
   };
 
   const revert = async () => {
-    if (!window.confirm("ترجع لآخر نسخة منشورة؟ التعديلات اللي مش منشورة هتتمسح.")) return;
+    if (!window.confirm(L("ترجع لآخر نسخة منشورة؟ التعديلات اللي مش منشورة هتتمسح.", "Go back to the last published version? The unpublished changes will be lost."))) return;
     await load();
-    setMsg("رجعت لآخر نسخة منشورة.");
+    setMsg(L("رجعت لآخر نسخة منشورة.", "Back to the last published version."));
   };
 
   const current = useMemo(() => (site?.sections || []).find((s: Section) => s.id === sel), [site, sel]);
@@ -164,7 +180,7 @@ export default function SiteEditor() {
   }, [site]);
 
   if (!ready || loading) return <Loading />;
-  if (!site) return <ErrorBox message={err || "مقدرناش نجيب بيانات الموقع"} onRetry={load} />;
+  if (!site) return <ErrorBox message={err || L("مقدرناش نجيب بيانات الموقع", "We could not load the site data")} onRetry={load} />;
 
   const publicUrl = `https://manhaj-eta.vercel.app/s/${tenant?.slug || ""}`;
 
@@ -172,19 +188,19 @@ export default function SiteEditor() {
     <div className="stack">
       <div className="page-head">
         <div>
-          <h1>موقع الأكاديمية</h1>
-          <p>ابنِ صفحتك بنفسك: قوالب، أقسام تتضاف وتتشال وتتظبط، وهوية خاصة بيك.</p>
+          <h1>{L("موقع الأكاديمية", "The academy site")}</h1>
+          <p>{L("ابنِ صفحتك بنفسك: قوالب، أقسام تتضاف وتتشال وتتظبط، وهوية خاصة بيك.", "Build your own page: templates, sections you add, remove and reorder, and a look that is yours.")}</p>
         </div>
         <div className="row" style={{ flexWrap: "wrap", gap: ".5rem" }}>
-          <span className={`save-pill ${save}`}>{save === "saving" ? "بيتحفظ…" : save === "saved" ? "اتحفظ ✓" : save === "error" ? "مشكلة" : ""}</span>
-          <a className="btn btn-ghost btn-sm" href={publicUrl} target="_blank" rel="noreferrer">شوف الموقع</a>
+          <span className={`save-pill ${save}`}>{save === "saving" ? L("بيتحفظ…", "Saving…") : save === "saved" ? L("اتحفظ ✓", "Saved ✓") : save === "error" ? L("مشكلة", "Problem") : ""}</span>
+          <a className="btn btn-ghost btn-sm" href={publicUrl} target="_blank" rel="noreferrer">{L("شوف الموقع", "View the site")}</a>
           {site.published ? (
             <>
-              <Button size="sm" variant="ghost" onClick={unpublish} disabled={busy}>إيقاف النشر</Button>
-              <Button size="sm" onClick={publish} disabled={busy}>{dirty ? "نشر التعديلات" : "منشور"}</Button>
+              <Button size="sm" variant="ghost" onClick={unpublish} disabled={busy}>{L("إيقاف النشر", "Unpublish")}</Button>
+              <Button size="sm" onClick={publish} disabled={busy}>{dirty ? L("نشر التعديلات", "Publish the changes") : L("منشور", "Published")}</Button>
             </>
           ) : (
-            <Button size="sm" onClick={publish} disabled={busy}>نشر الموقع</Button>
+            <Button size="sm" onClick={publish} disabled={busy}>{L("نشر الموقع", "Publish the site")}</Button>
           )}
         </div>
       </div>
@@ -193,17 +209,17 @@ export default function SiteEditor() {
       {msg && <Notice>{msg}</Notice>}
       {dirty && site.published && (
         <Notice tone="warn">
-          فيه تعديلات مش منشورة. <button className="add-btn" onClick={revert}>تراجع لآخر نسخة منشورة</button>
+          {L("فيه تعديلات مش منشورة.", "There are unpublished changes.")} <button className="add-btn" onClick={revert}>{L("تراجع لآخر نسخة منشورة", "Back to the last published version")}</button>
         </Notice>
       )}
-      {!site.published && <Notice tone="warn">الموقع لسه مش منشور — الطلاب مش هيشوفوه لحد ما تنشر.</Notice>}
+      {!site.published && <Notice tone="warn">{L("الموقع لسه مش منشور — الطلاب مش هيشوفوه لحد ما تنشر.", "The site is not published yet — students will not see it until you publish.")}</Notice>}
 
       <div className="tabs">
         {[
-          { id: "sections", label: "الأقسام" },
-          { id: "brand", label: "الهوية" },
+          { id: "sections", label: L("الأقسام", "Sections") },
+          { id: "brand", label: L("الهوية", "Brand") },
           { id: "seo", label: "SEO" },
-          { id: "template", label: "القالب" },
+          { id: "template", label: L("القالب", "Template") },
         ].map((t) => (
           <button key={t.id} className={`tab ${tab === t.id ? "active" : ""}`} onClick={() => setTab(t.id as any)}>{t.label}</button>
         ))}
@@ -213,21 +229,21 @@ export default function SiteEditor() {
         <div className="builder-grid">
           <div className="stack">
             <Card>
-              <div className="row-between"><h2 className="card-title">أقسام الصفحة</h2><span className="tiny muted">{(site.sections || []).length} قسم</span></div>
+              <div className="row-between"><h2 className="card-title">{L("أقسام الصفحة", "Page sections")}</h2><span className="tiny muted">{(site.sections || []).length} {L("قسم", "sections")}</span></div>
               <div className="stack-sm">
                 {(site.sections || []).map((s: Section, i: number) => (
                   <div className={`section-row ${sel === s.id ? "active" : ""}`} key={s.id} onClick={() => setSel(s.id)}>
                     <span className="drag-handle">⋮⋮</span>
                     <div style={{ flex: 1 }}>
-                      <strong className="small">{SECTION_LABEL[s.type]?.name || s.type}</strong>
-                      <div className="tiny muted">{SECTION_LABEL[s.type]?.hint}</div>
+                      <strong className="small">{(locale === "ar" ? SECTION_LABEL[s.type] : SECTION_LABEL_EN[s.type])?.name || s.type}</strong>
+                      <div className="tiny muted">{(locale === "ar" ? SECTION_LABEL[s.type] : SECTION_LABEL_EN[s.type])?.hint}</div>
                     </div>
-                    <button className="icon-btn" title="لأعلى" onClick={(e) => { e.stopPropagation(); move(s.id, -1); }} disabled={i === 0}>↑</button>
-                    <button className="icon-btn" title="لتحت" onClick={(e) => { e.stopPropagation(); move(s.id, 1); }} disabled={i === site.sections.length - 1}>↓</button>
-                    <button className="icon-btn" title={s.visible ? "إخفاء" : "إظهار"} onClick={(e) => { e.stopPropagation(); setSections(site.sections.map((x: Section) => x.id === s.id ? { ...x, visible: !x.visible } : x), true); }}>
+                    <button className="icon-btn" title={L("لأعلى", "Move up")} onClick={(e) => { e.stopPropagation(); move(s.id, -1); }} disabled={i === 0}>↑</button>
+                    <button className="icon-btn" title={L("لتحت", "Move down")} onClick={(e) => { e.stopPropagation(); move(s.id, 1); }} disabled={i === site.sections.length - 1}>↓</button>
+                    <button className="icon-btn" title={s.visible ? L("إخفاء", "Hide") : L("إظهار", "Show")} onClick={(e) => { e.stopPropagation(); setSections(site.sections.map((x: Section) => x.id === s.id ? { ...x, visible: !x.visible } : x), true); }}>
                       {s.visible ? "👁" : "🚫"}
                     </button>
-                    <button className="icon-btn danger" title="حذف" onClick={(e) => { e.stopPropagation(); removeSection(s.id); }}>✕</button>
+                    <button className="icon-btn danger" title={L("حذف", "Delete")} onClick={(e) => { e.stopPropagation(); removeSection(s.id); }}>✕</button>
                   </div>
                 ))}
               </div>
@@ -248,7 +264,7 @@ export default function SiteEditor() {
                 onRemove={() => removeSection(current.id)}
               />
             ) : (
-              <Card><p className="muted small">اختار قسم من الشمال تعدّله.</p></Card>
+              <Card><p className="muted small">{L("اختار قسم من الشمال تعدّله.", "Pick a section on the left to edit it.")}</p></Card>
             )}
           </div>
         </div>
@@ -257,28 +273,28 @@ export default function SiteEditor() {
       {tab === "brand" && (
         <div className="settings-grid">
           <Card>
-            <h2 className="card-title">الهوية</h2>
-            <Field label="حرف/نص الشعار"><Input value={site.logoText} maxLength={3} onChange={(e) => patchSite({ logoText: e.target.value })} /></Field>
-            <Field label="لون العلامة"><Input type="color" value={site.brandColor} onChange={(e) => patchSite({ brandColor: e.target.value }, true)} style={{ height: 44 }} /></Field>
-            <Field label="لون التمييز"><Input type="color" value={site.accentColor} onChange={(e) => patchSite({ accentColor: e.target.value }, true)} style={{ height: 44 }} /></Field>
-            <Field label="صورة الواجهة (لينك)"><Input dir="ltr" value={site.heroImage} onChange={(e) => patchSite({ heroImage: e.target.value })} placeholder="https://…" /></Field>
+            <h2 className="card-title">{L("الهوية", "Brand")}</h2>
+            <Field label={L("حرف/نص الشعار", "Logo letter or text")}><Input value={site.logoText} maxLength={3} onChange={(e) => patchSite({ logoText: e.target.value })} /></Field>
+            <Field label={L("لون العلامة", "Brand colour")}><Input type="color" value={site.brandColor} onChange={(e) => patchSite({ brandColor: e.target.value }, true)} style={{ height: 44 }} /></Field>
+            <Field label={L("لون التمييز", "Accent colour")}><Input type="color" value={site.accentColor} onChange={(e) => patchSite({ accentColor: e.target.value }, true)} style={{ height: 44 }} /></Field>
+            <Field label={L("صورة الواجهة (لينك)", "Hero image (link)")}><Input dir="ltr" value={site.heroImage} onChange={(e) => patchSite({ heroImage: e.target.value })} placeholder="https://…" /></Field>
           </Card>
           <Card>
-            <h2 className="card-title">معاينة الألوان</h2>
-            <div style={{ background: site.brandColor, color: "#fff", borderRadius: 12, padding: 16, marginBottom: 8 }}>زر رئيسي</div>
-            <div style={{ background: site.accentColor, color: "#1b1430", borderRadius: 12, padding: 16 }}>لون التمييز</div>
+            <h2 className="card-title">{L("معاينة الألوان", "Colour preview")}</h2>
+            <div style={{ background: site.brandColor, color: "#fff", borderRadius: 12, padding: 16, marginBottom: 8 }}>{L("زر رئيسي", "Primary button")}</div>
+            <div style={{ background: site.accentColor, color: "#1b1430", borderRadius: 12, padding: 16 }}>{L("لون التمييز", "Accent colour")}</div>
           </Card>
         </div>
       )}
 
       {tab === "seo" && (
         <Card>
-          <h2 className="card-title">الظهور في جوجل</h2>
-          <p className="tiny muted">العنوان والوصف اللي بيظهروا في نتائج البحث.</p>
-          <Field label="عنوان الصفحة"><Input value={site.seo?.title || ""} onChange={(e) => patchSite({ seo: { ...site.seo, title: e.target.value } })} /></Field>
-          <Field label="الوصف"><Textarea rows={3} value={site.seo?.description || ""} onChange={(e) => patchSite({ seo: { ...site.seo, description: e.target.value } })} /></Field>
-          <Field label="كلمات مفتاحية" hint="فاصلة بين كل كلمة"><Input value={site.seo?.keywords || ""} onChange={(e) => patchSite({ seo: { ...site.seo, keywords: e.target.value } })} /></Field>
-          <Field label="صورة المشاركة (OG)"><Input dir="ltr" value={site.seo?.ogImage || ""} onChange={(e) => patchSite({ seo: { ...site.seo, ogImage: e.target.value } })} /></Field>
+          <h2 className="card-title">{L("الظهور في جوجل", "How it shows on Google")}</h2>
+          <p className="tiny muted">{L("العنوان والوصف اللي بيظهروا في نتائج البحث.", "The title and description that show in search results.")}</p>
+          <Field label={L("عنوان الصفحة", "Page title")}><Input value={site.seo?.title || ""} onChange={(e) => patchSite({ seo: { ...site.seo, title: e.target.value } })} /></Field>
+          <Field label={L("الوصف", "Description")}><Textarea rows={3} value={site.seo?.description || ""} onChange={(e) => patchSite({ seo: { ...site.seo, description: e.target.value } })} /></Field>
+          <Field label={L("كلمات مفتاحية", "Keywords")} hint={L("فاصلة بين كل كلمة", "separate them with commas")}><Input value={site.seo?.keywords || ""} onChange={(e) => patchSite({ seo: { ...site.seo, keywords: e.target.value } })} /></Field>
+          <Field label={L("صورة المشاركة (OG)", "Share image (OG)")}><Input dir="ltr" value={site.seo?.ogImage || ""} onChange={(e) => patchSite({ seo: { ...site.seo, ogImage: e.target.value } })} /></Field>
           <div className="seo-preview">
             <div className="tiny muted">{publicUrl.replace("https://", "")}</div>
             <div style={{ color: "#1a0dab", fontSize: "1.05rem" }}>{site.seo?.title || tenant?.name}</div>
@@ -299,7 +315,7 @@ export default function SiteEditor() {
               <strong>{t.name}</strong>
               <div className="tiny muted">{t.hint}</div>
               <Button size="sm" variant={site.template === t.id ? "soft" : "ghost"} onClick={() => patchSite({ template: t.id }, true)}>
-                {site.template === t.id ? "مستخدم" : "استخدم القالب"}
+                {site.template === t.id ? L("مستخدم", "In use") : L("استخدم القالب", "Use this template")}
               </Button>
             </Card>
           ))}
@@ -310,6 +326,8 @@ export default function SiteEditor() {
 }
 
 function SectionEditor({ section, onPatch, onToggle, onRemove }: { section: Section; onPatch: (p: Any) => void; onToggle: (v: boolean) => void; onRemove: () => void }) {
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
   const p = section.props || {};
   const list = (key: string, fields: { k: string; label: string; area?: boolean }[]) => {
     const items = Array.isArray(p[key]) ? p[key] : [];
@@ -326,10 +344,10 @@ function SectionEditor({ section, onPatch, onToggle, onRemove }: { section: Sect
                 )}
               </Field>
             ))}
-            <button className="add-btn" onClick={() => onPatch({ [key]: items.filter((_: Any, j: number) => j !== i) })}>حذف</button>
+            <button className="add-btn" onClick={() => onPatch({ [key]: items.filter((_: Any, j: number) => j !== i) })}>{L("حذف", "Delete")}</button>
           </div>
         ))}
-        <button className="add-btn" onClick={() => onPatch({ [key]: [...items, Object.fromEntries(fields.map((f) => [f.k, f.k === "rating" ? 5 : ""]))] })}>+ عنصر</button>
+        <button className="add-btn" onClick={() => onPatch({ [key]: [...items, Object.fromEntries(fields.map((f) => [f.k, f.k === "rating" ? 5 : ""]))] })}>+ {L("عنصر", "item")}</button>
       </div>
     );
   };
@@ -337,75 +355,75 @@ function SectionEditor({ section, onPatch, onToggle, onRemove }: { section: Sect
   return (
     <Card className="lesson-editor">
       <div className="row-between">
-        <h2 className="card-title">{SECTION_LABEL[section.type]?.name}</h2>
-        <button className="icon-btn danger" onClick={onRemove} title="حذف القسم">✕</button>
+        <h2 className="card-title">{(locale === "ar" ? SECTION_LABEL[section.type] : SECTION_LABEL_EN[section.type])?.name}</h2>
+        <button className="icon-btn danger" onClick={onRemove} title={L("حذف القسم", "Delete the section")}>✕</button>
       </div>
 
       {section.type === "hero" && (
         <>
-          <Field label="سطر فوق العنوان"><Input value={p.eyebrow || ""} onChange={(e) => onPatch({ eyebrow: e.target.value })} /></Field>
-          <Field label="العنوان الرئيسي"><Input value={p.title || ""} onChange={(e) => onPatch({ title: e.target.value })} /></Field>
-          <Field label="الوصف"><Textarea rows={3} value={p.subtitle || ""} onChange={(e) => onPatch({ subtitle: e.target.value })} /></Field>
+          <Field label={L("سطر فوق العنوان", "The line above the title")}><Input value={p.eyebrow || ""} onChange={(e) => onPatch({ eyebrow: e.target.value })} /></Field>
+          <Field label={L("العنوان الرئيسي", "The main title")}><Input value={p.title || ""} onChange={(e) => onPatch({ title: e.target.value })} /></Field>
+          <Field label={L("الوصف", "Description")}><Textarea rows={3} value={p.subtitle || ""} onChange={(e) => onPatch({ subtitle: e.target.value })} /></Field>
           <div className="form-grid">
-            <Field label="زر رئيسي"><Input value={p.primaryLabel || ""} onChange={(e) => onPatch({ primaryLabel: e.target.value })} /></Field>
-            <Field label="رابط الزر"><Input dir="ltr" value={p.primaryHref || ""} onChange={(e) => onPatch({ primaryHref: e.target.value })} /></Field>
+            <Field label={L("زر رئيسي", "Primary button")}><Input value={p.primaryLabel || ""} onChange={(e) => onPatch({ primaryLabel: e.target.value })} /></Field>
+            <Field label={L("رابط الزر", "Button link")}><Input dir="ltr" value={p.primaryHref || ""} onChange={(e) => onPatch({ primaryHref: e.target.value })} /></Field>
           </div>
-          <Field label="صورة الواجهة (لينك)"><Input dir="ltr" value={p.image || ""} onChange={(e) => onPatch({ image: e.target.value })} /></Field>
+          <Field label={L("صورة الواجهة (لينك)", "Hero image (link)")}><Input dir="ltr" value={p.image || ""} onChange={(e) => onPatch({ image: e.target.value })} /></Field>
         </>
       )}
 
-      {section.type === "trust" && <Field label="الأرقام">{list("items", [{ k: "value", label: "الرقم" }, { k: "label", label: "الوصف" }])}</Field>}
+      {section.type === "trust" && <Field label={L("الأرقام", "The numbers")}>{list("items", [{ k: "value", label: L("الرقم", "The number") }, { k: "label", label: L("الوصف", "Description") }])}</Field>}
 
       {section.type === "categories" && (
         <>
-          <Field label="العنوان"><Input value={p.title || ""} onChange={(e) => onPatch({ title: e.target.value })} /></Field>
-          <Field label="التصنيفات">{list("items", [{ k: "title", label: "الاسم" }, { k: "hint", label: "وصف" }])}</Field>
+          <Field label={L("العنوان", "Title")}><Input value={p.title || ""} onChange={(e) => onPatch({ title: e.target.value })} /></Field>
+          <Field label={L("التصنيفات", "Categories")}>{list("items", [{ k: "title", label: L("الاسم", "Name") }, { k: "hint", label: "وصف" }])}</Field>
         </>
       )}
 
       {section.type === "courses" && (
         <>
-          <Field label="العنوان"><Input value={p.title || ""} onChange={(e) => onPatch({ title: e.target.value })} /></Field>
-          <Field label="الوصف"><Input value={p.subtitle || ""} onChange={(e) => onPatch({ subtitle: e.target.value })} /></Field>
-          <Field label="أقصى عدد كورسات"><Input inputMode="numeric" value={p.limit ?? 6} onChange={(e) => onPatch({ limit: Number(e.target.value) || 6 })} /></Field>
+          <Field label={L("العنوان", "Title")}><Input value={p.title || ""} onChange={(e) => onPatch({ title: e.target.value })} /></Field>
+          <Field label={L("الوصف", "Description")}><Input value={p.subtitle || ""} onChange={(e) => onPatch({ subtitle: e.target.value })} /></Field>
+          <Field label={L("أقصى عدد كورسات", "Maximum courses")}><Input inputMode="numeric" value={p.limit ?? 6} onChange={(e) => onPatch({ limit: Number(e.target.value) || 6 })} /></Field>
         </>
       )}
 
       {section.type === "about" && (
         <>
-          <Field label="العنوان"><Input value={p.title || ""} onChange={(e) => onPatch({ title: e.target.value })} /></Field>
-          <Field label="النص"><Textarea rows={5} value={p.body || ""} onChange={(e) => onPatch({ body: e.target.value })} /></Field>
-          <Field label="نقاط">{list("bullets", [{ k: "value", label: "نقطة" }])}</Field>
+          <Field label={L("العنوان", "Title")}><Input value={p.title || ""} onChange={(e) => onPatch({ title: e.target.value })} /></Field>
+          <Field label={L("النص", "Text")}><Textarea rows={5} value={p.body || ""} onChange={(e) => onPatch({ body: e.target.value })} /></Field>
+          <Field label={L("نقاط", "Bullets")}>{list("bullets", [{ k: "value", label: L("نقطة", "A point") }])}</Field>
         </>
       )}
 
       {section.type === "testimonials" && (
         <>
-          <Field label="العنوان"><Input value={p.title || ""} onChange={(e) => onPatch({ title: e.target.value })} /></Field>
-          <Field label="الآراء">{list("items", [{ k: "name", label: "الاسم" }, { k: "text", label: "النص", area: true }, { k: "rating", label: "التقييم ١-٥" }])}</Field>
+          <Field label={L("العنوان", "Title")}><Input value={p.title || ""} onChange={(e) => onPatch({ title: e.target.value })} /></Field>
+          <Field label={L("الآراء", "The reviews")}>{list("items", [{ k: "name", label: L("الاسم", "Name") }, { k: "text", label: "النص", area: true }, { k: "rating", label: L("التقييم ١-٥", "Rating 1-5") }])}</Field>
         </>
       )}
 
       {section.type === "faq" && (
         <>
-          <Field label="العنوان"><Input value={p.title || ""} onChange={(e) => onPatch({ title: e.target.value })} /></Field>
-          <Field label="الأسئلة">{list("items", [{ k: "q", label: "السؤال" }, { k: "a", label: "الإجابة", area: true }])}</Field>
+          <Field label={L("العنوان", "Title")}><Input value={p.title || ""} onChange={(e) => onPatch({ title: e.target.value })} /></Field>
+          <Field label={L("الأسئلة", "The questions")}>{list("items", [{ k: "q", label: L("السؤال", "Question") }, { k: "a", label: "الإجابة", area: true }])}</Field>
         </>
       )}
 
       {section.type === "blog" && (
         <>
-          <Field label="العنوان"><Input value={p.title || ""} onChange={(e) => onPatch({ title: e.target.value })} /></Field>
-          <Field label="المقالات">{list("items", [{ k: "title", label: "العنوان" }, { k: "excerpt", label: "مقتطف", area: true }, { k: "tag", label: "تصنيف" }])}</Field>
+          <Field label={L("العنوان", "Title")}><Input value={p.title || ""} onChange={(e) => onPatch({ title: e.target.value })} /></Field>
+          <Field label={L("المقالات", "The articles")}>{list("items", [{ k: "title", label: L("العنوان", "Title") }, { k: "excerpt", label: "مقتطف", area: true }, { k: "tag", label: L("تصنيف", "Tag") }])}</Field>
         </>
       )}
 
       {section.type === "cta" && (
         <>
-          <Field label="العنوان"><Input value={p.title || ""} onChange={(e) => onPatch({ title: e.target.value })} /></Field>
-          <Field label="النص"><Input value={p.body || ""} onChange={(e) => onPatch({ body: e.target.value })} /></Field>
+          <Field label={L("العنوان", "Title")}><Input value={p.title || ""} onChange={(e) => onPatch({ title: e.target.value })} /></Field>
+          <Field label={L("النص", "Text")}><Input value={p.body || ""} onChange={(e) => onPatch({ body: e.target.value })} /></Field>
           <div className="form-grid">
-            <Field label="نص الزر"><Input value={p.label || ""} onChange={(e) => onPatch({ label: e.target.value })} /></Field>
+            <Field label={L("نص الزر", "Button text")}><Input value={p.label || ""} onChange={(e) => onPatch({ label: e.target.value })} /></Field>
             <Field label="رابط الزر"><Input dir="ltr" value={p.href || ""} onChange={(e) => onPatch({ href: e.target.value })} /></Field>
           </div>
         </>
@@ -413,15 +431,15 @@ function SectionEditor({ section, onPatch, onToggle, onRemove }: { section: Sect
 
       {section.type === "newsletter" && (
         <>
-          <Field label="العنوان"><Input value={p.title || ""} onChange={(e) => onPatch({ title: e.target.value })} /></Field>
-          <Field label="النص"><Input value={p.body || ""} onChange={(e) => onPatch({ body: e.target.value })} /></Field>
+          <Field label={L("العنوان", "Title")}><Input value={p.title || ""} onChange={(e) => onPatch({ title: e.target.value })} /></Field>
+          <Field label={L("النص", "Text")}><Input value={p.body || ""} onChange={(e) => onPatch({ body: e.target.value })} /></Field>
         </>
       )}
 
       <div className="toggle-row">
         <label className="toggle">
           <input type="checkbox" checked={section.visible !== false} onChange={(e) => onToggle(e.target.checked)} />
-          <span>ظاهر في الصفحة</span>
+          <span>{L("ظاهر في الصفحة", "Visible on the page")}</span>
         </label>
       </div>
     </Card>
