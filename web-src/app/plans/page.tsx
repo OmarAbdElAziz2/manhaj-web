@@ -7,8 +7,11 @@ import { Badge, Button, Card, EmptyState, ErrorBox, Loading, Notice } from "@/co
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { PAYMENT_STATUS_LABEL, arDate, currencyLabel, money, moneyLabel, num } from "@/lib/format";
+import { useT } from "@/lib/i18n/provider";
 
 export default function PlansPage() {
+  const { t, locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
   const { auth, ready } = useAuth();
   const [tenant, setTenant] = useState<any>(null);
   const [invoices, setInvoices] = useState<any[]>([]);
@@ -85,26 +88,26 @@ export default function PlansPage() {
     <div className="pub-shell">
       <PublicHeader
         links={[
-          { href: "/", label: "الرئيسية" },
-          { href: "/contests", label: "المسابقات" },
-          { href: "/status", label: "الحالة" },
-          { href: "/start", label: "ابدأ مجانًا" },
+          { href: "/", label: L("الرئيسية", "Home") },
+          { href: "/contests", label: L("المسابقات", "Contests") },
+          { href: "/status", label: L("الحالة", "Status") },
+          { href: "/start", label: L("ابدأ مجانًا", "Start free") },
         ]}
-        cta={auth ? { href: auth.role === "teacher" ? "/dashboard/" : auth.role === "parent" ? "/parent/" : "/learn/", label: "لوحة التحكم" } : undefined}
+        cta={auth ? { href: auth.role === "teacher" ? "/dashboard/" : auth.role === "parent" ? "/parent/" : "/learn/", label: L("لوحة التحكم", "Dashboard") } : undefined}
       />
       <main className="pub-main">
         <div className="page-head">
           <div>
-            <h1>الباقات</h1>
-            <p>اختار اللي يناسب حجمك — كل الباقات فيها الموقع والكورسات والامتحانات.</p>
+            <h1>{L("الباقات", "Plans")}</h1>
+            <p>{L("اختار اللي يناسب حجمك — كل الباقات فيها الموقع والكورسات والامتحانات.", "Pick the size that fits you — every plan includes the site, courses and exams.")}</p>
           </div>
           {ready && auth && (
-            <Link href={auth.role === "teacher" ? "/dashboard/" : "/"} className="btn btn-ghost btn-sm">لوحة التحكم</Link>
+            <Link href={auth.role === "teacher" ? "/dashboard/" : "/"} className="btn btn-ghost btn-sm">{L("لوحة التحكم", "Dashboard")}</Link>
           )}
         </div>
 
         {loading ? (
-          <Loading text="بجيب بيانات باقتك…" />
+          <Loading text={L("بجيب بيانات باقتك…", "Loading your plan…")} />
         ) : error ? (
           <ErrorBox message={errorMessage(error)} onRetry={load} />
         ) : (
@@ -119,32 +122,32 @@ export default function PlansPage() {
               <Card className="card-flat" style={{ background: "var(--brand-soft)", marginBottom: "1rem" }}>
                 <div className="row-between">
                   <div>
-                    <div className="small bold">باقتك الحالية: {currentPlan.name}</div>
+                    <div className="small bold">{L("باقتك الحالية", "Your plan")}: {currentPlan.name}</div>
                     <div className="tiny muted">
-                      {num(tenant?.limits?.students || currentPlan.limits.students)} طالب ·{" "}
-                      {num(tenant?.limits?.courses || currentPlan.limits.courses)} كورس ·{" "}
-                      {num(tenant?.limits?.storageGb || currentPlan.limits.storageGb)} جيجا تخزين
+                      {num(tenant?.limits?.students || currentPlan.limits.students)} {L("طالب", "students")} ·{" "}
+                      {num(tenant?.limits?.courses || currentPlan.limits.courses)} {L("كورس", "courses")} ·{" "}
+                      {num(tenant?.limits?.storageGb || currentPlan.limits.storageGb)} {L("جيجا تخزين", "GB storage")}
                     </div>
                   </div>
-                  <Badge tone="brand">الحالية</Badge>
+                  <Badge tone="brand">{L("الحالية", "Current")}</Badge>
                 </div>
               </Card>
             ) : !auth ? (
               <Card className="card-flat" style={{ marginBottom: "1rem" }}>
                 <div className="row-between">
                   <div>
-                    <div className="small bold">عايز تعرف باقتك؟</div>
-                    <div className="tiny muted">سجّل دخولك كأستاذ عشان تشوف باقتك الحالية وفواتيرك.</div>
+                    <div className="small bold">{L("عايز تعرف باقتك؟", "Want to see your plan?")}</div>
+                    <div className="tiny muted">{L("سجّل دخولك كأستاذ عشان تشوف باقتك الحالية وفواتيرك.", "Sign in as a teacher to see your plan and invoices.")}</div>
                   </div>
-                  <Link href="/auth/" className="btn btn-primary btn-sm">دخول</Link>
+                  <Link href="/auth/" className="btn btn-primary btn-sm">{L("دخول", "Sign in")}</Link>
                 </div>
               </Card>
             ) : null}
 
             <div className="row" style={{ gap: ".5rem", marginBottom: "1rem", alignItems: "center" }}>
-              <span className="small muted">طريقة الدفع:</span>
-              <Button variant={cycle === "monthly" ? "primary" : "ghost"} size="sm" onClick={() => setCycle("monthly")}>شهري</Button>
-              <Button variant={cycle === "yearly" ? "primary" : "ghost"} size="sm" onClick={() => setCycle("yearly")}>سنوي (١٠ شهور)</Button>
+              <span className="small muted">{L("طريقة الدفع:", "Billing:")}</span>
+              <Button variant={cycle === "monthly" ? "primary" : "ghost"} size="sm" onClick={() => setCycle("monthly")}>{L("شهري", "Monthly")}</Button>
+              <Button variant={cycle === "yearly" ? "primary" : "ghost"} size="sm" onClick={() => setCycle("yearly")}>{L("سنوي (١٠ شهور)", "Yearly (10 months)")}</Button>
             </div>
 
             <div className="grid-3">
@@ -165,19 +168,19 @@ export default function PlansPage() {
                   >
                     <div className="row-between">
                       <h2 className="section-title">{p.name}</h2>
-                      {isCurrent ? <Badge tone="brand">باقتك الحالية</Badge> : p.isDefault ? <Badge tone="accent">البداية</Badge> : null}
+                      {isCurrent ? <Badge tone="brand">{L("باقتك الحالية", "Your plan")}</Badge> : p.isDefault ? <Badge tone="accent">{L("البداية", "Starter")}</Badge> : null}
                     </div>
                     <div>
-                      <strong style={{ fontSize: "1.7rem", color: "var(--brand)" }}>{price === 0 ? "مجانًا" : money(price)}</strong>
-                      {price > 0 && <span className="small muted"> {currencyLabel()} / {cycle === "yearly" ? "سنة" : "شهر"}</span>}
+                      <strong style={{ fontSize: "1.7rem", color: "var(--brand)" }}>{price === 0 ? L("مجانًا", "Free") : money(price)}</strong>
+                      {price > 0 && <span className="small muted"> {currencyLabel()} / {cycle === "yearly" ? L("سنة", "year") : L("شهر", "month")}</span>}
                     </div>
                     <div className="small muted">{p.tagline || ""}</div>
                     <ul className="stack-sm small" style={{ marginTop: ".35rem" }}>
                       <li className="row" style={{ gap: ".4rem" }}>
                         <span style={{ color: "var(--ok)" }}>✓</span>
                         <span>
-                          {p.limits?.courses ? `${num(p.limits.courses)} كورس` : "كورسات بلا حد"} ·{" "}
-                          {p.limits?.students ? `${num(p.limits.students)} طالب` : "طلاب بلا حد"}
+                          {p.limits?.courses ? `${num(p.limits.courses)} ${L("كورس", "courses")}` : L("كورسات بلا حد", "Unlimited courses")} ·{" "}
+                          {p.limits?.students ? `${num(p.limits.students)} ${L("طالب", "students")}` : L("طلاب بلا حد", "Unlimited students")}
                         </span>
                       </li>
                       {(allFeatures.length ? allFeatures : (p.features || [])).map((f: any) => {
@@ -198,7 +201,7 @@ export default function PlansPage() {
                         disabled={isCurrent || busy === p.slug || (price === 0 && !!currentPlanId)}
                         onClick={() => subscribe(p.slug, p.name)}
                       >
-                        {isCurrent ? "باقتك الحالية" : busy === p.slug ? "بيجهّز الدفع…" : price === 0 ? "ابدأ المجانية" : "اشترك"}
+                        {isCurrent ? L("باقتك الحالية", "Your plan") : busy === p.slug ? L("بيجهّز الدفع…", "Preparing payment…") : price === 0 ? L("ابدأ المجانية", "Start free") : L("اشترك", "Subscribe")}
                       </Button>
                     </div>
                   </Card>
@@ -208,10 +211,10 @@ export default function PlansPage() {
 
             <div className="grid-2" style={{ marginTop: "1rem", alignItems: "start" }}>
               <Card>
-                <h2 className="card-title">فواتيرك</h2>
+                <h2 className="card-title">{L("فواتيرك", "Your invoices")}</h2>
                 {!auth ? (
-                  <EmptyState title="سجّل دخولك عشان تشوف فواتيرك" action={<Link href="/auth/" className="btn btn-primary btn-sm">دخول</Link>}>
-                    الفواتير مرتبطة بحساب الأستاذ والأكاديمية.
+                  <EmptyState title={L("سجّل دخولك عشان تشوف فواتيرك", "Sign in to see your invoices")} action={<Link href="/auth/" className="btn btn-primary btn-sm">{L("دخول", "Sign in")}</Link>}>
+                    {L("الفواتير مرتبطة بحساب الأستاذ والأكاديمية.", "Invoices belong to the teacher account and the academy.")}
                   </EmptyState>
                 ) : invoices.length === 0 ? (
                   <EmptyState title="مفيش فواتير لسه">أول ما يبقى فيه اشتراك أو ترقية، الفاتورة هتظهر هنا.</EmptyState>
