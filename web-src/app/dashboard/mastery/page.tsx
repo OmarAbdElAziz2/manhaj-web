@@ -125,6 +125,11 @@ export default function MasteryPage() {
 
               <Card>
                 <h2 className="card-title">كل الموضوعات</h2>
+                {(report.topics || []).every((t: Any) => t.avg == null) && (
+                  <p className="tiny muted" style={{ marginTop: ".4rem" }}>
+                    الأرقام بتظهر بعد ما تربط أسئلة امتحان بمهارة، ويدخل الطالب الامتحان. المحاولات القديمة قبل الربط مش بتتحسب.
+                  </p>
+                )}
                 <div className="stack-sm" style={{ marginTop: ".6rem" }}>
                   {(report.topics || []).map((t: Any) => (
                     <div key={t.skillId} className="item-edit">

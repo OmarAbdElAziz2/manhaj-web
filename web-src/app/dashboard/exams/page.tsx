@@ -153,7 +153,7 @@ export default function ExamsPage() {
     setTagBusy(`${qIndex}`);
     setTagMap((prev) => ({ ...prev, [qIndex]: skillIds }));
     try {
-      await api("/skills", { method: "PUT", body: { examId: tagExam._id, qIndex, skillIds } });
+      await api("/skills", { method: "POST", body: { examId: tagExam._id, qIndex, skillIds } });
       setNotice({ tone: "ok", text: "ربط السؤال اتحفظ." });
     } catch (e) { setError(e); } finally { setTagBusy(""); }
   };
