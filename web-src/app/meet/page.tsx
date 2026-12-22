@@ -19,6 +19,7 @@ export default function MeetingRoomPage() {
   const [domain, setDomain] = useState(FALLBACK_DOMAIN);
   const [hostJoined, setHostJoined] = useState(true);
   const [role, setRole] = useState<string>("participant");
+  const [jwt, setJwt] = useState<string>("");
   const box = useRef<HTMLDivElement | null>(null);
   const apiRef = useRef<any>(null);
 
@@ -41,6 +42,7 @@ export default function MeetingRoomPage() {
         setDomain(res.domain || FALLBACK_DOMAIN);
         setRole(res.role || "participant");
         setHostJoined(res.hostJoined !== false);
+        setJwt(res.jwt || "");
         setState("ready");
       } catch (e: any) {
         setErr(errorMessage(e));
@@ -58,6 +60,7 @@ export default function MeetingRoomPage() {
       if (!Jitsi || !box.current || disposed) return;
       apiRef.current = new Jitsi(domain, {
         roomName: room,
+        ...(jwt ? { jwt } : {}),
         parentNode: box.current,
         width: "100%",
         height: "100%",
@@ -92,7 +95,7 @@ export default function MeetingRoomPage() {
       try { apiRef.current?.dispose?.(); } catch {}
       apiRef.current = null;
     };
-  }, [state, provider, room, auth, domain]);
+  }, [state, provider, room, auth, domain, jwt]);
 
   if (!ready || state === "loading") return <Loading text="بنجهّز الغرفة…" />;
 
