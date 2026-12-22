@@ -29,6 +29,7 @@ type Tab = "wallet" | "coupons" | "invoices";
 export default function MoneyPage() {
   const { ready, authed, denied } = useRequireAuth(["teacher"]);
   const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
   const [tab, setTab] = useState<Tab>("wallet");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<any>(null);
@@ -91,7 +92,7 @@ export default function MoneyPage() {
     setPayoutError(null);
     const amount = Number(payoutAmount);
     if (!amount || amount <= 0) {
-      setNotice({ tone: "error", text: "اكتب مبلغ صحيح أكبر من صفر." });
+      setNotice({ tone: "error", text: L("اكتب مبلغ صحيح أكبر من صفر.", "Write a valid amount above zero.") });
       return;
     }
     setPayoutBusy(true);
@@ -102,7 +103,7 @@ export default function MoneyPage() {
       });
       setNotice({
         tone: "ok",
-        text: res.already ? "طلب التحويل ده كان متسجل قبل كده." : "طلب التحويل اتسجل وهيراجعه فريق المنصة.",
+        text: res.already ? L("طلب التحويل ده كان متسجل قبل كده.", "This payout request was already recorded.") : L("طلب التحويل اتسجل وهيراجعه فريق المنصة.", "The payout request is recorded and the platform team will review it."),
       });
       setPayoutAmount("");
       setPayoutNote("");
@@ -189,11 +190,11 @@ export default function MoneyPage() {
     setCouponError(null);
     const v = Number(cValue);
     if (!cValue || !Number.isFinite(v) || v <= 0) {
-      setNotice({ tone: "error", text: "اكتب قيمة خصم أكبر من صفر — نسبة أو مبلغ." });
+      setNotice({ tone: "error", text: L("اكتب قيمة خصم أكبر من صفر — نسبة أو مبلغ.", "Write a discount above zero — a percentage or an amount.") });
       return;
     }
     if (cType === "percent" && v > 100) {
-      setNotice({ tone: "error", text: "النسبة مابتعديش ١٠٠٪." });
+      setNotice({ tone: "error", text: L("النسبة مابتعديش ١٠٠٪.", "The percentage cannot exceed 100%.") });
       return;
     }
     setCouponBusy(true);
@@ -210,7 +211,7 @@ export default function MoneyPage() {
       if (cExpires) body.expiresAt = new Date(cExpires).toISOString();
       if (cScope === "course") body.courseId = cCourseId;
       await api<any>("/coupons", { method: "POST", body });
-      setNotice({ tone: "ok", text: "الكوبون اتعمل." });
+      setNotice({ tone: "ok", text: L("الكوبون اتعمل.", "The coupon is created.") });
       setShowCouponForm(false);
       resetCouponForm();
       const cp = await api<any>("/coupons");
@@ -232,7 +233,7 @@ export default function MoneyPage() {
       const res = await api<any>("/payments/confirm", { method: "POST", body: { paymentId: paymentId.trim() } });
       setNotice({
         tone: "ok",
-        text: res.already ? "الدفعة كانت مؤكدة قبل كده." : `الدفعة اتأكدت. الصافي: ${moneyLabel(res.wallet?.net ?? 0)}`,
+        text: res.already ? L("الدفعة كانت مؤكدة قبل كده.", "This payment was already confirmed.") : L(`الدفعة اتأكدت. الصافي: ${moneyLabel(res.wallet?.net ?? 0)}`, `The payment is confirmed. Net: ${moneyLabel(res.wallet?.net ?? 0)}`),
       });
       setPaymentId("");
       await load();
@@ -245,23 +246,23 @@ export default function MoneyPage() {
   };
 
   if (!ready || !authed || denied) {
-    return <Guard ready={ready} authed={authed} denied={denied} roleLabel="المدرس">{null}</Guard>;
+    return <Guard ready={ready} authed={authed} denied={denied} roleLabel={L("المدرس", "Teacher")}>{null}</Guard>;
   }
-  if (loading) return <Loading text="بجيب بيانات المحفظة…" />;
+  if (loading) return <Loading text={L("بجيب بيانات المحفظة…", "Loading the wallet…")} />;
   if (error) return <ErrorBox message={errorMessage(error)} onRetry={load} />;
 
   const entries: any[] = wallet?.entries || [];
   const payouts: any[] = wallet?.payouts || [];
   const topup = async () => {
     const amount = Number(topupAmount);
-    if (!Number.isFinite(amount) || amount < 50) { setNotice({ tone: "error", text: "أقل مبلغ للشحن ٥٠ جنيه." }); return; }
+    if (!Number.isFinite(amount) || amount < 50) { setNotice({ tone: "error", text: L("أقل مبلغ للشحن ٥٠ جنيه.", "The smallest top-up is 50 EGP.") }); return; }
     setTopupBusy(true); setNotice(null);
     try {
       const res = await api<any>("/wallet/topup", { method: "POST", body: { amount, idempotencyKey: newIdempotencyKey("topup") } });
       const id = res?.intent?._id || res?.intent?.id;
       if (res?.checkoutUrl && /^https?:\/\//.test(String(res.checkoutUrl))) { window.location.href = res.checkoutUrl; return; }
       if (id) { window.location.href = `${"/manhaj-web"}/pay/?i=${id}`; return; }
-      setNotice({ tone: "error", text: "مقدرناش نعمل طلب الشحن." });
+      setNotice({ tone: "error", text: L("مقدرناش نعمل طلب الشحن.", "We could not create the top-up request.") });
     } catch (e: any) {
       setNotice({ tone: "error", text: errorMessage(e) });
     } finally {
@@ -274,9 +275,9 @@ export default function MoneyPage() {
   return (
     <div className="stack">
       <PageHeader
-        title="المحفظة والكوبونات"
-        subtitle="تابع مبيعاتك، اطلب تحويل أرباحك، واعمل كوبونات خصم لطلابك."
-        actions={<Button variant="ghost" onClick={load}>تحديث</Button>}
+        title={L("المحفظة والكوبونات", "Wallet and coupons")}
+        subtitle={L("تابع مبيعاتك، اطلب تحويل أرباحك، واعمل كوبونات خصم لطلابك.", "Follow your sales, request a payout of your earnings, and create discount coupons for your students.")}
+        actions={<Button variant="ghost" onClick={load}>{L("تحديث", "Refresh")}</Button>}
       />
 
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
@@ -285,45 +286,45 @@ export default function MoneyPage() {
         active={tab}
         onChange={setTab}
         tabs={[
-          { id: "wallet", label: "المحفظة والتحويلات" },
-          { id: "coupons", label: "الكوبونات" },
-          { id: "invoices", label: "الفواتير" },
+          { id: "wallet", label: L("المحفظة والتحويلات", "Wallet and payouts") },
+          { id: "coupons", label: L("الكوبونات", "Coupons") },
+          { id: "invoices", label: L("الفواتير", "Invoices") },
         ]}
       />
 
       {tab === "wallet" && (
         <div className="stack">
           <div className="stat-grid">
-            <Stat label="الرصيد الكلي" value={`${moneyLabel(wallet?.balance)}`} hint="مجموع كل الحركات" accent />
-            <Stat label="المتاح للتحويل" value={`${moneyLabel(wallet?.available)}`} hint="بعد خصم الطلبات المعلقة" />
-            <Stat label="محجوز في طلبات" value={`${moneyLabel(wallet?.held)}`} hint="طلبات قيد المراجعة" />
-            <Stat label="إجمالي المبيعات" value={`${moneyLabel(wallet?.grossSales)}`} hint={`عمولة المنصة: ${moneyLabel(wallet?.commission)}`} />
+            <Stat label={L("الرصيد الكلي", "Total balance")} value={`${moneyLabel(wallet?.balance)}`} hint={L("مجموع كل الحركات", "the sum of every entry")} accent />
+            <Stat label={L("المتاح للتحويل", "Available for payout")} value={`${moneyLabel(wallet?.available)}`} hint={L("بعد خصم الطلبات المعلقة", "after the pending requests")} />
+            <Stat label={L("محجوز في طلبات", "Held in requests")} value={`${moneyLabel(wallet?.held)}`} hint={L("طلبات قيد المراجعة", "requests under review")} />
+            <Stat label={L("إجمالي المبيعات", "Total sales")} value={`${moneyLabel(wallet?.grossSales)}`} hint={`${L("عمولة المنصة", "Platform commission")}: ${moneyLabel(wallet?.commission)}`} />
           </div>
 
           {wallet?.transferConnected === false && (
             <Notice tone="warn">
-              {wallet?.note || "تحويل الأموال غير موصول حاليًا. طلبات التحويل بتتسجل للمراجعة والتسوية اليدوية."}
+              {wallet?.note || L("تحويل الأموال غير موصول حاليًا. طلبات التحويل بتتسجل للمراجعة والتسوية اليدوية.", "Money transfer is not connected yet. Payout requests are recorded for review and manual settlement.")}
             </Notice>
           )}
 
           <div className="grid-2" style={{ alignItems: "start" }}>
             <Card>
-              <h2 className="card-title">شحن المحفظة</h2>
-              <p className="card-sub" style={{ marginBottom: ".8rem" }}>تشحن رصيد من بوابة الدفع — الرصيد بيزيد بعد تأكيد الدفع وبيتسجل في الدفتر.</p>
+              <h2 className="card-title">{L("شحن المحفظة", "Top up the wallet")}</h2>
+              <p className="card-sub" style={{ marginBottom: ".8rem" }}>{L("تشحن رصيد من بوابة الدفع — الرصيد بيزيد بعد تأكيد الدفع وبيتسجل في الدفتر.", "You top up through the payment gateway — the balance grows after the payment is confirmed and is recorded in the ledger.")}</p>
               <div className="stack-sm">
-                <Field label="المبلغ (ج.م)" hint="أقل مبلغ ٥٠ جنيه">
+                <Field label={L("المبلغ (ج.م)", "Amount (EGP)")} hint={L("أقل مبلغ ٥٠ جنيه", "the smallest amount is 50 EGP")}>
                   <Input dir="ltr" type="number" min={50} step={10} value={topupAmount} onChange={(e) => setTopupAmount(e.target.value)} />
                 </Field>
-                <Button onClick={topup} disabled={topupBusy}>{topupBusy ? "بيجهّز الدفع…" : "اشحن وادفع"}</Button>
+                <Button onClick={topup} disabled={topupBusy}>{topupBusy ? L("بيجهّز الدفع…", "Preparing the payment…") : L("اشحن وادفع", "Top up and pay")}</Button>
               </div>
             </Card>
             <Card>
-              <h2 className="card-title">طلب تحويل</h2>
+              <h2 className="card-title">{L("طلب تحويل", "A payout request")}</h2>
               <p className="card-sub" style={{ marginBottom: ".8rem" }}>
                 المتاح للتحويل حاليًا: <strong>{moneyLabel(wallet?.available)}</strong>
               </p>
               <form onSubmit={requestPayout} className="stack-sm">
-                <Field label="المبلغ (ج.م)" error={fieldError(payoutError, "amount")}>
+                <Field label={L("المبلغ (ج.م)", "Amount (EGP)")} error={fieldError(payoutError, "amount")}>
                   <Input
                     type="number"
                     step="0.01"
@@ -335,28 +336,28 @@ export default function MoneyPage() {
                     required
                   />
                 </Field>
-                <Field label="ملاحظة (اختياري)">
-                  <Textarea rows={2} value={payoutNote} onChange={(e) => setPayoutNote(e.target.value)} placeholder="اسم البنك أو المحفظة أو أي ملاحظة" />
+                <Field label={L("ملاحظة (اختياري)", "Note (optional)")}>
+                  <Textarea rows={2} value={payoutNote} onChange={(e) => setPayoutNote(e.target.value)} placeholder={L("اسم البنك أو المحفظة أو أي ملاحظة", "The bank or wallet name, or any note")} />
                 </Field>
                 <div className="form-actions">
                   <Button type="submit" disabled={payoutBusy || available <= 0}>
-                    {payoutBusy ? "بيتسجل…" : "طلب تحويل"}
+                    {payoutBusy ? L("بيتسجل…", "Recording…") : L("طلب تحويل", "Request a payout")}
                   </Button>
-                  {available <= 0 && <span className="tiny muted">مفيش رصيد متاح للتحويل حاليًا.</span>}
+                  {available <= 0 && <span className="tiny muted">{L("مفيش رصيد متاح للتحويل حاليًا.", "Nothing is available for payout right now.")}</span>}
                 </div>
               </form>
             </Card>
 
             <Card>
-              <h2 className="card-title">طلبات التحويل</h2>
+              <h2 className="card-title">{L("طلبات التحويل", "Payout requests")}</h2>
               <div style={{ marginTop: ".6rem" }}>
                 {payouts.length === 0 ? (
-                  <EmptyState title="مفيش طلبات تحويل">أول ما تعمل طلب تحويل هيظهر هنا بحالته.</EmptyState>
+                  <EmptyState title={L("مفيش طلبات تحويل", "No payout requests")}>{L("أول ما تعمل طلب تحويل هيظهر هنا بحالته.", "Once you request a payout it shows here with its status.")}</EmptyState>
                 ) : (
                   <div className="table-wrap">
                     <table className="table" style={{ minWidth: 420 }}>
                       <thead>
-                        <tr><th>التاريخ</th><th>المبلغ</th><th>الحالة</th><th>ملاحظة</th></tr>
+                        <tr><th>{L("التاريخ", "Date")}</th><th>{L("المبلغ", "Amount")}</th><th>{L("الحالة", "Status")}</th><th>{L("ملاحظة", "Note")}</th></tr>
                       </thead>
                       <tbody>
                         {payouts.map((p) => (
@@ -380,15 +381,15 @@ export default function MoneyPage() {
           </div>
 
           <Card>
-            <h2 className="card-title">آخر الحركات المالية</h2>
+            <h2 className="card-title">{L("آخر الحركات المالية", "Recent ledger entries")}</h2>
             <div style={{ marginTop: ".6rem" }}>
               {entries.length === 0 ? (
-                <EmptyState title="مفيش حركات مالية لسه">الحركات بتتسجل أول ما يدفع طالب في كورس.</EmptyState>
+                <EmptyState title={L("مفيش حركات مالية لسه", "No entries yet")}>{L("الحركات بتتسجل أول ما يدفع طالب في كورس.", "Entries are recorded as soon as a student pays for a course.")}</EmptyState>
               ) : (
                 <div className="table-wrap">
                   <table className="table" style={{ minWidth: 520 }}>
                     <thead>
-                      <tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th><th>البيان</th></tr>
+                      <tr><th>{L("التاريخ", "Date")}</th><th>{L("النوع", "Type")}</th><th>{L("المبلغ", "Amount")}</th><th>{L("البيان", "Description")}</th></tr>
                     </thead>
                     <tbody>
                       {entries.map((en) => (
@@ -415,11 +416,11 @@ export default function MoneyPage() {
           <Card>
             <div className="row-between">
               <div>
-                <h2 className="card-title">كوبونات الخصم</h2>
-                <p className="card-sub">كوبونات بالنسبة أو بمبلغ ثابت، على كل الكورسات أو كورس محدد.</p>
+                <h2 className="card-title">{L("كوبونات الخصم", "Discount coupons")}</h2>
+                <p className="card-sub">{L("كوبونات بالنسبة أو بمبلغ ثابت، على كل الكورسات أو كورس محدد.", "Coupons by percentage or a fixed amount, on every course or one course.")}</p>
               </div>
               <Button onClick={() => { setShowCouponForm((v) => !v); if (showCouponForm) resetCouponForm(); }}>
-                {showCouponForm ? "إلغاء" : "كوبون جديد"}
+                {showCouponForm ? L("إلغاء", "Cancel") : L("كوبون جديد", "New coupon")}
               </Button>
             </div>
           </Card>
@@ -428,39 +429,39 @@ export default function MoneyPage() {
             <Card>
               <form onSubmit={createCoupon} className="stack-sm">
                 <div className="form-grid">
-                  <Field label="كود الكوبون" error={fieldError(couponError, "code")}>
+                  <Field label={L("كود الكوبون", "Coupon code")} error={fieldError(couponError, "code")}>
                     <Input value={cCode} onChange={(e) => setCCode(e.target.value.toUpperCase())} placeholder="NOOR10" dir="ltr" required />
                   </Field>
-                  <Field label="نوع الخصم">
+                  <Field label={L("نوع الخصم", "Discount type")}>
                     <Select value={cType} onChange={(e) => setCType(e.target.value as "percent" | "fixed")}>
-                      <option value="percent">نسبة مئوية ٪</option>
-                      <option value="fixed">مبلغ ثابت ج.م</option>
+                      <option value="percent">{L("نسبة مئوية ٪", "A percentage %")}</option>
+                      <option value="fixed">{L("مبلغ ثابت ج.م", "A fixed amount (EGP)")}</option>
                     </Select>
                   </Field>
-                  <Field label={cType === "percent" ? "النسبة ٪" : "المبلغ (ج.م)"} error={fieldError(couponError, "value")}>
+                  <Field label={cType === "percent" ? L("النسبة ٪", "Percentage %") : L("المبلغ (ج.م)", "Amount (EGP)")} error={fieldError(couponError, "value")}>
                     <Input type="number" min="0.01" step="0.01" value={cValue} onChange={(e) => setCValue(e.target.value)} required />
                   </Field>
                   {cType === "percent" && (
-                    <Field label="أقصى خصم (ج.م، اختياري)">
-                      <Input type="number" min="0" value={cCap} onChange={(e) => setCCap(e.target.value)} placeholder="بدون سقف" />
+                    <Field label={L("أقصى خصم (ج.م، اختياري)", "Maximum discount (EGP, optional)")}>
+                      <Input type="number" min="0" value={cCap} onChange={(e) => setCCap(e.target.value)} placeholder={L("بدون سقف", "no cap")} />
                     </Field>
                   )}
-                  <Field label="عدد الاستخدامات">
+                  <Field label={L("عدد الاستخدامات", "Number of uses")}>
                     <Input type="number" min="1" value={cLimit} onChange={(e) => setCLimit(e.target.value)} required />
                   </Field>
-                  <Field label="تاريخ الانتهاء (اختياري)">
+                  <Field label={L("تاريخ الانتهاء (اختياري)", "Expiry date (optional)")}>
                     <Input type="datetime-local" value={cExpires} onChange={(e) => setCExpires(e.target.value)} />
                   </Field>
-                  <Field label="يطبّق على">
+                  <Field label={L("يطبّق على", "Applies to")}>
                     <Select value={cScope} onChange={(e) => setCScope(e.target.value as "all" | "course")}>
-                      <option value="all">كل الكورسات</option>
-                      <option value="course">كورس محدد</option>
+                      <option value="all">{L("كل الكورسات", "Every course")}</option>
+                      <option value="course">{L("كورس محدد", "One course")}</option>
                     </Select>
                   </Field>
                   {cScope === "course" && (
-                    <Field label="الكورس" error={fieldError(couponError, "courseId")}>
+                    <Field label={L("الكورس", "Course")} error={fieldError(couponError, "courseId")}>
                       <Select value={cCourseId} onChange={(e) => setCCourseId(e.target.value)} required>
-                        <option value="">اختار الكورس</option>
+                        <option value="">{L("اختار الكورس", "Pick the course")}</option>
                         {courses.map((c) => <option key={String(c.id || c._id)} value={String(c.id || c._id)}>{c.title}</option>)}
                       </Select>
                     </Field>
@@ -471,15 +472,15 @@ export default function MoneyPage() {
                   الكوبون مفعّل
                 </label>
                 <div className="form-actions">
-                  <Button type="submit" disabled={couponBusy}>{couponBusy ? "بيتحفظ…" : "حفظ الكوبون"}</Button>
-                  <Button type="button" variant="ghost" onClick={() => { setShowCouponForm(false); resetCouponForm(); }}>إلغاء</Button>
+                  <Button type="submit" disabled={couponBusy}>{couponBusy ? L("بيتحفظ…", "Saving…") : L("حفظ الكوبون", "Save the coupon")}</Button>
+                  <Button type="button" variant="ghost" onClick={() => { setShowCouponForm(false); resetCouponForm(); }}>{L("إلغاء", "Cancel")}</Button>
                 </div>
               </form>
             </Card>
           )}
 
           {coupons.length === 0 ? (
-            <EmptyState title="مفيش كوبونات لسه" action={<Button size="sm" onClick={() => setShowCouponForm(true)}>اعمل أول كوبون</Button>}>
+            <EmptyState title={L("مفيش كوبونات لسه", "No coupons yet")} action={<Button size="sm" onClick={() => setShowCouponForm(true)}>{L("اعمل أول كوبون", "Create the first coupon")}</Button>}>
               الكوبونات بتساعدك تجذب طلاب جداد أو تكافئ طلابك الحاليين.
             </EmptyState>
           ) : (
@@ -487,7 +488,7 @@ export default function MoneyPage() {
               <div className="table-wrap">
                 <table className="table" style={{ minWidth: 620 }}>
                   <thead>
-                    <tr><th>الكود</th><th>الخصم</th><th>النطاق</th><th>الاستخدام</th><th>الانتهاء</th><th>الحالة</th><th>إجراءات</th></tr>
+                    <tr><th>{L("الكود", "Code")}</th><th>{L("الخصم", "Discount")}</th><th>{L("النطاق", "Scope")}</th><th>{L("الاستخدام", "Uses")}</th><th>{L("الانتهاء", "Expiry")}</th><th>{L("الحالة", "Status")}</th><th>{L("إجراءات", "Actions")}</th></tr>
                   </thead>
                   <tbody>
                     {coupons.map((c) => (
@@ -499,11 +500,11 @@ export default function MoneyPage() {
                         </td>
                         <td className="small">
                           {c.scope === "course"
-                            ? (courses.find((x) => String(x.id || x._id) === String(c.courseId))?.title || "كورس محدد")
-                            : "كل الكورسات"}
+                            ? (courses.find((x) => String(x.id || x._id) === String(c.courseId))?.title || L("كورس محدد", "one course"))
+                            : L("كل الكورسات", "every course")}
                         </td>
                         <td className="tabular small">{num(c.usedCount || 0)} / {num(c.usageLimit || 0)}</td>
-                        <td className="small muted">{c.expiresAt ? arDate(c.expiresAt) : "بدون انتهاء"}</td>
+                        <td className="small muted">{c.expiresAt ? arDate(c.expiresAt) : L("بدون انتهاء", "no expiry")}</td>
                         <td>
                           <Badge tone={couponState(c).tone as any}>{couponState(c).label}</Badge>
                         </td>
@@ -542,51 +543,51 @@ export default function MoneyPage() {
           <PendingPayments onDone={load} />
           <div className="grid-2" style={{ alignItems: "start" }}>
             <Card>
-              <h2 className="card-title">تأكيد دفعة</h2>
+              <h2 className="card-title">{L("تأكيد دفعة", "Confirm a payment")}</h2>
               <p className="card-sub" style={{ marginBottom: ".8rem" }}>
                 لو الدفع تم يدويًا (كاش أو تحويل) وأكّدته مع الطالب، دخّل رقم الدفعة هنا عشان تتسجل في الفواتير والمحفظة.
               </p>
               <form onSubmit={confirmPayment} className="stack-sm">
-                <Field label="رقم الدفعة (Payment ID)" error={fieldError(confirmError, "paymentId")}>
+                <Field label={L("رقم الدفعة (Payment ID)", "Payment ID")} error={fieldError(confirmError, "paymentId")}>
                   <Input value={paymentId} onChange={(e) => setPaymentId(e.target.value)} placeholder="مثال: 6a3f…" dir="ltr" required />
                 </Field>
                 <div className="form-actions">
                   <Button type="submit" disabled={confirmBusy || !paymentId.trim()}>
-                    {confirmBusy ? "بيتأكد…" : "تأكيد الدفعة"}
+                    {confirmBusy ? L("بيتأكد…", "Confirming…") : L("تأكيد الدفعة", "Confirm the payment")}
                   </Button>
                 </div>
               </form>
             </Card>
 
             <Card>
-              <h2 className="card-title">ملخص الفواتير</h2>
+              <h2 className="card-title">{L("ملخص الفواتير", "Invoice summary")}</h2>
               <dl className="kv" style={{ marginTop: ".6rem" }}>
-                <dt>عدد الفواتير</dt><dd>{num(invoices.length)}</dd>
-                <dt>المدفوع</dt><dd>{num(invoices.filter((i) => i.status === "paid").length)}</dd>
-                <dt>المعلق</dt><dd>{num(invoices.filter((i) => i.status === "pending").length)}</dd>
-                <dt>إجمالي القيمة</dt><dd>{moneyLabel(invoices.reduce((n, i) => n + Number(i.amount || 0), 0))}م</dd>
+                <dt>{L("عدد الفواتير", "Invoices")}</dt><dd>{num(invoices.length)}</dd>
+                <dt>{L("المدفوع", "Paid")}</dt><dd>{num(invoices.filter((i) => i.status === "paid").length)}</dd>
+                <dt>{L("المعلق", "Pending")}</dt><dd>{num(invoices.filter((i) => i.status === "pending").length)}</dd>
+                <dt>{L("إجمالي القيمة", "Total value")}</dt><dd>{moneyLabel(invoices.reduce((n, i) => n + Number(i.amount || 0), 0))}</dd>
               </dl>
             </Card>
           </div>
 
           <Card>
             <div className="row-between" style={{ marginBottom: ".6rem" }}>
-              <h2 className="card-title" style={{ marginBottom: 0 }}>فواتير الأكاديمية</h2>
+              <h2 className="card-title" style={{ marginBottom: 0 }}>{L("فواتير الأكاديمية", "Academy invoices")}</h2>
               <Badge>{num(invoices.length)} فاتورة</Badge>
             </div>
             {invoices.length === 0 ? (
-              <EmptyState title="مفيش فواتير لسه">الفواتير بتظهر تلقائيًا أول ما الطلاب يشتروا كورسات.</EmptyState>
+              <EmptyState title={L("مفيش فواتير لسه", "No invoices yet")}>{L("الفواتير بتظهر تلقائيًا أول ما الطلاب يشتروا كورسات.", "Invoices appear automatically once students buy courses.")}</EmptyState>
             ) : (
               <div className="table-wrap">
                 <table className="table" style={{ minWidth: 500 }}>
                   <thead>
-                    <tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th><th>الحالة</th></tr>
+                    <tr><th>{L("التاريخ", "Date")}</th><th>{L("البيان", "Description")}</th><th>{L("المبلغ", "Amount")}</th><th>{L("الحالة", "Status")}</th></tr>
                   </thead>
                   <tbody>
                     {invoices.map((inv) => (
                       <tr key={String(inv._id)}>
                         <td className="small muted">{arDate(inv.createdAt)}</td>
-                        <td>{inv.title || "اشتراك كورس"}</td>
+                        <td>{inv.title || L("اشتراك كورس", "Course subscription")}</td>
                         <td className="tabular bold">{moneyLabel(inv.amount)}</td>
                         <td>
                           <Badge tone={inv.status === "paid" ? "ok" : inv.status === "failed" || inv.status === "refunded" ? "danger" : "warn"}>
@@ -604,7 +605,7 @@ export default function MoneyPage() {
       )}
 
       <p className="tiny muted">
-        محتاج تعدل باقة أكاديميتك؟ <Link href="/plans" style={{ color: "var(--brand)" }} className="bold">شوف الباقات</Link>
+        {L("محتاج تعدل باقة أكاديميتك؟", "Need to change your academy plan?")} <Link href="/plans" style={{ color: "var(--brand)" }} className="bold">{L("شوف الباقات", "See the plans")}</Link>
       </p>
     </div>
   );
@@ -613,6 +614,8 @@ export default function MoneyPage() {
 
 /** طلبات الدفع المعلّقة: الطالب بيطلب، والمدرس بيأكد بضغطة */
 function PendingPayments({ onDone }: { onDone: () => void }) {
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
   const [items, setItems] = React.useState<any[]>([]);
   const [busy, setBusy] = React.useState<string>("");
   const [note, setNote] = React.useState<string>("");
@@ -627,7 +630,7 @@ function PendingPayments({ onDone }: { onDone: () => void }) {
     setBusy(id); setNote("");
     try {
       await api<any>("/payments/confirm", { method: "POST", body: { paymentId: id } });
-      setNote("الدفعة اتأكدت والكورس اتفتح للطالب.");
+      setNote(L("الدفعة اتأكدت والكورس اتفتح للطالب.", "The payment is confirmed and the course is open to the student."));
       await new Promise((r) => setTimeout(r, 700));
       await loadPays();
       onDone();
@@ -636,22 +639,22 @@ function PendingPayments({ onDone }: { onDone: () => void }) {
   return (
     <Card>
       <div className="row-between">
-        <h2 className="card-title" style={{ marginBottom: 0 }}>طلبات بانتظار التأكيد</h2>
-        <Badge tone={items.length ? "warn" : "ok"}>{items.length ? `${num(items.length)} طلب` : "مفيش طلبات"}</Badge>
+        <h2 className="card-title" style={{ marginBottom: 0 }}>{L("طلبات بانتظار التأكيد", "Requests waiting for confirmation")}</h2>
+        <Badge tone={items.length ? "warn" : "ok"}>{items.length ? L(`${num(items.length)} طلب`, `${num(items.length)} requests`) : L("مفيش طلبات", "No requests")}</Badge>
       </div>
       {note && <Notice tone="ok">{note}</Notice>}
       {items.length === 0 ? (
-        <p className="small muted" style={{ marginTop: ".5rem" }}>لما طالب يطلب اشتراك، الطلب بيظهر هنا وتأكيده بيفتح الكورس له.</p>
+        <p className="small muted" style={{ marginTop: ".5rem" }}>{L("لما طالب يطلب اشتراك، الطلب بيظهر هنا وتأكيده بيفتح الكورس له.", "When a student asks to subscribe the request shows here, and confirming it opens the course for them.")}</p>
       ) : (
         <div className="stack-sm" style={{ marginTop: ".6rem" }}>
           {items.map((p) => (
             <div key={p.id} className="item-edit" style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
               <div>
                 <strong className="small">{p.studentName} — {p.courseTitle}</strong>
-                <div className="tiny muted">{moneyLabel(p.amount)} · {p.method === "instapay" ? "إنستاباي" : p.method} · {p.reference}</div>
+                <div className="tiny muted">{moneyLabel(p.amount)} · {p.method === "instapay" ? L("إنستاباي", "InstaPay") : p.method} · {p.reference}</div>
               </div>
               <Button size="sm" onClick={() => confirm(p.id)} disabled={busy === p.id}>
-                {busy === p.id ? "بيتأكد…" : "تأكيد الدفع وفتح الكورس"}
+                {busy === p.id ? L("بيتأكد…", "Confirming…") : L("تأكيد الدفع وفتح الكورس", "Confirm the payment and open the course")}
               </Button>
             </div>
           ))}
