@@ -298,8 +298,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       if (cached.features) applyFeatures(cached.features);
       if (cached.plans) setPlanNames(cached.plans);
     } else {
-      Promise.all([api<any>("/features").catch(() => null), api<any>("/plans", { token: null }).catch(() => null)])
-        .then(([fr, pr]) => {
+      // طلب واحد بدل اتنين: الميزات والباقات مع بعض في نفس الـcold start
+      api<any>("/bundle?p=features,plans").catch(() => null)
+        .then((b: any) => {
+          const fr = b?.parts?.features || null;
+          const pr = b?.parts?.plans || null;
           const plans = pr ? Object.fromEntries((pr.plans || []).map((p: any) => [p.slug, p.name])) : null;
           if (fr) applyFeatures(fr);
           if (plans) setPlanNames(plans);
