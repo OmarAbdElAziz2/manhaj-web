@@ -303,7 +303,7 @@ export default function MoneyPage() {
 
           {wallet?.transferConnected === false && (
             <Notice tone="warn">
-              {wallet?.note || L("تحويل الأموال غير موصول حاليًا. طلبات التحويل بتتسجل للمراجعة والتسوية اليدوية.", "Money transfer is not connected yet. Payout requests are recorded for review and manual settlement.")}
+              {L(wallet?.note || "", wallet?.noteEn || wallet?.note || "") || L("تحويل الأموال غير موصول حاليًا. طلبات التحويل بتتسجل للمراجعة والتسوية اليدوية.", "Money transfer is not connected yet. Payout requests are recorded for review and manual settlement.")}
             </Notice>
           )}
 
@@ -397,7 +397,7 @@ export default function MoneyPage() {
                           <td className="small muted">{arDateTime(en.at || en.createdAt)}</td>
                           <td><Badge tone={en.type === "sale" ? "ok" : en.type === "commission" || en.type === "payout" ? "warn" : "default"}>{(locale === "ar" ? LEDGER_TYPE_LABEL[en.type] : LEDGER_TYPE_LABEL_EN[en.type]) || en.type}</Badge></td>
                           <td className={`tabular bold ${Number(en.amountEgp) < 0 ? "muted" : "ok"}`} style={Number(en.amountEgp) < 0 ? undefined : { color: "var(--ok)" }}>
-                            {Number(en.amountEgp) < 0 ? "−" : "+"}{moneyLabel(Math.abs(Number(en.amountEgp || 0)))}م
+                            {Number(en.amountEgp) < 0 ? "−" : "+"}{moneyLabel(Math.abs(Number(en.amountEgp || 0)))}
                           </td>
                           <td className="small muted">{systemTextLabel(en.note, locale) || "—"}</td>
                         </tr>

@@ -238,7 +238,7 @@ export default function MePage() {
       ) : (
         <>
           <div className="stat-grid">
-            <Stat label={t("me.level")} value={num(profile?.profile?.level || 1)} hint={`${num(profile?.profile?.xp || 0)} {L("نقطة XP", "XP")}`} accent />
+            <Stat label={t("me.level")} value={num(profile?.profile?.level || 1)} hint={`${num(profile?.profile?.xp || 0)} ${L("نقطة XP", "XP")}`} accent />
             <Stat label={t("me.avg")} value={percent(profile?.profile?.avgScore ?? avg)} hint={`${num(submitted.length)} ${t("me.examsTaken")}`} />
             <Stat label={t("me.myCourses")} value={num(rows.length)} hint={`${num(rows.filter((r) => r.enr.paid).length)} ${t("me.paid")}`} />
             <Stat label={t("me.due")} value={`${moneyLabel(openInvoices.reduce((n, i) => n + Number(i.amount || 0), 0))}`} hint={`${num(openInvoices.length)} ${t("me.openInvoices")}`} />

@@ -58,6 +58,8 @@ export function systemTextLabel(text: any, locale?: string): string {
   if (!en) return raw;
   const exact: Record<string, string> = {
     "شحن محفظة": "Wallet top-up",
+    "شحن المحفظة": "Wallet top-up",
+    "رصيد إحالة": "Referral credit",
     "مرتجع شحن": "Top-up refund",
     "شراء كورس": "Course purchase",
     "بيع": "Sale",

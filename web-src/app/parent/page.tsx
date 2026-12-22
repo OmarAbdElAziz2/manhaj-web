@@ -93,7 +93,7 @@ export default function ParentHome() {
                 {(data.alerts || []).map((a: Any, i: number) => (
                   <div className="list-item" key={i}>
                     <span className={`alert-dot ${a.kind}`} />
-                    <span className="small" style={{ flex: 1 }}>{a.text}</span>
+                    <span className="small" style={{ flex: 1 }}>{L(a.text, a.textEn || a.text)}</span>
                   </div>
                 ))}
               </div>
@@ -312,7 +312,7 @@ export default function ParentHome() {
                         <div className="stack-sm" style={{ marginTop: ".6rem" }}>
                           {(r.comparison || []).map((c: Any) => (
                             <div key={c.label} className="row-between small">
-                              <span>{c.label}</span>
+                              <span>{L(c.label, c.labelEn || c.label)}</span>
                               <span className="row" style={{ gap: ".4rem" }}>
                                 <strong>{c.now ?? "—"}</strong>
                                 <span className="tiny muted">{L("قبل:", "Before:")} {c.before ?? "—"}</span>
@@ -327,7 +327,7 @@ export default function ParentHome() {
                     <Card>
                       <h2 className="card-title">{L("ما الذي يمكنني فعله لمساعدة ابني؟", "What can I do to help my child?")}</h2>
                       <div className="stack-sm" style={{ marginTop: ".5rem" }}>
-                        {(r.recommendations || []).map((rec: string) => <div key={rec} className="small">• {rec}</div>)}
+                        {(locale === "ar" ? (r.recommendations || []) : (r.recommendationsEn || r.recommendations || [])).map((rec: string) => <div key={rec} className="small">• {rec}</div>)}
                       </div>
                     </Card>
 
