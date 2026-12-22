@@ -194,6 +194,7 @@ function mobileNavFor(role?: string, tenantSlug?: string): NavItem[] {
     return [
       { href: "/learn", key: "nav.home", label: "مساحتي", icon: "home", exact: true },
       { href: "/me", label: "حسابي", icon: "book" },
+      { href: "/learn/mastery", label: "خريطة إتقاني", icon: "grid" },
       { href: "/contests", label: "المسابقات", icon: "trophy" },
       { href: storeHref, label: "المتجر", icon: "store" },
     ];
