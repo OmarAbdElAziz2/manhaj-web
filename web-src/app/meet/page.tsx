@@ -6,7 +6,7 @@ import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Button, Card, Loading } from "@/components/ui";
 
-const FALLBACK_DOMAIN = process.env.NEXT_PUBLIC_MEETING_DOMAIN || "meet.ffmuc.net";
+const FALLBACK_DOMAIN = process.env.NEXT_PUBLIC_MEETING_DOMAIN || "framatalk.org";
 
 export default function MeetingRoomPage() {
   const { auth, ready } = useAuth();
@@ -64,6 +64,7 @@ export default function MeetingRoomPage() {
         userInfo: { displayName: auth?.name || "مستخدم منهاج" },
         configOverwrite: {
           prejoinPageEnabled: false,
+          prejoinConfig: { enabled: false },
           startWithAudioMuted: true,
           startWithVideoMuted: false,
           disableDeepLinking: true,

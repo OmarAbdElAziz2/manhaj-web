@@ -193,7 +193,7 @@ export default function SettingsPage() {
               </Field>
             </div>
             <Field label="سيرفر الحصص المباشرة" hint="سيبها فاضية لسيرفر منهاج العام (بيفتح من غير تسجيل). لو عندك حساب موديريتور على سيرفر تاني، اكتب اسمه هنا — مثال: meet.jit.si" error={fieldError(formError, "meetingDomain")}>
-              <Input value={form.meetingDomain} onChange={(e) => setForm({ ...form, meetingDomain: e.target.value })} placeholder="meet.ffmuc.net" dir="ltr" />
+              <Input value={form.meetingDomain} onChange={(e) => setForm({ ...form, meetingDomain: e.target.value })} placeholder="framatalk.org" dir="ltr" />
             </Field>
             <div className="form-actions">
               <Button type="submit" disabled={saving}>{saving ? "بيحفظ…" : "حفظ الإعدادات"}</Button>
