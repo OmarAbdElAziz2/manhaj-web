@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRequireAuth } from "@/lib/auth";
-import { api, errorMessage } from "@/lib/api";
+import { api, errorMessage, go } from "@/lib/api";
 import { num } from "@/lib/format";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notice, PageHeader, Select, Stat } from "@/components/ui";
+import { CalculatorTool, ConjugateTool, EquationsTool, ExperimentTool, GrapherTool, IrabTool, PeriodicTool, PointsTool, ProblemsTool, QuranPlanTool, SpeakTool, TashkeelTool, TimelineTool, UnitsTool, VocabTool } from "@/components/tools-extra";
 
 type Any = any;
 
@@ -142,6 +143,27 @@ function ToolBody({ id, students, courses }: { id: string; students: Any[]; cour
   if (id === "tool_charts") return <ChartsTool students={students} />;
   if (id === "tool_questions") return <QuestionsTool />;
   if (id === "tool_board") return <BoardTool />;
+  if (id === "tool_points") return <PointsTool students={students} />;
+  if (id === "tool_equations") return <EquationsTool />;
+  if (id === "tool_grapher") return <GrapherTool />;
+  if (id === "tool_calculator") return <CalculatorTool />;
+  if (id === "tool_problems") return <ProblemsTool />;
+  if (id === "tool_periodic") return <PeriodicTool />;
+  if (id === "tool_units") return <UnitsTool />;
+  if (id === "tool_experiment") return <ExperimentTool />;
+  if (id === "tool_speak") return <SpeakTool />;
+  if (id === "tool_vocab") return <VocabTool />;
+  if (id === "tool_conjugate") return <ConjugateTool />;
+  if (id === "tool_tashkeel") return <TashkeelTool />;
+  if (id === "tool_irab") return <IrabTool />;
+  if (id === "tool_timeline") return <TimelineTool />;
+  if (id === "tool_quran") return <QuranPlanTool />;
+  if (id === "tool_certs") return (
+    <div className="stack-sm">
+      <p className="small muted" style={{ marginTop: 0 }}>استوديو الشهادات: اختار القالب، عدّل المتغيرات، واصدر لكل طالب أو تلقائي مع إتمام الكورس.</p>
+      <Button onClick={() => go("/dashboard/certificates")}>افتح استوديو الشهادات</Button>
+    </div>
+  );
   return (
     <div className="stack-sm">
       <p className="small muted" style={{ marginTop: 0 }}>الأداة دي جاهزة في الكتالوج وواجهتها بتتبني في الخطوة الجاية.</p>
