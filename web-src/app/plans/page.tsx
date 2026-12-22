@@ -167,20 +167,20 @@ export default function PlansPage() {
                     }}
                   >
                     <div className="row-between">
-                      <h2 className="section-title">{p.name}</h2>
+                      <h2 className="section-title">{L(p.name, p.nameEn || p.name)}</h2>
                       {isCurrent ? <Badge tone="brand">{L("باقتك الحالية", "Your plan")}</Badge> : p.isDefault ? <Badge tone="accent">{L("البداية", "Starter")}</Badge> : null}
                     </div>
                     <div>
                       <strong style={{ fontSize: "1.7rem", color: "var(--brand)" }}>{price === 0 ? L("مجانًا", "Free") : money(price)}</strong>
                       {price > 0 && <span className="small muted"> {currencyLabel()} / {cycle === "yearly" ? L("سنة", "year") : L("شهر", "month")}</span>}
                     </div>
-                    <div className="small muted">{p.tagline || ""}</div>
+                    <div className="small muted">{L(p.tagline || "", p.taglineEn || p.tagline || "")}</div>
                     <ul className="stack-sm small" style={{ marginTop: ".35rem" }}>
                       <li className="row" style={{ gap: ".4rem" }}>
                         <span style={{ color: "var(--ok)" }}>✓</span>
                         <span>
-                          {p.limits?.courses ? `${num(p.limits.courses)} ${L("كورس", "courses")}` : L("كورسات بلا حد", "Unlimited courses")} ·{" "}
-                          {p.limits?.students ? `${num(p.limits.students)} ${L("طالب", "students")}` : L("طلاب بلا حد", "Unlimited students")}
+                          {p.limits?.courses ? `${num(p.limits.courses)} ${L("كورس", Number(p.limits.courses) === 1 ? "course" : "courses")}` : L("كورسات بلا حد", "Unlimited courses")} ·{" "}
+                          {p.limits?.students ? `${num(p.limits.students)} ${L("طالب", Number(p.limits.students) === 1 ? "student" : "students")}` : L("طلاب بلا حد", "Unlimited students")}
                         </span>
                       </li>
                       {(allFeatures.length ? allFeatures : (p.features || [])).map((f: any) => {
@@ -189,7 +189,7 @@ export default function PlansPage() {
                         return (
                           <li key={id} className="row" style={{ gap: ".4rem", opacity: has ? 1 : 0.45 }}>
                             <span style={{ color: has ? "var(--ok)" : "var(--muted)" }}>{has ? "✓" : "—"}</span>
-                            <span>{typeof f === "string" ? f : f.name}</span>
+                            <span>{typeof f === "string" ? f : L(f.name, f.nameEn || f.name)}</span>
                           </li>
                         );
                       })}
@@ -199,7 +199,7 @@ export default function PlansPage() {
                         variant={isCurrent ? "soft" : "primary"}
                         className="btn-block"
                         disabled={isCurrent || busy === p.slug || (price === 0 && !!currentPlanId)}
-                        onClick={() => subscribe(p.slug, p.name)}
+                        onClick={() => subscribe(p.slug, L(p.name, p.nameEn || p.name))}
                       >
                         {isCurrent ? L("باقتك الحالية", "Your plan") : busy === p.slug ? L("بيجهّز الدفع…", "Preparing payment…") : price === 0 ? L("ابدأ المجانية", "Start free") : L("اشترك", "Subscribe")}
                       </Button>
