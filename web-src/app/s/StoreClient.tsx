@@ -69,9 +69,13 @@ export default function StoreClient() {
         CODE_INVALID: "الكود مش موجود. اتأكد من الحروف.",
         CODE_EXPIRED: "الكود ده انتهت مدته.",
         CODE_REVOKED: "الكود ده اتوقف.",
-        CODE_FULL: "الكود ده وصل لأقصى عدد استخدامات.",
+        CODE_FULL: "الكود ده وصل لأقصى عدد استخدامات — اطلب كود جديد من المدرس.",
+        CODE_REQUIRED: "اكتب الكود الأول.",
+        SERVER_ERROR: "حصلت مشكلة في السيرفر — جرّب تاني بعد لحظة.",
       };
-      setCodeMsg(map[e?.code] || errorMessage(e));
+      // الزائر لازم يشوف سبب واضح دايمًا، حتى لو الكود مش في القايمة
+      const text = map[e?.code] || (e?.code && e.code !== "HTTP_500" ? errorMessage(e) : "") || "مش قادر أدخلك بالكود ده — جرّب تاني أو اطلب كود جديد.";
+      setCodeMsg(text);
     } finally {
       setCodeBusy(false);
     }
