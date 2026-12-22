@@ -43,6 +43,20 @@ export default function MePage() {
     setLoading(true);
     setError(null);
     setPartial("");
+    // طلب واحد مجمّع لصفحة حسابي (أسرع بكتير من ٤ طلبات)
+    if (auth?.role !== "parent") {
+      try {
+        const o = await api<any>("/me/overview", { noCache: true });
+        setProfile(o.profile || null);
+        setCourses(o.courses || []);
+        setEnrollments(o.enrollments || []);
+        setInvoices(o.invoices || []);
+        setExams(o.exams || []);
+        setAttempts(o.attempts || []);
+        setLoading(false);
+        return;
+      } catch {}
+    }
     const results = await Promise.allSettled([
       api<any>("/profile"),
       api<any>("/courses"),
