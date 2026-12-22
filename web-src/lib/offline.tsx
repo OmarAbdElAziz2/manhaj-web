@@ -18,7 +18,7 @@ type Ctx = {
   setLowBandwidth: (v: boolean) => void;
   pending: PendingOp[];
   syncState: "idle" | "syncing" | "error";
-  enqueue: (op: { path: string; method?: string; body?: any }) => Promise<boolean>;
+  enqueue: (op: { path: string; method?: string; body?: any }) => Promise<{ queued: boolean; data?: any }>;
   flush: () => Promise<void>;
 };
 
@@ -119,14 +119,14 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
     };
     if (navigator.onLine !== false) {
       try {
-        await api(item.path, { method: item.method, body: item.body });
-        return true;
+        const data = await api(item.path, { method: item.method, body: item.body });
+        return { queued: false, data };
       } catch {}
     }
     const q = [...readQueue(), item];
     writeQueue(q);
     setPending(q);
-    return false;
+    return { queued: true };
   }, []);
 
   const value = useMemo(

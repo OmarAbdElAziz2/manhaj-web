@@ -8,6 +8,7 @@ import { api, errorMessage } from "@/lib/api";
 import { durationLabel, num, percent } from "@/lib/format";
 import { Badge, Button, Card, EmptyState, ErrorBox, Loading, Notice, PageHeader, ProgressBar } from "@/components/ui";
 import { Guard } from "@/components/Guard";
+import { useOffline } from "@/lib/offline";
 
 function LessonInner() {
   const params = useSearchParams();
@@ -23,6 +24,43 @@ function LessonInner() {
   const [busy, setBusy] = useState("");
   const [progress, setProgress] = useState<number | null>(null);
   const [checkpoints, setCheckpoints] = useState<any[]>([]);
+  const { online, lowBandwidth, enqueue } = useOffline();
+  const [savedOffline, setSavedOffline] = useState<any>(null);
+  const [resumeAt, setResumeAt] = useState<number>(0);
+  const [audioOnly, setAudioOnly] = useState(false);
+  const [downloadErr, setDownloadErr] = useState("");
+
+  // آخر موضع مشاهدة محفوظ محليًا + نسخة أوفلاين محفوظة
+  useEffect(() => {
+    if (!lessonId) return;
+    try {
+      const pos = Number(localStorage.getItem(`manhaj.pos.${lessonId}`) || 0);
+      if (Number.isFinite(pos) && pos > 0) setResumeAt(pos);
+      const raw = localStorage.getItem(`manhaj.offline.${lessonId}`);
+      if (raw) setSavedOffline(JSON.parse(raw));
+    } catch {}
+  }, [lessonId]);
+
+  const saveOffline = async () => {
+    setDownloadErr(""); setBusy("offline");
+    try {
+      const pack = await api<any>(`/lessons/${lessonId}/offline`);
+      localStorage.setItem(`manhaj.offline.${lessonId}`, JSON.stringify(pack));
+      setSavedOffline(pack);
+      setNotice({ tone: "ok", text: "الدرس اتحفظ على الجهاز — هيفتح من غير إنترنت." });
+    } catch (e: any) {
+      const code = String(e?.code || e?.message || "");
+      setDownloadErr(code.includes("DOWNLOAD_NOT_ALLOWED") ? "المدرس مش مفعّل تنزيل الدرس ده." : errorMessage(e));
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const removeOffline = () => {
+    try { localStorage.removeItem(`manhaj.offline.${lessonId}`); } catch {}
+    setSavedOffline(null);
+    setNotice({ tone: "ok", text: "النسخة المحفوظة اتشالت من الجهاز." });
+  };
 
   const load = useCallback(async () => {
     if (!lessonId) {
@@ -58,15 +96,21 @@ function LessonInner() {
     setNotice(null);
     setBusy(complete ? "complete" : "watch");
     try {
-      const res = await api<any>("/watch", {
-        method: "POST",
-        body: {
-          lessonId,
-          positionSec: complete ? data?.lesson?.durationSec || 0 : 0,
-          watchedSec: complete ? data?.lesson?.durationSec || 0 : Math.min(60, data?.lesson?.durationSec || 0),
-          completed: complete,
-        },
-      });
+      const body = {
+        lessonId,
+        positionSec: complete ? data?.lesson?.durationSec || 0 : resumeAt,
+        watchedSec: complete ? data?.lesson?.durationSec || 0 : Math.min(60, data?.lesson?.durationSec || 0),
+        completed: complete,
+      };
+      try { localStorage.setItem(`manhaj.pos.${lessonId}`, String(body.positionSec)); } catch {}
+      // لو النت قطع: العملية بتتحفظ وتتبعت لوحدها لما يرجع (مفيش ازدواج بفضل مفتاح منع التكرار على السيرفر)
+      const queued = await enqueue({ path: "/watch", method: "POST", body });
+      if (queued.queued) {
+        setNotice({ tone: "warn", text: "مفيش إنترنت — اتسجل محليًا وهيتزامن أول ما النت يرجع." });
+        setBusy("");
+        return;
+      }
+      const res: any = queued.data || {};
       if (typeof res.progressPct === "number") setProgress(res.progressPct);
       setNotice({
         tone: "ok",
@@ -210,6 +254,37 @@ function LessonInner() {
                 )}
                 <Link href="/learn/" className="btn btn-ghost btn-sm">كل الدروس</Link>
               </div>
+
+              <div className="row" style={{ marginTop: ".7rem", gap: ".4rem", flexWrap: "wrap" }}>
+                {resumeAt > 0 && !completed && (
+                  <Badge tone="warn">آخر نقطة وقفت عندها: {durationLabel(resumeAt)}</Badge>
+                )}
+                {(data?.lesson?.audioUrl || lowBandwidth) && (
+                  <Button variant="ghost" onClick={() => setAudioOnly((v) => !v)}>
+                    {audioOnly ? "رجّع الفيديو" : "وضع الصوت فقط"}
+                  </Button>
+                )}
+                {savedOffline ? (
+                  <>
+                    <Badge tone="ok">محفوظ على الجهاز</Badge>
+                    <Button variant="ghost" onClick={removeOffline}>شيل النسخة المحفوظة</Button>
+                  </>
+                ) : (
+                  <Button variant="ghost" onClick={saveOffline} disabled={busy === "offline" || !online}>
+                    {busy === "offline" ? "بينزّل…" : "نزّل الدرس للاستخدام أوفلاين"}
+                  </Button>
+                )}
+              </div>
+              {downloadErr && <div className="tiny" style={{ color: "#8c2b2b", marginTop: ".35rem" }}>{downloadErr}</div>}
+              {audioOnly && data?.lesson?.audioUrl && (
+                <audio controls src={data.lesson.audioUrl} style={{ width: "100%", marginTop: ".6rem" }} />
+              )}
+              {audioOnly && !data?.lesson?.audioUrl && (
+                <div className="tiny muted" style={{ marginTop: ".5rem" }}>مفيش نسخة صوتية للدرس ده — الوضع بيوفّر الباندويث بالصور والحركات بس.</div>
+              )}
+              {savedOffline?.lesson?.content && (
+                <div className="small" style={{ marginTop: ".7rem", lineHeight: 1.9 }}>{savedOffline.lesson.content}</div>
+              )}
             </div>
           </Card>
 
