@@ -60,7 +60,7 @@ export default function MyMasteryPage() {
                       <span>{s.name} <span className="tiny muted">({s.kindLabel})</span></span>
                       <span className="row" style={{ gap: ".4rem" }}>
                         <Badge tone={TONE[s.level?.key] || "default"}>{s.mastery != null ? `${P(s.mastery)} — ${levelLabel(s.level)}` : L("مفيش بيانات", "No data")}</Badge>
-                        <span className="tiny muted">{s.confidence?.label}</span>
+                        <span className="tiny muted">{locale === "ar" ? s.confidence?.label : (s.confidence?.labelEn || s.confidence?.label)}</span>
                       </span>
                     </div>
                     <ProgressBar value={s.mastery ?? 0} />
@@ -97,7 +97,7 @@ export default function MyMasteryPage() {
                       <strong className="small">{r.name}</strong>
                       <Badge tone={TONE[r.level?.key] || "default"}>{P(r.mastery)}</Badge>
                     </div>
-                    {r.advice && <div className="tiny muted" style={{ marginTop: ".25rem" }}>{r.advice}</div>}
+                    {r.advice && <div className="tiny muted" style={{ marginTop: ".25rem" }}>{locale === "ar" ? r.advice : (r.adviceEn || r.advice)}</div>}
                     {(r.lessons || []).length > 0 && (
                       <div className="tiny" style={{ marginTop: ".3rem" }}>{L("راجع:", "Review:")} {(r.lessons || []).map((l: Any) => l.title).join(" • ")}</div>
                     )}

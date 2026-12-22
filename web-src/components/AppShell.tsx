@@ -123,14 +123,13 @@ function navFor(role?: string, tenantSlug?: string): { group?: string; items: Na
     return [{
       group: "مساحة الطالب",
       items: [
-        { href: "/learn", key: "nav.home", label: "مساحتي", icon: "home", exact: true },
-        { href: "/learn/ask", label: "اسأل المعلم", icon: "chat" },
-        { href: "/learn/assignments", label: "واجباتي", icon: "clip" },
-        { href: "/learn/meetings", label: "حصصي", icon: "video" },
-      { href: "/learn/ask", label: "اسأل", icon: "chat" },
-        { href: "/me", label: "حسابي وكورساتي", icon: "book" },
-        { href: "/contests", label: "المسابقات", icon: "trophy" },
-        { href: storeHref, label: "متجر الأكاديمية", icon: "store" },
+        { href: "/learn", key: "nav.mySpace", label: "مساحتي", icon: "home", exact: true },
+        { href: "/learn/ask", key: "nav.askTeacher", label: "اسأل المعلم", icon: "chat" },
+        { href: "/learn/assignments", key: "nav.myAssignments", label: "واجباتي", icon: "clip" },
+        { href: "/learn/meetings", key: "nav.myClasses", label: "حصصي", icon: "video" },
+        { href: "/me", key: "nav.myAccount", label: "حسابي وكورساتي", icon: "book" },
+        { href: "/contests", key: "nav.contests", label: "المسابقات", icon: "trophy" },
+        { href: storeHref, key: "nav.academyStore", label: "متجر الأكاديمية", icon: "store" },
       ],
     }];
   }
@@ -138,9 +137,9 @@ function navFor(role?: string, tenantSlug?: string): { group?: string; items: Na
     return [{
       group: "ولي الأمر",
       items: [
-        { href: "/parent", label: "بوابة ولي الأمر", icon: "home", exact: true },
-        { href: "/me", label: "ملف الأبناء", icon: "child" },
-        { href: "/contests", label: "المسابقات", icon: "trophy" },
+        { href: "/parent", key: "nav.parentPortal", label: "بوابة ولي الأمر", icon: "home", exact: true },
+        { href: "/me", key: "nav.children", label: "ملف الأبناء", icon: "child" },
+        { href: "/contests", key: "nav.contests", label: "المسابقات", icon: "trophy" },
       ],
     }];
   }
@@ -192,18 +191,18 @@ function mobileNavFor(role?: string, tenantSlug?: string): NavItem[] {
   }
   if (role === "student") {
     return [
-      { href: "/learn", key: "nav.home", label: "مساحتي", icon: "home", exact: true },
-      { href: "/me", label: "حسابي", icon: "book" },
-      { href: "/learn/mastery", label: "خريطة إتقاني", icon: "grid" },
-      { href: "/contests", label: "المسابقات", icon: "trophy" },
-      { href: storeHref, label: "المتجر", icon: "store" },
+      { href: "/learn", key: "nav.mySpace", label: "مساحتي", icon: "home", exact: true },
+      { href: "/me", key: "nav.myAccount", label: "حسابي", icon: "book" },
+      { href: "/learn/mastery", key: "nav.mastery", label: "خريطة إتقاني", icon: "grid" },
+      { href: "/contests", key: "nav.contests", label: "المسابقات", icon: "trophy" },
+      { href: storeHref, key: "nav.academyStore", label: "المتجر", icon: "store" },
     ];
   }
   if (role === "parent") {
     return [
-      { href: "/parent", label: "بوابة ولي الأمر", icon: "home", exact: true },
-      { href: "/me", label: "ملف الأبناء", icon: "child" },
-      { href: "/contests", label: "المسابقات", icon: "trophy" },
+      { href: "/parent", key: "nav.parentPortal", label: "بوابة ولي الأمر", icon: "home", exact: true },
+      { href: "/me", key: "nav.children", label: "ملف الأبناء", icon: "child" },
+      { href: "/contests", key: "nav.contests", label: "المسابقات", icon: "trophy" },
     ];
   }
   if (role === "platform_admin") {
