@@ -82,7 +82,7 @@ export default function StudentsPage() {
     setBusy("bulk"); setMsg("");
     try {
       const res = await api<Any>("/students/bulk", { method: "POST", body: { ids: picked, action: bulkAction, value: bulkValue } });
-      setMsg(`اتنفّذ على ${num(res.affected || picked.length)} طالب.`);
+      setMsg(locale === "ar" ? `اتنفّذ على ${num(res.affected || picked.length)} طالب.` : `Applied to ${num(res.affected || picked.length)} students.`);
       setPicked([]); setBulkValue(""); await load();
     } catch (e) { setError(e); } finally { setBusy(""); }
   };
@@ -92,7 +92,7 @@ export default function StudentsPage() {
     try {
       await api("/students", { method: "POST", body: form });
       setForm({ name: "", phone: "", email: "", grade: "", guardianName: "", guardianPhone: "" });
-      setShowAdd(false); setMsg("الطالب اتضاف. تقدر تديله كود دخول من «أكواد الدخول» عشان يدخل.");
+      setShowAdd(false); setMsg(L("الطالب اتضاف. تقدر تديله كود دخول من «أكواد الدخول» عشان يدخل.", "The student is added. You can give them an entry code from Entry codes so they can sign in."));
       await load();
     } catch (e) { setError(e); } finally { setBusy(""); }
   };
@@ -143,7 +143,7 @@ export default function StudentsPage() {
             <Field label={L("موبايل ولي الأمر", "Guardian mobile")}><Input value={form.guardianPhone} onChange={(e) => setForm({ ...form, guardianPhone: e.target.value })} /></Field>
           </div>
           <div className="row" style={{ gap: ".5rem", marginTop: ".6rem" }}>
-            <Button onClick={addStudent} disabled={busy === "add" || !form.name.trim()}>{busy === "add" ? "بيضيف…" : "إضافة الطالب"}</Button>
+            <Button onClick={addStudent} disabled={busy === "add" || !form.name.trim()}>{busy === "add" ? L("بيضيف…", "Adding…") : L("إضافة الطالب", "Add the student")}</Button>
             <span className="tiny muted">{L("لو سيبت الإيميل فاضي، الطالب بيتسجل في الأكاديمية من غير حساب دخول لحد ما تديله كود دخول.", "If you leave the email empty the student is added to the academy with no sign-in account until you give them an access code.")}</span>
           </div>
         </Card>
@@ -198,16 +198,16 @@ export default function StudentsPage() {
                   </Select>
                 )}
                 {bulkAction === "message" && (
-                  <Input value={bulkValue} onChange={(e) => setBulkValue(e.target.value)} placeholder="نص الرسالة" style={{ maxWidth: 240 }} />
+                  <Input value={bulkValue} onChange={(e) => setBulkValue(e.target.value)} placeholder={L("نص الرسالة", "message text")} style={{ maxWidth: 240 }} />
                 )}
-                <Button onClick={runBulk} disabled={busy === "bulk"}>{busy === "bulk" ? "بينفّذ…" : "نفّذ"}</Button>
+                <Button onClick={runBulk} disabled={busy === "bulk"}>{busy === "bulk" ? L("بينفّذ…", "Running…") : L("نفّذ", "Run")}</Button>
                 <Button variant="ghost" onClick={() => setPicked([])}>{L("إلغاء", "Cancel")}</Button>
               </div>
             </div>
           )}
 
           {loading ? (
-            <Loading text="بجيب الطلاب…" />
+            <Loading text={L("بجيب الطلاب…", "Loading the students…")} />
           ) : rows.length === 0 ? (
             <EmptyState title={counts.all === 0 ? "مفيش طلاب لسه" : "مفيش نتائج مطابقة"}>
               {counts.all === 0 ? "أول ما الطلاب يسجلوا في الأكاديمية هيظهروا هنا، أو ضيفهم بنفسك." : "جرّب فلتر تاني أو كلمة بحث تانية."}

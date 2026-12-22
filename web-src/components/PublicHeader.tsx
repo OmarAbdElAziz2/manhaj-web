@@ -28,7 +28,7 @@ export function PublicHeader({
     <header className="pub-header">
       <div className="pub-header-inner">
         <Link href="/" className="row" style={{ gap: ".55rem" }}>
-          <span className="logo-mark">م</span>
+          <span className="logo-mark">{locale === "ar" ? "م" : "M"}</span>
           <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.2 }}>
             <strong>{tenantName || (locale === "ar" ? "منهاج" : "Manhaj")}</strong>
             <span className="tiny muted">{tenantSlug ? `${tenantSlug}.minhaj.app` : t("pub.academy")}</span>
