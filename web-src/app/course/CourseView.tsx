@@ -151,7 +151,7 @@ export default function CoursePage() {
             ) : (
               <>
                 <Button className="btn-block" onClick={enroll} disabled={busy}>
-                  {busy ? "لحظة…" : price > 0 ? "اطلب الاشتراك" : "اشترك مجانًا"}
+                  {busy ? "لحظة…" : price > 0 ? "ادفع وافتح الكورس" : "اشترك مجانًا"}
                 </Button>
                 {price > 0 && (
                   <Field label="عندك كوبون؟" hint="بيتخصم من المبلغ على صفحة الدفع">
@@ -183,7 +183,7 @@ export default function CoursePage() {
                 <h2 className="card-title">المحتوى</h2>
                 <span className="tiny muted">{lessonCount} درس</span>
               </div>
-              {chapters.length === 0 && <EmptyState title="المحتوى بيتجهّز">المدرس لسه بيضيف الدروس.</EmptyState>}
+              {chapters.length === 0 && <EmptyState title="المحتوى بيتجهّز">لسه مفيش دروس مضافة — المدرس بيجهّزها.</EmptyState>}
               {chapters.map((ch, ci) => (
                 <details key={ci} open={ci === 0} className="curriculum">
                   <summary>

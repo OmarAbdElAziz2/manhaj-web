@@ -24,3 +24,9 @@ if 'من غير سلاش' not in s:
 open(p,'w',encoding='utf-8').write(s)
 print('trailing-slash fallback ok')
 PY2
+
+# بصمة النسخة: اللي شغال على الرابط لازم يبقى نفس الكوميت
+SHA=$(git -C /tmp/manhaj-web rev-parse --short HEAD 2>/dev/null || echo unknown)
+TS=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+printf '{"sha":"%s","built":"%s"}\n' "$SHA" "$TS" > /tmp/manhaj-web/docs/version.json
+echo "version.json -> $SHA"
