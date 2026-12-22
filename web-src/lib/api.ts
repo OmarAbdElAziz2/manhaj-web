@@ -153,13 +153,18 @@ export async function api<T = any>(path: string, opts: ApiOptions = {}): Promise
     data = null;
   }
   if (res.status === 401 && typeof window !== "undefined") {
-    // الجلسة خلصت: بنقفلها محليًا ونرجّع المستخدم لصفحة الدخول مع رسالة واضحة
-    try { window.localStorage.removeItem(STORAGE_KEY); } catch {}
+    // «الجلسة خلصت» معناها إن كان فيه جلسة فعلًا. الزائر اللي مالوش جلسة على صفحة عامة
+    // مايتطردش لصفحة الدخول برسالة كاذبة — الصفحة العامة بتكمل عادي.
+    const hadToken = !!token;
+    if (hadToken) { try { window.localStorage.removeItem(STORAGE_KEY); } catch {} }
     const here = window.location.pathname + window.location.search;
-    const rel = here.replace(BASE_PATH, "");
-    if (!rel.startsWith("/auth") && !rel.startsWith("/admin")) {
+    const rel = here.replace(BASE_PATH, "") || "/";
+    // صفحات بتتفتح لزائر من غير جلسة (المتجر، صفحة الكورس، الباقات، الدخول…)
+    const PUBLIC_PREFIXES = ["/s", "/course", "/plans", "/auth", "/admin", "/verify", "/directory", "/providers", "/contests", "/status", "/docs", "/start"];
+    const onPublic = rel === "/" || PUBLIC_PREFIXES.some((p) => rel === p || rel.startsWith(p + "/") || rel.startsWith(p + "?"));
+    if (hadToken && !onPublic) {
       window.location.href = `${BASE_PATH}/auth/?expired=1&next=${encodeURIComponent(rel)}`;
-    } else if (rel.startsWith("/admin") && !rel.startsWith("/admin/?")) {
+    } else if (hadToken && rel.startsWith("/admin") && !rel.startsWith("/admin/?")) {
       // جلسة الإدارة خلصت: بوابة الإدارة هي اللي تعرض الدخول، مش فورم المدرسين
       window.location.href = `${BASE_PATH}/admin/?expired=1&next=${encodeURIComponent(rel)}`;
     }
