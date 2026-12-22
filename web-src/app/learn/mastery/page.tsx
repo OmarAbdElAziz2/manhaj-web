@@ -4,13 +4,19 @@ import { useEffect, useState } from "react";
 import { api, errorMessage } from "@/lib/api";
 import { useRequireAuth } from "@/lib/auth";
 import { Badge, Card, EmptyState, Loading, PageHeader, ProgressBar, Stat } from "@/components/ui";
+import { useT } from "@/lib/i18n/provider";
 
 type Any = any;
 
 const TONE: Record<string, any> = { excellent: "ok", good: "brand", review: "warn", weak: "danger", none: "default" };
+const LEVEL_EN: Record<string, string> = { none: "No data", excellent: "Excellent", good: "Good", review: "Needs review", weak: "Weak" };
 
 export default function MyMasteryPage() {
   const { auth, ready } = useRequireAuth(["student"]);
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
+  const P = (v: any) => (locale === "ar" ? `${v}٪` : `${v}%`);
+  const levelLabel = (lv: Any) => (locale === "ar" ? (lv?.label || "مفيش بيانات") : (LEVEL_EN[lv?.key] || lv?.label || "No data"));
   const [data, setData] = useState<Any>(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
@@ -31,29 +37,29 @@ export default function MyMasteryPage() {
 
   return (
     <div className="stack">
-      <PageHeader title="خريطة إتقاني" subtitle="الموضوعات اللي أتقنتها واللي محتاجة مراجعة — محسوبة من كل امتحاناتك، مش من امتحان واحد." />
+      <PageHeader title={L("خريطة إتقاني", "My mastery map")} subtitle={L("الموضوعات اللي أتقنتها واللي محتاجة مراجعة — محسوبة من كل امتحاناتك، مش من امتحان واحد.", "The topics you have mastered and the ones that need review — computed from all your exams, not a single one.")} />
       {err && <Card><span className="small" style={{ color: "#8c2b2b" }}>{err}</span></Card>}
 
       {!data ? (
-        <Card><EmptyState title="لسه مفيش بيانات إتقان">خد امتحان واحد على الأقل وبعدها الخريطة هتظهر هنا.</EmptyState></Card>
+        <Card><EmptyState title={L("لسه مفيش بيانات إتقان", "No mastery data yet")}>{L("خد امتحان واحد على الأقل وبعدها الخريطة هتظهر هنا.", "Take at least one exam and the map will appear here.")}</EmptyState></Card>
       ) : (
         <>
           <div className="grid-3">
-            <Stat label="متوسط إتقانك" value={data.overall != null ? `${data.overall}٪` : "—"} accent />
-            <Stat label="موضوعات متقاسة" value={(data.skills || []).filter((s: Any) => s.mastery != null).length} />
-            <Stat label="محاولات" value={data.attemptsCount || 0} />
+            <Stat label={L("متوسط إتقانك", "Your average mastery")} value={data.overall != null ? P(data.overall) : "—"} accent />
+            <Stat label={L("موضوعات متقاسة", "Topics measured")} value={(data.skills || []).filter((s: Any) => s.mastery != null).length} />
+            <Stat label={L("محاولات", "Attempts")} value={data.attemptsCount || 0} />
           </div>
 
           {(data.skills || []).length > 0 && (
             <Card>
-              <h2 className="card-title">الموضوعات</h2>
+              <h2 className="card-title">{L("الموضوعات", "Topics")}</h2>
               <div className="stack-sm" style={{ marginTop: ".6rem" }}>
                 {(data.skills || []).map((s: Any) => (
                   <div key={s.skillId}>
                     <div className="row-between small">
                       <span>{s.name} <span className="tiny muted">({s.kindLabel})</span></span>
                       <span className="row" style={{ gap: ".4rem" }}>
-                        <Badge tone={TONE[s.level?.key] || "default"}>{s.mastery != null ? `${s.mastery}٪ — ${s.level?.label}` : "مفيش بيانات"}</Badge>
+                        <Badge tone={TONE[s.level?.key] || "default"}>{s.mastery != null ? `${P(s.mastery)} — ${levelLabel(s.level)}` : L("مفيش بيانات", "No data")}</Badge>
                         <span className="tiny muted">{s.confidence?.label}</span>
                       </span>
                     </div>
@@ -66,14 +72,14 @@ export default function MyMasteryPage() {
 
           {(data.timeline || []).length > 1 && (
             <Card>
-              <h2 className="card-title">تطور مستواك</h2>
+              <h2 className="card-title">{L("تطور مستواك", "Your progress")}</h2>
               <div className="stack-sm" style={{ marginTop: ".6rem" }}>
                 {(data.timeline || []).map((p: Any) => (
                   <div key={p.month} className="row-between tiny">
                     <span>{p.month}</span>
                     <span className="row" style={{ gap: ".4rem", minWidth: 140 }}>
                       <ProgressBar value={p.avg ?? 0} />
-                      <strong>{p.avg != null ? `${p.avg}٪` : "—"}</strong>
+                      <strong>{p.avg != null ? P(p.avg) : "—"}</strong>
                     </span>
                   </div>
                 ))}
@@ -83,20 +89,20 @@ export default function MyMasteryPage() {
 
           {(data.recommendations || []).length > 0 && (
             <Card>
-              <h2 className="card-title">ذاكر إيه الأول؟</h2>
+              <h2 className="card-title">{L("ذاكر إيه الأول؟", "What to study first?")}</h2>
               <div className="stack-sm" style={{ marginTop: ".6rem" }}>
                 {(data.recommendations || []).map((r: Any) => (
                   <div key={r.skillId} className="item-edit">
                     <div className="row-between">
                       <strong className="small">{r.name}</strong>
-                      <Badge tone={TONE[r.level?.key] || "default"}>{r.mastery}٪</Badge>
+                      <Badge tone={TONE[r.level?.key] || "default"}>{P(r.mastery)}</Badge>
                     </div>
                     {r.advice && <div className="tiny muted" style={{ marginTop: ".25rem" }}>{r.advice}</div>}
                     {(r.lessons || []).length > 0 && (
-                      <div className="tiny" style={{ marginTop: ".3rem" }}>راجع: {(r.lessons || []).map((l: Any) => l.title).join(" • ")}</div>
+                      <div className="tiny" style={{ marginTop: ".3rem" }}>{L("راجع:", "Review:")} {(r.lessons || []).map((l: Any) => l.title).join(" • ")}</div>
                     )}
                     {(r.redoQuestions || []).length > 0 && (
-                      <div className="tiny muted" style={{ marginTop: ".2rem" }}>{r.redoQuestions.length} سؤال تعيد حلهم في «{(r.redoQuestions[0] || {}).examTitle}»</div>
+                      <div className="tiny muted" style={{ marginTop: ".2rem" }}>{r.redoQuestions.length} {L("سؤال تعيد حلهم في", "question(s) to redo in")} «{(r.redoQuestions[0] || {}).examTitle}»</div>
                     )}
                   </div>
                 ))}

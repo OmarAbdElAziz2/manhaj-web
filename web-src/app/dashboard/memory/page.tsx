@@ -4,11 +4,14 @@ import { useCallback, useEffect, useState } from "react";
 import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage } from "@/lib/api";
 import { Badge, Button, Card, EmptyState, Field, Input, Loading, Notice, PageHeader, Select } from "@/components/ui";
+import { useT } from "@/lib/i18n/provider";
 
 type Any = any;
 
 export default function MemoryPage() {
   const { ready, authed } = useRequireAuth(["teacher"]);
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
@@ -40,11 +43,11 @@ export default function MemoryPage() {
   };
 
   const restore = async (id: string) => {
-    if (!window.confirm("ترجّع الإصدار ده؟ الاستعادة بتتسجل كإصدار جديد ومش بتمحي التاريخ.")) return;
+    if (!window.confirm(L("ترجّع الإصدار ده؟ الاستعادة بتتسجل كإصدار جديد ومش بتمحي التاريخ.", "Restore this version? The restore is saved as a new version and history is never erased."))) return;
     setBusy("restore"); setErr(""); setMsg("");
     try {
       await api(`/memory/versions/${id}/restore`, { method: "POST", body: {} });
-      setMsg("الإصدار اترجع، واتسجل كإصدار جديد.");
+      setMsg(L("الإصدار اترجع، واتسجل كإصدار جديد.", "Version restored and saved as a new version."));
       await load();
     } catch (e) { setErr(errorMessage(e)); } finally { setBusy(""); }
   };
@@ -68,7 +71,7 @@ export default function MemoryPage() {
       const rows: Any[] = list.versions || [];
       const idx = rows.findIndex((r) => String(r._id) === String(detail.version._id));
       const prev = rows[idx + 1];
-      if (!prev) { setErr("مفيش إصدار أقدم للمقارنة."); return; }
+      if (!prev) { setErr(L("مفيش إصدار أقدم للمقارنة.", "No older version to compare with.")); return; }
       const res = await api<Any>("/memory/versions", { method: "POST", body: { versionA: prev._id, versionB: detail.version._id } });
       setCompare(res);
     } catch (e) { setErr(errorMessage(e)); } finally { setBusy(""); }
@@ -79,8 +82,8 @@ export default function MemoryPage() {
   return (
     <div className="stack">
       <PageHeader
-        title="ذاكرة الأكاديمية"
-        subtitle="كل تعديل على الكورسات والدروس بيتحفظ كإصدار — تعرف مين عدّل وإيه اللي اتغير، تقارن، ترجّع، وتعرف الطلاب المتأثرين."
+        title={L("ذاكرة الأكاديمية", "Academy memory")}
+        subtitle={L("كل تعديل على الكورسات والدروس بيتحفظ كإصدار — تعرف مين عدّل وإيه اللي اتغير، تقارن، ترجّع، وتعرف الطلاب المتأثرين.", "Every change to courses and lessons is kept as a version — see who changed what, compare, restore, and find the students affected.")}
       />
 
       {err && <Notice tone="error">{err}</Notice>}
@@ -88,35 +91,35 @@ export default function MemoryPage() {
 
       <Card>
         <div className="grid-3">
-          <Field label="بحث"><Input value={filters.q} onChange={(e) => setFilters({ ...filters, q: e.target.value })} placeholder="كلمة في وصف التعديل" /></Field>
-          <Field label="نوع المحتوى">
+          <Field label={L("بحث", "Search")}><Input value={filters.q} onChange={(e) => setFilters({ ...filters, q: e.target.value })} placeholder={L("كلمة في وصف التعديل", "A word from the change summary")} /></Field>
+          <Field label={L("نوع المحتوى", "Content type")}>
             <Select value={filters.entityType} onChange={(e) => setFilters({ ...filters, entityType: e.target.value })}>
-              <option value="">الكل</option>
-              <option value="course">كورس</option>
-              <option value="lesson">درس</option>
-              <option value="exam">امتحان</option>
-              <option value="assignment">واجب</option>
+              <option value="">{L("الكل", "All")}</option>
+              <option value="course">{L("كورس", "Course")}</option>
+              <option value="lesson">{L("درس", "Lesson")}</option>
+              <option value="exam">{L("امتحان", "Exam")}</option>
+              <option value="assignment">{L("واجب", "Assignment")}</option>
             </Select>
           </Field>
-          <Field label="نوع العملية">
+          <Field label={L("نوع العملية", "Action type")}>
             <Select value={filters.op} onChange={(e) => setFilters({ ...filters, op: e.target.value })}>
               <option value="">الكل</option>
-              <option value="update">تعديل</option>
-              <option value="create">إنشاء</option>
-              <option value="restore">استعادة</option>
-              <option value="delete">حذف</option>
+              <option value="update">{L("تعديل", "Update")}</option>
+              <option value="create">{L("إنشاء", "Create")}</option>
+              <option value="restore">{L("استعادة", "Restore")}</option>
+              <option value="delete">{L("حذف", "Delete")}</option>
             </Select>
           </Field>
-          <Field label="من تاريخ"><Input type="date" value={filters.from} onChange={(e) => setFilters({ ...filters, from: e.target.value })} /></Field>
-          <Field label="لتاريخ"><Input type="date" value={filters.to} onChange={(e) => setFilters({ ...filters, to: e.target.value })} /></Field>
-          <div className="row" style={{ alignItems: "flex-end" }}><Button onClick={load}>طبّق الفلتر</Button></div>
+          <Field label={L("من تاريخ", "From date")}><Input type="date" value={filters.from} onChange={(e) => setFilters({ ...filters, from: e.target.value })} /></Field>
+          <Field label={L("لتاريخ", "To date")}><Input type="date" value={filters.to} onChange={(e) => setFilters({ ...filters, to: e.target.value })} /></Field>
+          <div className="row" style={{ alignItems: "flex-end" }}><Button onClick={load}>{L("طبّق الفلتر", "Apply filter")}</Button></div>
         </div>
       </Card>
 
       <Card>
-        <h2 className="card-title">سجل النشاط</h2>
+        <h2 className="card-title">{L("سجل النشاط", "Activity log")}</h2>
         {feed.length === 0 ? (
-          <EmptyState title="مفيش تعديلات مسجّلة لسه">أي تعديل على كورس أو درس بعد كده هيتسجل هنا تلقائي.</EmptyState>
+          <EmptyState title={L("مفيش تعديلات مسجّلة لسه", "No changes recorded yet")}>{L("أي تعديل على كورس أو درس بعد كده هيتسجل هنا تلقائي.", "Any change to a course or lesson will be recorded here automatically.")}</EmptyState>
         ) : (
           <div className="stack-sm" style={{ marginTop: ".6rem" }}>
             {feed.map((f: Any) => (
@@ -125,10 +128,10 @@ export default function MemoryPage() {
                   <strong className="small">{f.summary || f.opLabel}</strong>
                   <Badge tone={f.kind === "version" ? "brand" : "default"}>{f.entityLabel} • {f.opLabel}{f.version ? ` #${f.version}` : ""}</Badge>
                 </div>
-                <div className="tiny muted">{new Date(f.at).toLocaleString("ar-EG")}{f.userName ? ` • ${f.userName}` : ""}</div>
+                <div className="tiny muted">{new Date(f.at).toLocaleString(locale === "ar" ? "ar-EG" : "en-GB")}{f.userName ? ` • ${f.userName}` : ""}</div>
                 {f.kind === "version" && (
                   <div className="row" style={{ marginTop: ".4rem", gap: ".4rem" }}>
-                    <Button variant="ghost" onClick={() => openVersion(f.id)} disabled={busy === f.id}>تفاصيل</Button>
+                    <Button variant="ghost" onClick={() => openVersion(f.id)} disabled={busy === f.id}>{L("تفاصيل", "Details")}</Button>
                   </div>
                 )}
               </div>
@@ -141,9 +144,9 @@ export default function MemoryPage() {
         <Card>
           <div className="row-between">
             <h2 className="card-title">الإصدار #{detail.version.version} — {detail.version.summary}</h2>
-            <Button variant="ghost" onClick={() => { setDetail(null); setCompare(null); setImpacted(null); }}>إغلاق</Button>
+            <Button variant="ghost" onClick={() => { setDetail(null); setCompare(null); setImpacted(null); }}>{L("إغلاق", "Close")}</Button>
           </div>
-          <p className="small muted" style={{ marginTop: ".3rem" }}>{new Date(detail.version.at).toLocaleString("ar-EG")} • {detail.version.userName}</p>
+          <p className="small muted" style={{ marginTop: ".3rem" }}>{new Date(detail.version.at).toLocaleString(locale === "ar" ? "ar-EG" : "en-GB")} • {detail.version.userName}</p>
 
           <div className="stack-sm" style={{ marginTop: ".6rem" }}>
             {(detail.changes || []).map((c: Any, i: number) => (
@@ -153,24 +156,24 @@ export default function MemoryPage() {
                   <>
                     {(c.added || []).map((l: string, j: number) => <div key={`a${j}`} className="tiny" style={{ color: "var(--ok, #1c7c54)" }}>+ {l}</div>)}
                     {(c.removed || []).map((l: string, j: number) => <div key={`r${j}`} className="tiny" style={{ color: "var(--danger, #b3261e)" }}>− {l}</div>)}
-                    {!(c.added || []).length && !(c.removed || []).length && <div className="tiny muted">مفيش تغيير نصي واضح</div>}
+                    {!(c.added || []).length && !(c.removed || []).length && <div className="tiny muted">{L("مفيش تغيير نصي واضح", "No clear text change")}</div>}
                   </>
                 )}
-                {c.kind === "list" && <div className="tiny muted">قبل: {c.before} عنصر • بعد: {c.after} عنصر</div>}
-                {c.kind === "value" && <div className="tiny muted">قبل: {c.before || "—"} • بعد: {c.after || "—"}</div>}
+                {c.kind === "list" && <div className="tiny muted">{L("قبل:", "Before:")} {c.before} {L("عنصر", "item(s)")} • {L("بعد:", "After:")} {c.after} {L("عنصر", "item(s)")}</div>}
+                {c.kind === "value" && <div className="tiny muted">{L("قبل:", "Before:")} {c.before || "—"} • {L("بعد:", "After:")} {c.after || "—"}</div>}
               </div>
             ))}
           </div>
 
           <div className="row" style={{ marginTop: ".8rem", gap: ".4rem", flexWrap: "wrap" }}>
-            <Button onClick={() => restore(detail.version._id)} disabled={busy === "restore"}>{busy === "restore" ? "بيرجّع…" : "استعادة الإصدار ده"}</Button>
-            <Button variant="ghost" onClick={compareWithPrevious} disabled={busy === "compare"}>قارن بالإصدار اللي قبله</Button>
-            <Button variant="ghost" onClick={loadImpacted} disabled={busy === "impact"}>الطلاب المتأثرين</Button>
+            <Button onClick={() => restore(detail.version._id)} disabled={busy === "restore"}>{busy === "restore" ? L("بيرجّع…", "Restoring…") : L("استعادة الإصدار ده", "Restore this version")}</Button>
+            <Button variant="ghost" onClick={compareWithPrevious} disabled={busy === "compare"}>{L("قارن بالإصدار اللي قبله", "Compare with the previous version")}</Button>
+            <Button variant="ghost" onClick={loadImpacted} disabled={busy === "impact"}>{L("الطلاب المتأثرين", "Affected students")}</Button>
           </div>
 
           {compare && (
             <div style={{ marginTop: ".8rem" }}>
-              <h3 className="small">مقارنة: #{compare.a.version} → #{compare.b.version}</h3>
+              <h3 className="small">{L("مقارنة:", "Comparison:")} #{compare.a.version} → #{compare.b.version}</h3>
               <div className="stack-sm" style={{ marginTop: ".35rem" }}>
                 {(compare.changes || []).map((c: Any, i: number) => (
                   <div key={i} className="tiny">
@@ -184,19 +187,19 @@ export default function MemoryPage() {
 
           {impacted && (
             <div style={{ marginTop: ".8rem" }}>
-              <h3 className="small">الطلاب المتأثرين</h3>
+              <h3 className="small">{L("الطلاب المتأثرين", "Affected students")}</h3>
               {impacted.oldVersion && (
                 <div className="stack-sm" style={{ marginTop: ".35rem" }}>
-                  <div className="tiny muted">درسوا النسخة القديمة ({(impacted.oldVersion || []).length}): {(impacted.oldVersion || []).map((s: Any) => s.name).join(" • ") || "مفيش"}</div>
-                  <div className="tiny muted">هيبدأوا بالنسخة الجديدة ({(impacted.newVersion || []).length}): {(impacted.newVersion || []).map((s: Any) => s.name).join(" • ") || "مفيش"}</div>
+                  <div className="tiny muted">{L("درسوا النسخة القديمة", "Studied the old version")} ({(impacted.oldVersion || []).length}): {(impacted.oldVersion || []).map((s: Any) => s.name).join(" • ") || L("مفيش", "none")}</div>
+                  <div className="tiny muted">{L("هيبدأوا بالنسخة الجديدة", "Will start on the new version")} ({(impacted.newVersion || []).length}): {(impacted.newVersion || []).map((s: Any) => s.name).join(" • ") || L("مفيش", "none")}</div>
                 </div>
               )}
               {impacted.affected && (
                 <div className="stack-sm" style={{ marginTop: ".35rem" }}>
                   {(impacted.affected || []).map((s: Any) => (
-                    <div key={s.studentId} className="tiny muted">{s.name} — {s.attempts} محاولة{s.best != null ? ` • أفضل نتيجة ${s.best}٪` : ""}</div>
+                    <div key={s.studentId} className="tiny muted">{s.name} — {s.attempts} {L("محاولة", "attempt(s)")}{s.best != null ? ` • ${L("أفضل نتيجة", "best score")} ${locale === "ar" ? `${s.best}٪` : `${s.best}%`}` : ""}</div>
                   ))}
-                  {!(impacted.affected || []).length && <div className="tiny muted">مفيش طلاب دخلوا الامتحان ده.</div>}
+                  {!(impacted.affected || []).length && <div className="tiny muted">{L("مفيش طلاب دخلوا الامتحان ده.", "No students have taken this exam.")}</div>}
                 </div>
               )}
             </div>
