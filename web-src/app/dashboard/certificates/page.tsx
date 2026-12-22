@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import QRCode from "qrcode";
 import Link from "next/link";
 import { useRequireAuth } from "@/lib/auth";
 import { API_BASE, api, errorMessage, getToken } from "@/lib/api";
@@ -121,10 +122,9 @@ export default function CertificatesPage() {
       setPreview(res.certificate);
       setQr("");
       try {
-        const QR = (await import("qrcode")).default;
         const url = `${window.location.origin}/manhaj-web/verify/?code=${encodeURIComponent(res.certificate.serial)}`;
-        setQr(await QR.toDataURL(url, { width: 180, margin: 1 }));
-      } catch {}
+        setQr(await QRCode.toDataURL(url, { width: 180, margin: 1 }));
+      } catch (e) { console.error("qr", e); }
     }
     catch (e) { setMsg(errorMessage(e)); } finally { setBusy(""); }
   };
