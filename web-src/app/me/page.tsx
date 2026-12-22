@@ -26,7 +26,7 @@ type Tab = "courses" | "results" | "certificates" | "invoices";
 
 export default function MePage() {
   const { t } = useT();
-  const { lowBandwidth, setLowBandwidth, pending } = useOffline();
+  const { lowBandwidth, setLowBandwidth, pending, installable, promptInstall, online, syncState, flush } = useOffline();
   const { auth, ready, authed, denied } = useRequireAuth(["student", "parent"]);
   const [tab, setTab] = useState<Tab>("courses");
   const [loading, setLoading] = useState(true);
@@ -403,6 +403,15 @@ export default function MePage() {
               <p className="small muted" style={{ marginTop: ".35rem" }}>
                 بيخفّف الصور والحركات ويأجّل غير المهم، وبيحفظ اللي بتعمله لو النت قطع لحد ما يرجع. {pending.length > 0 ? `${pending.length} عملية مستنية المزامنة.` : ""}
               </p>
+              <div className="row" style={{ marginTop: ".6rem", gap: ".4rem", flexWrap: "wrap" }}>
+                {installable && <Button variant="soft" onClick={() => promptInstall()}>ثبّت التطبيق على جهازك</Button>}
+                {!online && <Badge tone="warn">مفيش إنترنت — الشغل بيتحفظ هنا</Badge>}
+                {pending.length > 0 && (
+                  <Button variant="ghost" onClick={() => flush()} disabled={syncState === "syncing"}>
+                    {syncState === "syncing" ? "بزامن…" : `زامن ${pending.length} عملية`}
+                  </Button>
+                )}
+              </div>
             </Card>
             <Card>
               <div className="row-between" style={{ marginBottom: ".6rem" }}>

@@ -19,6 +19,8 @@ type Ctx = {
   pending: PendingOp[];
   syncState: "idle" | "syncing" | "error";
   enqueue: (op: { path: string; method?: string; body?: any }) => Promise<{ queued: boolean; data?: any }>;
+  installable: boolean;
+  promptInstall: () => Promise<void>;
   flush: () => Promise<void>;
 };
 
@@ -47,6 +49,8 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
   const [pending, setPending] = useState<PendingOp[]>([]);
   const [syncState, setSyncState] = useState<"idle" | "syncing" | "error">("idle");
   const flushing = useRef(false);
+  const installEvent = useRef<any>(null);
+  const [installable, setInstallable] = useState(false);
 
   useEffect(() => {
     setOnline(navigator.onLine !== false);
@@ -64,6 +68,15 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
       }
     }).catch(() => {});
 
+    const onInstall = (e: any) => {
+      e.preventDefault();
+      installEvent.current = e;
+      setInstallable(true);
+    };
+    window.addEventListener("beforeinstallprompt", onInstall);
+    const onInstalled = () => { setInstallable(false); installEvent.current = null; };
+    window.addEventListener("appinstalled", onInstalled);
+
     const on = () => setOnline(true);
     const off = () => setOnline(false);
     window.addEventListener("online", on);
@@ -71,6 +84,8 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
     return () => {
       window.removeEventListener("online", on);
       window.removeEventListener("offline", off);
+      window.removeEventListener("beforeinstallprompt", onInstall);
+      window.removeEventListener("appinstalled", onInstalled);
     };
   }, []);
 
@@ -129,9 +144,20 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
     return { queued: true };
   }, []);
 
+  const promptInstall = useCallback(async () => {
+    const ev = installEvent.current;
+    if (!ev) return;
+    try {
+      ev.prompt();
+      await ev.userChoice;
+    } catch {}
+    installEvent.current = null;
+    setInstallable(false);
+  }, []);
+
   const value = useMemo(
-    () => ({ online, lowBandwidth, setLowBandwidth, pending, syncState, enqueue, flush }),
-    [online, lowBandwidth, setLowBandwidth, pending, syncState, enqueue, flush],
+    () => ({ online, lowBandwidth, setLowBandwidth, pending, syncState, enqueue, flush, installable, promptInstall }),
+    [online, lowBandwidth, setLowBandwidth, pending, syncState, enqueue, flush, installable, promptInstall],
   );
 
   return <OfflineCtx.Provider value={value}>{children}</OfflineCtx.Provider>;
