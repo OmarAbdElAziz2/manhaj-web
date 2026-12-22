@@ -19,9 +19,13 @@ import {
   Stat,
 } from "@/components/ui";
 import { Guard } from "@/components/Guard";
+import { useT } from "@/lib/i18n/provider";
 
 export default function TeacherHome() {
   const { auth, ready, authed, denied } = useRequireAuth(["teacher"]);
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
+  const PAY_LABEL: Record<string, string> = { paid: L("مدفوع", "Paid"), pending: L("بانتظار الدفع", "Awaiting payment"), failed: L("فشل", "Failed"), refunded: L("مسترجع", "Refunded"), open: L("مفتوحة", "Open") };
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<any>(null);
@@ -62,9 +66,9 @@ export default function TeacherHome() {
   }, [ready, authed, load]);
 
   if (!ready || !authed || denied) {
-    return <Guard ready={ready} authed={authed} denied={denied} roleLabel="المدرس">{null}</Guard>;
+    return <Guard ready={ready} authed={authed} denied={denied} roleLabel={L("المدرس", "Teacher")}>{null}</Guard>;
   }
-  if (loading) return <Loading text="بجيب بيانات أكاديميتك…" />;
+  if (loading) return <Loading text={L("بجيب بيانات أكاديميتك…", "Loading your academy's data…")} />;
   if (error) return <ErrorBox message={errorMessage(error)} onRetry={load} />;
 
   const courses: any[] = data?.courses || [];
@@ -98,44 +102,44 @@ export default function TeacherHome() {
   return (
     <div className="stack">
       <PageHeader
-        title={`أهلاً، ${auth?.name || "أستاذ"}`}
-        subtitle={`${tenant?.name || auth?.tenantName || "أكاديميتك"}${slug ? ` · ${slug}.minhaj.app` : ""}`}
+        title={L(`أهلاً، ${auth?.name || "أستاذ"}`, `Hello, ${auth?.name || "there"}`)}
+        subtitle={`${tenant?.name || auth?.tenantName || L("أكاديميتك", "your academy")}${slug ? ` · ${slug}.minhaj.app` : ""}`}
         actions={
           <>
-            <Button variant="ghost" onClick={load}>تحديث</Button>
-            <Link href="/dashboard/" className="btn btn-primary">لوحة التحكم</Link>
+            <Button variant="ghost" onClick={load}>{L("تحديث", "Refresh")}</Button>
+            <Link href="/dashboard/" className="btn btn-primary">{L("لوحة التحكم", "Dashboard")}</Link>
           </>
         }
       />
 
       {tenant && (tenant.status === "trial" || tenant.plan === "trial") && (
         <Notice tone="warn">
-          إنت حاليًا على الباقة التجريبية. تقدر تستخدم كل الأدوات الأساسية، وترقّي لباقة أكبر في أي وقت.
+          {L("إنت حاليًا على الباقة التجريبية. تقدر تستخدم كل الأدوات الأساسية، وترقّي لباقة أكبر في أي وقت.", "You're on the trial plan. You can use every core tool, and move to a bigger plan any time.")}
           {" "}
-          <Link href="/plans/" className="bold" style={{ color: "inherit", textDecoration: "underline" }}>شوف الباقات</Link>
+          <Link href="/plans/" className="bold" style={{ color: "inherit", textDecoration: "underline" }}>{L("شوف الباقات", "See the plans")}</Link>
         </Notice>
       )}
 
       <div className="stat-grid">
-        <Stat label="الكورسات" value={num(courses.length)} hint={`${num(published)} كورس منشور`} accent />
-        <Stat label="الطلاب" value={num(students.length)} hint={`${num(paidStudents)} مشترك مدفوع`} />
-        <Stat label="الرصيد المتاح" value={`${moneyLabel(wallet.available)}`} hint={`محجوز: ${moneyLabel(wallet.held)}`} />
-        <Stat label="إجمالي المبيعات" value={`${moneyLabel(wallet.grossSales)}`} hint={`عمولة المنصة: ${moneyLabel(Math.abs(Number(wallet.commission || 0)))}م`} />
+        <Stat label={L("الكورسات", "Courses")} value={num(courses.length)} hint={L(`${num(published)} كورس منشور`, `${num(published)} published`)} accent />
+        <Stat label={L("الطلاب", "Students")} value={num(students.length)} hint={L(`${num(paidStudents)} مشترك مدفوع`, `${num(paidStudents)} paying`)} />
+        <Stat label={L("الرصيد المتاح", "Available balance")} value={`${moneyLabel(wallet.available)}`} hint={L(`محجوز: ${moneyLabel(wallet.held)}`, `held: ${moneyLabel(wallet.held)}`)} />
+        <Stat label={L("إجمالي المبيعات", "Total sales")} value={`${moneyLabel(wallet.grossSales)}`} hint={L(`عمولة المنصة: ${moneyLabel(Math.abs(Number(wallet.commission || 0)))}م`, `platform commission: ${moneyLabel(Math.abs(Number(wallet.commission || 0)))}`)} />
       </div>
 
       <div className="grid-2">
         <div className="stack">
           <Card>
             <div className="row-between" style={{ marginBottom: ".6rem" }}>
-              <h2 className="section-title">كورساتي</h2>
-              <Link href="/dashboard/courses/" className="small bold" style={{ color: "var(--brand)" }}>إدارة كل الكورسات</Link>
+              <h2 className="section-title">{L("كورساتي", "My courses")}</h2>
+              <Link href="/dashboard/courses/" className="small bold" style={{ color: "var(--brand)" }}>{L("إدارة كل الكورسات", "Manage all courses")}</Link>
             </div>
             {courses.length === 0 ? (
               <EmptyState
-                title="مفيش كورسات لسه"
-                action={<Link href="/dashboard/courses/" className="btn btn-primary btn-sm">ابدأ أول كورس</Link>}
+                title={L("مفيش كورسات لسه", "No courses yet")}
+                action={<Link href="/dashboard/courses/" className="btn btn-primary btn-sm">{L("ابدأ أول كورس", "Start your first course")}</Link>}
               >
-                أنشئ كورس، ضيف الدروس، وانشره للطلاب عشان تبدأ تبيع.
+                {L("أنشئ كورس، ضيف الدروس، وانشره للطلاب عشان تبدأ تبيع.", "Create a course, add the lessons, and publish it to students to start selling.")}
               </EmptyState>
             ) : (
               <div className="stack-sm">
@@ -147,12 +151,12 @@ export default function TeacherHome() {
                         <div style={{ minWidth: 0 }}>
                           <Link href={`/dashboard/course/?id=${c._id}`} className="bold">{c.title}</Link>
                           <div className="tiny muted">
-                            {(c.units?.length || 0)} وحدة · {(c.lessons?.length || 0)} درس · {moneyLabel(c.price)}
+                            {L(`${(c.units?.length || 0)} وحدة`, `${(c.units?.length || 0)} units`)} · {L(`${(c.lessons?.length || 0)} درس`, `${(c.lessons?.length || 0)} lessons`)} · {moneyLabel(c.price)}
                           </div>
                         </div>
                       </div>
                       <div className="row">
-                        <Badge tone={c.published ? "ok" : "default"}>{c.published ? "منشور" : "مسودة"}</Badge>
+                        <Badge tone={c.published ? "ok" : "default"}>{c.published ? L("منشور", "Published") : L("مسودة", "Draft")}</Badge>
                       </div>
                     </div>
                   </div>
@@ -163,12 +167,12 @@ export default function TeacherHome() {
 
           <Card>
             <div className="row-between" style={{ marginBottom: ".6rem" }}>
-              <h2 className="section-title">طلابي</h2>
-              <Link href="/dashboard/students/" className="small bold" style={{ color: "var(--brand)" }}>كل الطلاب</Link>
+              <h2 className="section-title">{L("طلابي", "My students")}</h2>
+              <Link href="/dashboard/students/" className="small bold" style={{ color: "var(--brand)" }}>{L("كل الطلاب", "All students")}</Link>
             </div>
             {students.length === 0 ? (
-              <EmptyState title="مفيش طلاب مسجلين لسه">
-                أول ما الطلاب يسجلوا في أكاديميتك هتلاقيهم هنا مع تقدمهم ودرجاتهم.
+              <EmptyState title={L("مفيش طلاب مسجلين لسه", "No students enrolled yet")}>
+                {L("أول ما الطلاب يسجلوا في أكاديميتك هتلاقيهم هنا مع تقدمهم ودرجاتهم.", "As soon as students enrol in your academy you'll find them here with their progress and marks.")}
               </EmptyState>
             ) : (
               <div>
@@ -177,15 +181,15 @@ export default function TeacherHome() {
                     <div className="row" style={{ minWidth: 0 }}>
                       <Avatar name={s.name} />
                       <div style={{ minWidth: 0 }}>
-                        <Link href={`/dashboard/students/detail/?id=${s.id || s._id}`} className="bold small">{s.name || "طالب"}</Link>
+                        <Link href={`/dashboard/students/detail/?id=${s.id || s._id}`} className="bold small">{s.name || L("طالب", "Student")}</Link>
                         <div className="tiny muted">
-                          {s.grade || "بدون صف"} · {num(s.courses || 0)} كورس · متوسط {num(s.avgScore || 0)}%
+                          {s.grade || L("بدون صف", "no grade")} · {L(`${num(s.courses || 0)} كورس`, `${num(s.courses || 0)} courses`)} · {L(`متوسط ${num(s.avgScore || 0)}%`, `average ${num(s.avgScore || 0)}%`)}
                         </div>
                       </div>
                     </div>
                     <div className="row">
-                      <Badge tone={s.paid ? "ok" : "warn"}>{s.paid ? "مدفوع" : "بانتظار الدفع"}</Badge>
-                      <span className="tiny muted">{s.lastSeenAt ? arDate(s.lastSeenAt) : "لسه يدخلش"}</span>
+                      <Badge tone={s.paid ? "ok" : "warn"}>{s.paid ? L("مدفوع", "Paid") : L("بانتظار الدفع", "Awaiting payment")}</Badge>
+                      <span className="tiny muted">{s.lastSeenAt ? arDate(s.lastSeenAt) : L("لسه يدخلش", "Never signed in")}</span>
                     </div>
                   </div>
                 ))}
@@ -197,57 +201,57 @@ export default function TeacherHome() {
         <div className="stack">
           <Card>
             <div className="row-between" style={{ marginBottom: ".6rem" }}>
-              <h2 className="section-title">الأرباح والمحفظة</h2>
-              <Link href="/dashboard/money/" className="small bold" style={{ color: "var(--brand)" }}>المحفظة</Link>
+              <h2 className="section-title">{L("الأرباح والمحفظة", "Earnings and wallet")}</h2>
+              <Link href="/dashboard/money/" className="small bold" style={{ color: "var(--brand)" }}>{L("المحفظة", "Wallet")}</Link>
             </div>
             <div className="stack-sm">
               <div className="row-between">
-                <span className="small muted">المتاح للتحويل</span>
+                <span className="small muted">{L("المتاح للتحويل", "Available to transfer")}</span>
                 <strong className="tabular">{moneyLabel(wallet.available)}</strong>
               </div>
               <ProgressBar value={Number(wallet.balance) > 0 ? Math.min(100, (Number(wallet.available) / Number(wallet.balance)) * 100) : 0} />
               <div className="row-between small">
-                <span className="muted">الرصيد الكلي</span>
+                <span className="muted">{L("الرصيد الكلي", "Total balance")}</span>
                 <span className="tabular">{moneyLabel(wallet.balance)}</span>
               </div>
               <div className="row-between small">
-                <span className="muted">محجوز في طلبات</span>
+                <span className="muted">{L("محجوز في طلبات", "Held for requests")}</span>
                 <span className="tabular">{moneyLabel(wallet.held)}</span>
               </div>
               <div className="row-between small">
-                <span className="muted">صافي المبيعات</span>
+                <span className="muted">{L("صافي المبيعات", "Net sales")}</span>
                 <span className="tabular">{moneyLabel(wallet.grossSales)}</span>
               </div>
             </div>
             {wallet.transferConnected === false && (
               <p className="tiny muted" style={{ marginTop: ".6rem" }}>
-                التحويل التلقائي غير موصول؛ طلبات التحويل بتتراجع من فريق المنصة.
+                {L("التحويل التلقائي غير موصول؛ طلبات التحويل بتتراجع من فريق المنصة.", "Automatic transfers aren't connected, so transfer requests are reviewed by the platform team.")}
               </p>
             )}
             <div className="row" style={{ marginTop: ".8rem" }}>
-              <Link href="/dashboard/money/" className="btn btn-primary btn-sm">طلب تحويل</Link>
-              <Link href="/dashboard/money/" className="btn btn-ghost btn-sm">الكوبونات</Link>
+              <Link href="/dashboard/money/" className="btn btn-primary btn-sm">{L("طلب تحويل", "Request a transfer")}</Link>
+              <Link href="/dashboard/money/" className="btn btn-ghost btn-sm">{L("الكوبونات", "Coupons")}</Link>
             </div>
           </Card>
 
           <Card>
             <div className="row-between" style={{ marginBottom: ".6rem" }}>
-              <h2 className="section-title">آخر المدفوعات</h2>
-              <Link href="/dashboard/money/" className="small bold" style={{ color: "var(--brand)" }}>الفواتير</Link>
+              <h2 className="section-title">{L("آخر المدفوعات", "Latest payments")}</h2>
+              <Link href="/dashboard/money/" className="small bold" style={{ color: "var(--brand)" }}>{L("الفواتير", "Invoices")}</Link>
             </div>
             {recentInvoices.length === 0 ? (
-              <EmptyState title="مفيش مدفوعات لسه">أول ما الطلاب يشتركوا في كورس، الدفعات هتظهر هنا.</EmptyState>
+              <EmptyState title={L("مفيش مدفوعات لسه", "No payments yet")}>{L("أول ما الطلاب يشتركوا في كورس، الدفعات هتظهر هنا.", "As soon as students enrol in a course, the payments show up here.")}</EmptyState>
             ) : (
               <div>
                 {recentInvoices.map((inv) => (
                   <div key={String(inv._id)} className="list-item">
                     <div>
-                      <div className="bold small">{inv.title || "اشتراك كورس"}</div>
+                      <div className="bold small">{inv.title || L("اشتراك كورس", "Course enrolment")}</div>
                       <div className="tiny muted">{arDate(inv.createdAt || inv.issuedAt)}</div>
                     </div>
                     <div className="row">
                       <span className="tabular bold small">{moneyLabel(inv.amount)}</span>
-                      <Badge tone={inv.status === "paid" ? "ok" : "warn"}>{PAYMENT_STATUS_LABEL[inv.status] || inv.status}</Badge>
+                      <Badge tone={inv.status === "paid" ? "ok" : "warn"}>{PAY_LABEL[inv.status] || inv.status}</Badge>
                     </div>
                   </div>
                 ))}
@@ -256,12 +260,12 @@ export default function TeacherHome() {
           </Card>
 
           <Card>
-            <h2 className="section-title" style={{ marginBottom: ".6rem" }}>نشاط الطلاب</h2>
+            <h2 className="section-title" style={{ marginBottom: ".6rem" }}>{L("نشاط الطلاب", "Student activity")}</h2>
             <div className="stat-grid" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
-              <Stat label="نشطين آخر ٧ أيام" value={num(activeStudents)} hint="من إجمالي الطلاب" />
-              <Stat label="امتحانات" value={num(exams.length)} hint={`${num(attempts.length)} محاولة`} />
-              <Stat label="تحصيل الفواتير" value={`${num(collectionRate)}%`} hint={`${num(paidInvoices.length)} / ${num(invoices.length)}`} />
-              <Stat label="متوسط تقدم الكورسات" value={`${num(avgProgress)}%`} hint="على كل الكورسات" />
+              <Stat label={L("نشطين آخر ٧ أيام", "Active in the last 7 days")} value={num(activeStudents)} hint={L("من إجمالي الطلاب", "of all students")} />
+              <Stat label={L("امتحانات", "Exams")} value={num(exams.length)} hint={L(`${num(attempts.length)} محاولة`, `${num(attempts.length)} attempts`)} />
+              <Stat label={L("تحصيل الفواتير", "Invoice collection")} value={`${num(collectionRate)}%`} hint={`${num(paidInvoices.length)} / ${num(invoices.length)}`} />
+              <Stat label={L("متوسط تقدم الكورسات", "Average course progress")} value={`${num(avgProgress)}%`} hint={L("على كل الكورسات", "across all courses")} />
             </div>
           </Card>
         </div>
@@ -269,17 +273,17 @@ export default function TeacherHome() {
 
       <Card className="row-between">
         <div>
-          <h2 className="card-title">متجر أكاديميتك</h2>
+          <h2 className="card-title">{L("متجر أكاديميتك", "Your academy's store")}</h2>
           <p className="small muted">
-            {slug ? `شوف الصفحة العامة بتاعتك من «المتجر» في القائمة وشاركها مع الطلاب.` : "خُد كود الأكاديمية من إعدادات حسابك عشان تفتح المتجر."}
+            {slug ? L("شوف الصفحة العامة بتاعتك من «المتجر» في القائمة وشاركها مع الطلاب.", "Open your public page from «Store» in the menu and share it with students.") : L("خُد كود الأكاديمية من إعدادات حسابك عشان تفتح المتجر.", "Get your academy code from your account settings to open the store.")}
           </p>
         </div>
         <div className="row">
-          <Link href="/dashboard/builder/" className="btn btn-ghost btn-sm">باني الموقع</Link>
+          <Link href="/dashboard/builder/" className="btn btn-ghost btn-sm">{L("باني الموقع", "Site builder")}</Link>
           {slug ? (
-            <Link href={`/s/?t=${slug}`} className="btn btn-primary btn-sm" target="_blank">فتح المتجر</Link>
+            <Link href={`/s/?t=${slug}`} className="btn btn-primary btn-sm" target="_blank">{L("فتح المتجر", "Open the store")}</Link>
           ) : (
-            <Link href="/dashboard/settings/" className="btn btn-primary btn-sm">الإعدادات</Link>
+            <Link href="/dashboard/settings/" className="btn btn-primary btn-sm">{L("الإعدادات", "Settings")}</Link>
           )}
         </div>
       </Card>
