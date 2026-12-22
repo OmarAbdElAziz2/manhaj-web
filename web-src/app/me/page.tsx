@@ -25,7 +25,8 @@ import { useOffline } from "@/lib/offline";
 type Tab = "courses" | "results" | "certificates" | "invoices";
 
 export default function MePage() {
-  const { t } = useT();
+  const { t, locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
   const { lowBandwidth, setLowBandwidth, pending, installable, promptInstall, online, syncState, flush } = useOffline();
   const { auth, ready, authed, denied } = useRequireAuth(["student", "parent"]);
   const [tab, setTab] = useState<Tab>("courses");
@@ -393,6 +394,7 @@ export default function MePage() {
                     <div key={i} className="card card-flat" style={{ padding: ".9rem" }}>
                       <Badge tone="brand">شهادة إتمام</Badge>
                       <div className="bold" style={{ marginTop: ".5rem" }}>{c.title}</div>
+                      <div className="small" style={{ color: "var(--brand)" }}>{c.courseTitle || c.course?.title || L("كورس", "Course")}</div>
                       <div className="tiny muted">الكود: <span className="code-inline">{c.code || "—"}</span></div>
                     </div>
                   ))}
