@@ -18,6 +18,7 @@ const STATUS: Record<string, { label: string; tone: any; text: string }> = {
 export default function SubscriptionPage() {
   const { auth, ready } = useRequireAuth(["teacher"]);
   const [sub, setSub] = useState<Any>(null);
+  const [freePlan, setFreePlan] = useState<Any>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
@@ -30,6 +31,12 @@ export default function SubscriptionPage() {
     } catch (e) { setErr(errorMessage(e)); } finally { setLoading(false); }
   }, []);
   useEffect(() => { if (ready && auth) load(); }, [ready, auth, load]);
+  useEffect(() => {
+    if (!ready || !auth) return;
+    api<Any>("/plans", { token: null })
+      .then((r) => setFreePlan((r.plans || []).find((p: Any) => p.slug === "free") || null))
+      .catch(() => {});
+  }, [ready, auth]);
 
   const activate = async () => {
     setBusy("activate"); setErr(""); setMsg("");
@@ -104,7 +111,18 @@ export default function SubscriptionPage() {
           <Card>
             <h2 className="card-title">اللي بتحصل عليه</h2>
             <ul className="stack-sm" style={{ marginTop: ".6rem", paddingInlineStart: "1.1rem" }}>
-              {(s.plans?.[0]?.features || []).map((f: string) => <li key={f} className="small">{f}</li>)}
+              {(freePlan
+                ? [
+                    "موقع كامل بتاعك على لينك خاص",
+                    freePlan.limits?.courses
+                      ? `${Number(freePlan.limits.courses).toLocaleString("ar-EG")} كورس و${Number(freePlan.limits.students).toLocaleString("ar-EG")} طالب`
+                      : "كورسات وطلاب بلا حد",
+                    "باني الكورسات وكل أنواع الدروس",
+                    "امتحانات وواجبات وأسئلة الطلبة",
+                    "بوابة ولي الأمر وكود دخول للطلبة",
+                  ]
+                : s.plans?.[0]?.features || []
+              ).map((f: string) => <li key={f} className="small">{f}</li>)}
             </ul>
             <div className="small muted" style={{ marginTop: ".8rem" }}>
               مفيش بطاقة ومفيش دفع في أي خطوة. الباقة بتتجدد بتفعيلك، والموقع بيفضل شغال لآخر يوم.
