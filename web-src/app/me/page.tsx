@@ -158,7 +158,7 @@ export default function MePage() {
         return;
       }
       if (res?.intent?._id) {
-        window.location.href = `/pay/?intent=${res.intent._id}`;
+        window.location.href = `/pay/?i=${res.intent._id}`;
         return;
       }
       setNotice({ tone: "ok", text: "القسط اتفتح للدفع — كمّل من صفحة الدفع." });
