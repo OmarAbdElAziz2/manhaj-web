@@ -62,7 +62,7 @@ export default function StoreClient() {
       setStoredAuth(stored);
       setMe(stored);
       setCodeMsg(`دخلت ✓ — ${res.enrolled || res.courses} كورس مفتوح لك`);
-      router.push("/learn");
+      setTimeout(() => { go("/learn/"); }, 600);
     } catch (e: any) {
       const map: Record<string, string> = {
         CODE_INVALID: "الكود مش موجود. اتأكد من الحروف.",

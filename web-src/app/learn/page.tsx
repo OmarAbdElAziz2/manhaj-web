@@ -105,14 +105,21 @@ export default function LearnHome() {
               <div className="stack">
                 {enrolled.map(({ course, enrollment }) => {
                   const nl = nextLesson(course, enrollment);
+                  const paid = enrollment.paid === true || (enrollment.paidTotal ?? 0) > 0;
                   return (
                     <div className="list-item" key={course._id}>
                       <div style={{ flex: 1 }}>
                         <strong className="small">{course.title}</strong>
-                        <div style={{ margin: ".35rem 0" }}><ProgressBar value={enrollment.progressPct || 0} /></div>
-                        <div className="tiny muted">{Math.round(enrollment.progressPct || 0)}٪ خلصت</div>
+                        <div style={{ margin: ".35rem 0" }}><ProgressBar value={paid ? enrollment.progressPct || 0 : 0} /></div>
+                        <div className="tiny muted">
+                          {paid
+                            ? `${Math.round(enrollment.progressPct || 0)}٪ خلصت`
+                            : "الدروس بتفتح أول ما المدرس يأكد دفعتك"}
+                        </div>
                       </div>
-                      {nl ? (
+                      {!paid ? (
+                        <Badge tone="warn">بانتظار تأكيد الدفع</Badge>
+                      ) : nl ? (
                         <Link className="btn btn-primary btn-sm" href={`/learn/lesson/?id=${nl._id}`}>كمّل: {nl.title}</Link>
                       ) : (
                         <Badge tone="ok">خلصت الكورس</Badge>
