@@ -63,7 +63,7 @@ export default function AdminTenantsPage() {
   );
 
   const copyStore = async (slug: string) => {
-    const url = `${window.location.origin}/s/${slug}/`;
+    const url = `${window.location.origin}/manhaj-web/s/?t=${slug}`;
     try {
       await navigator.clipboard.writeText(url);
       setNotice(`اتنسخ رابط المتجر: ${url}`);
@@ -137,7 +137,7 @@ export default function AdminTenantsPage() {
                   <div className="row">
                     {t.slug && (
                       <>
-                        <Link href={`/s/${t.slug}/`} className="btn btn-ghost btn-sm">المتجر</Link>
+                        <Link href={`/s/?t=${t.slug}`} className="btn btn-ghost btn-sm">المتجر</Link>
                         <Button size="sm" variant="ghost" onClick={() => copyStore(String(t.slug))}>نسخ الرابط</Button>
                       </>
                     )}

@@ -60,11 +60,11 @@ export default function CourseClient() {
   if (error || !course) {
     return (
       <div className="pub-shell">
-        <PublicHeader tenantName={teacher?.tenant?.name || "منهاج"} tenantSlug={slug} links={[{ href: `/s/${slug}/`, label: "المتجر" }]} />
+        <PublicHeader tenantName={teacher?.tenant?.name || "منهاج"} tenantSlug={slug} links={[{ href: `/s/?t=${slug}`, label: "المتجر" }]} />
         <main className="pub-main">
           <ErrorBox message={error ? errorMessage(error) : "الكورس مش موجود أو مش منشور."} onRetry={load} />
           <div className="row" style={{ marginTop: "1rem" }}>
-            <Link href={`/s/${slug}/`} className="btn btn-primary">رجوع للمتجر</Link>
+            <Link href={`/s/?t=${slug}`} className="btn btn-primary">رجوع للمتجر</Link>
             <Link href="/" className="btn btn-ghost">الرئيسية</Link>
           </div>
         </main>
@@ -82,7 +82,7 @@ export default function CourseClient() {
         tenantName={teacherName}
         tenantSlug={slug}
         links={[
-          { href: `/s/${slug}/`, label: "المتجر" },
+          { href: `/s/?t=${slug}`, label: "المتجر" },
           { href: "/contests/", label: "المسابقات" },
           { href: "/plans/", label: "الباقات" },
         ]}
@@ -177,7 +177,7 @@ export default function CourseClient() {
               <p className="small muted" style={{ marginTop: ".4rem" }}>
                 {teacher?.tenant?.site?.content?.aboutText || `${teacherName} — أكاديمية على منصة منهاج.`}
               </p>
-              <Link href={`/s/${slug}/`} className="btn btn-ghost btn-sm btn-block" style={{ marginTop: ".7rem" }}>كل كورسات الأكاديمية</Link>
+              <Link href={`/s/?t=${slug}`} className="btn btn-ghost btn-sm btn-block" style={{ marginTop: ".7rem" }}>كل كورسات الأكاديمية</Link>
             </Card>
           </div>
         </div>

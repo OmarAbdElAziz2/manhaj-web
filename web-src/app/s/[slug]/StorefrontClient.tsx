@@ -49,7 +49,7 @@ export default function StorefrontClient() {
   const brand = data?.tenant?.site?.brandColor || undefined;
   const contests: any[] = data?.contests || [];
   const stats = data?.stats || {};
-  const storeHref = `/s/${slug}/`;
+  const storeHref = `/s/?t=${slug}`;
 
   if (loading) {
     return (
@@ -153,7 +153,7 @@ export default function StorefrontClient() {
                   </div>
                   <div className="row" style={{ marginTop: ".8rem" }}>
                     <Link href={`/course/?id=${c.id}&tenant=${slug}`} className="btn btn-primary btn-sm">التفاصيل والاشتراك</Link>
-                    <Link href={`/s/${slug}/c/${c.id}/`} className="btn btn-ghost btn-sm">صفحة الكورس</Link>
+                    <Link href={`/course/?id=${c.id}&t=${slug}`} className="btn btn-ghost btn-sm">صفحة الكورس</Link>
                   </div>
                 </Card>
               ))}

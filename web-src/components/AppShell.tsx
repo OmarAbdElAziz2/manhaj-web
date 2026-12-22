@@ -57,7 +57,7 @@ export function Icon({ name }: { name: string }) {
 }
 
 function navFor(role?: string, tenantSlug?: string): { group?: string; items: NavItem[] }[] {
-  const storeHref = tenantSlug ? `/s/${tenantSlug}` : "/plans";
+  const storeHref = tenantSlug ? `/s/?t=${tenantSlug}` : "/plans";
   if (role === "teacher") {
     return [
       {
@@ -162,7 +162,7 @@ function navFor(role?: string, tenantSlug?: string): { group?: string; items: Na
 }
 
 function mobileNavFor(role?: string, tenantSlug?: string): NavItem[] {
-  const storeHref = tenantSlug ? `/s/${tenantSlug}` : "/plans";
+  const storeHref = tenantSlug ? `/s/?t=${tenantSlug}` : "/plans";
   if (role === "teacher") {
     return [
       { href: "/dashboard", label: "نظرة", icon: "home", exact: true },

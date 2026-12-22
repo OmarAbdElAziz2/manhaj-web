@@ -150,7 +150,7 @@ export default function MePage() {
         actions={
           <>
             <Button variant="ghost" onClick={load}>تحديث</Button>
-            {auth?.tenantSlug && <Link href={`/s/${auth.tenantSlug}/`} className="btn btn-soft btn-sm">المتجر</Link>}
+            {auth?.tenantSlug && <Link href={`/s/?t=${auth.tenantSlug}`} className="btn btn-soft btn-sm">المتجر</Link>}
           </>
         }
       />
@@ -218,7 +218,7 @@ export default function MePage() {
               {rows.length === 0 ? (
                 <EmptyState
                   title="مفيش كورسات مسجّلة لسه"
-                  action={auth?.tenantSlug ? <Link href={`/s/${auth.tenantSlug}/`} className="btn btn-primary btn-sm">روح للمتجر</Link> : <Link href="/" className="btn btn-primary btn-sm">الرئيسية</Link>}
+                  action={auth?.tenantSlug ? <Link href={`/s/?t=${auth.tenantSlug}`} className="btn btn-primary btn-sm">روح للمتجر</Link> : <Link href="/" className="btn btn-primary btn-sm">الرئيسية</Link>}
                 >
                   اشترك في كورس من متجر الأكاديمية، وبعد الدفع هتلاقي دروسك هنا.
                 </EmptyState>

@@ -210,7 +210,7 @@ export default function StartPage() {
               {academyName} على باقة {plan.name}. من لوحة التحكم تقدر تضيف كورساتك، تعدّل القالب، وتنشر موقعك.
             </p>
             <div className="row" style={{ justifyContent: "center", marginTop: "1rem" }}>
-              <Link href={published ? `/s/${slug}/` : "/dashboard/subscription/"} className="btn btn-primary">{published ? "افتح موقعي" : "فعّل الباقة وانشر"}</Link>
+              <Link href={published ? `/s/?t=${slug}` : "/dashboard/subscription/"} className="btn btn-primary">{published ? "افتح موقعي" : "فعّل الباقة وانشر"}</Link>
               <Link href="/dashboard/" className="btn btn-ghost">لوحة التحكم</Link>
             </div>
           </Card>

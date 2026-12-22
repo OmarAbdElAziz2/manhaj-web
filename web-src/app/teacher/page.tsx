@@ -271,13 +271,13 @@ export default function TeacherHome() {
         <div>
           <h2 className="card-title">متجر أكاديميتك</h2>
           <p className="small muted">
-            {slug ? `شوف الصفحة العامة بتاعتك على /s/${slug} وشاركها مع الطلاب.` : "خُد كود الأكاديمية من إعدادات حسابك عشان تفتح المتجر."}
+            {slug ? `شوف الصفحة العامة بتاعتك من «المتجر» في القائمة وشاركها مع الطلاب.` : "خُد كود الأكاديمية من إعدادات حسابك عشان تفتح المتجر."}
           </p>
         </div>
         <div className="row">
           <Link href="/dashboard/builder/" className="btn btn-ghost btn-sm">باني الموقع</Link>
           {slug ? (
-            <Link href={`/s/${slug}/`} className="btn btn-primary btn-sm" target="_blank">فتح المتجر</Link>
+            <Link href={`/s/?t=${slug}`} className="btn btn-primary btn-sm" target="_blank">فتح المتجر</Link>
           ) : (
             <Link href="/dashboard/settings/" className="btn btn-primary btn-sm">الإعدادات</Link>
           )}
