@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { api, errorMessage, getStoredAuth, setStoredAuth } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notice, PageHeader, Select } from "@/components/ui";
-import { arDate, money, num } from "@/lib/format";
+import { arDate, money, moneyLabel, num } from "@/lib/format";
 
 type Any = any;
 
@@ -167,12 +167,12 @@ export default function AdminConsole() {
       <div className="kpi-grid" style={{ display: data.revenue ? undefined : "none" }}>
         <div className="kpi brand">
           <span className="k-label">إجمالي المبيعات</span>
-          <span className="k-value tabular">{money(totals.gross || 0)} ج.م</span>
+          <span className="k-value tabular">{moneyLabel(totals.gross || 0)}</span>
           <span className="k-hint">{num(totals.paidCount || 0)} عملية مدفوعة</span>
         </div>
         <div className="kpi">
           <span className="k-label">عمولة المنصة</span>
-          <span className="k-value tabular">{money(totals.commission || 0)} ج.م</span>
+          <span className="k-value tabular">{moneyLabel(totals.commission || 0)}</span>
           <span className="k-hint">صافي المدرسين: {money(totals.net || 0)}</span>
         </div>
         <div className="kpi">
@@ -218,7 +218,7 @@ export default function AdminConsole() {
                 <div className="t-item" key={t._id}>
                   <span className="t-dot" />
                   <span style={{ flex: 1 }}>{t.name} <span className="tiny muted">({t.students} طالب)</span></span>
-                  <span className="tabular small">{money(t.revenue)} ج.م</span>
+                  <span className="tabular small">{moneyLabel(t.revenue)}</span>
                 </div>
               ))}
             </div>

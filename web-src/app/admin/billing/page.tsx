@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage } from "@/lib/api";
-import { arDate, arDateTime, money, num, PAYMENT_STATUS_LABEL, PAYOUT_STATUS_LABEL } from "@/lib/format";
+import { PAYMENT_STATUS_LABEL, PAYOUT_STATUS_LABEL, arDate, arDateTime, money, moneyLabel, num } from "@/lib/format";
 import { Badge, Button, Card, EmptyState, ErrorBox, Loading, Notice, PageHeader, Stat } from "@/components/ui";
 import { Guard } from "@/components/Guard";
 
@@ -79,9 +79,9 @@ export default function AdminBillingPage() {
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
 
       <div className="stat-grid">
-        <Stat label="إجمالي التحصيل" value={`${money(moneyData?.totals?.gross)} ج.م`} hint="كل المستأجرين" accent />
-        <Stat label="عمولة المنصة" value={`${money(moneyData?.totals?.commission)} ج.م`} hint="مسجلة في الدفتر" />
-        <Stat label="مستحق للمدرسين" value={`${money(moneyData?.totals?.owed)} ج.م`} hint="أرصدة المحافظ" />
+        <Stat label="إجمالي التحصيل" value={`${moneyLabel(moneyData?.totals?.gross)}`} hint="كل المستأجرين" accent />
+        <Stat label="عمولة المنصة" value={`${moneyLabel(moneyData?.totals?.commission)}`} hint="مسجلة في الدفتر" />
+        <Stat label="مستحق للمدرسين" value={`${moneyLabel(moneyData?.totals?.owed)}`} hint="أرصدة المحافظ" />
         <Stat label="تحويلات معلقة" value={num(pending.length)} hint={`${num(payouts.length)} طلب إجمالي`} />
       </div>
 
@@ -108,9 +108,9 @@ export default function AdminBillingPage() {
                   <tr key={i}>
                     <td><strong className="small">{r.tenant}</strong></td>
                     <td><Badge tone={r.plan === "trial" ? "warn" : "brand"}>{r.plan || "trial"}</Badge></td>
-                    <td className="tabular">{money(r.gross)} ج.م</td>
-                    <td className="tabular">{money(r.commission)} ج.م</td>
-                    <td className="tabular bold">{money(r.balance)} ج.م</td>
+                    <td className="tabular">{moneyLabel(r.gross)}</td>
+                    <td className="tabular">{moneyLabel(r.commission)}</td>
+                    <td className="tabular bold">{moneyLabel(r.balance)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -139,7 +139,7 @@ export default function AdminBillingPage() {
                     <tr key={String(p._id)}>
                       <td className="small muted">{arDateTime(p.requestedAt)}</td>
                       <td>{p.tenantName || "—"}</td>
-                      <td className="tabular bold">{money(p.amountEgp)} ج.م</td>
+                      <td className="tabular bold">{moneyLabel(p.amountEgp)}</td>
                       <td>
                         <Badge tone={p.status === "paid" ? "ok" : p.status === "rejected" ? "danger" : p.status === "approved" ? "brand" : "warn"}>
                           {PAYOUT_STATUS_LABEL[p.status] || p.status}
@@ -183,7 +183,7 @@ export default function AdminBillingPage() {
           <div className="row small muted" style={{ gap: "1rem", marginBottom: ".5rem" }}>
             <span>{num(paidInvoices.length)} مدفوعة</span>
             <span>{num(openInvoices.length)} مفتوحة</span>
-            <span>الإجمالي: {money(invoices.reduce((n, i) => n + Number(i.amount || 0), 0))} ج.م</span>
+            <span>الإجمالي: {moneyLabel(invoices.reduce((n, i) => n + Number(i.amount || 0), 0))}م</span>
           </div>
           {invoices.length === 0 ? (
             <EmptyState title="مفيش فواتير">الفواتير بتتسجل تلقائيًا مع كل عملية دفع.</EmptyState>
@@ -198,7 +198,7 @@ export default function AdminBillingPage() {
                     <tr key={String(inv._id)}>
                       <td className="small muted">{arDate(inv.createdAt || inv.issuedAt)}</td>
                       <td>{inv.title || "اشتراك"}</td>
-                      <td className="tabular">{money(inv.amount)} ج.م</td>
+                      <td className="tabular">{moneyLabel(inv.amount)}</td>
                       <td><Badge tone={inv.status === "paid" ? "ok" : "warn"}>{PAYMENT_STATUS_LABEL[inv.status] || inv.status || "—"}</Badge></td>
                     </tr>
                   ))}

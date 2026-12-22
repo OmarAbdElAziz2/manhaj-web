@@ -5,7 +5,7 @@ import Link from "next/link";
 import { api, errorMessage } from "@/lib/api";
 import { useRequireAuth } from "@/lib/auth";
 import { Badge, Button, Card, EmptyState, ErrorBox, Loading, PageHeader, ProgressBar } from "@/components/ui";
-import { arDate, arDateTime, money, num } from "@/lib/format";
+import { arDate, arDateTime, money, moneyLabel, num } from "@/lib/format";
 
 type Any = any;
 
@@ -229,7 +229,7 @@ export default function ParentHome() {
                 <Card>
                   <h2 className="card-title">الاشتراكات والمدفوعات</h2>
                   <div className="kpi-grid">
-                    <div className="kpi"><span className="k-label">إجمالي المدفوع</span><span className="k-value tabular">{money(child.money.paidTotal)} ج.م</span></div>
+                    <div className="kpi"><span className="k-label">إجمالي المدفوع</span><span className="k-value tabular">{moneyLabel(child.money.paidTotal)}</span></div>
                     <div className="kpi"><span className="k-label">فواتير مفتوحة</span><span className="k-value tabular">{num(child.money.open)}</span></div>
                   </div>
                   {child.money.invoices.length === 0 ? <p className="muted small" style={{ marginTop: ".6rem" }}>مفيش فواتير.</p> : (

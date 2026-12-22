@@ -7,7 +7,7 @@ import { PublicFooter, PublicHeader } from "@/components/PublicHeader";
 import { Badge, Card, EmptyState, ErrorBox, Loading, Stat } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { arDate, money, num, SITE_DEFAULT_CONTENT } from "@/lib/format";
+import { SITE_DEFAULT_CONTENT, arDate, currencyLabel, money, num } from "@/lib/format";
 
 export default function StorefrontClient() {
   const params = useParams<{ slug: string }>();
@@ -148,7 +148,7 @@ export default function StorefrontClient() {
                   <h3 className="card-title">{c.title}</h3>
                   <p className="small muted" style={{ minHeight: 44 }}>{c.subtitle || "شرح كامل وامتحانات بعد كل درس."}</p>
                   <div className="row-between" style={{ marginTop: ".7rem" }}>
-                    <strong style={{ color: "var(--brand)" }}>{money(c.price)} <span className="small">ج.م</span></strong>
+                    <strong style={{ color: "var(--brand)" }}>{money(c.price)} <span className="small">{currencyLabel()}</span></strong>
                     <span className="tiny muted">{num(c.lessons)} درس · {num(c.freeLessons)} مجاني</span>
                   </div>
                   <div className="row" style={{ marginTop: ".8rem" }}>

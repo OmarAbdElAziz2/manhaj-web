@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage } from "@/lib/api";
-import { num } from "@/lib/format";
+import { moneyLabel, num } from "@/lib/format";
 import { Badge, Button, Card, EmptyState, ErrorBox, Input, Loading, Notice, PageHeader, Stat } from "@/components/ui";
 
 type Any = any;
@@ -40,8 +40,8 @@ export default function AdminStatsPage() {
         <Stat label="الطلاب" value={num(t.students)} hint={`${num(t.last30Students)} انضموا آخر ٣٠ يوم`} />
         <Stat label="الكورسات" value={num(t.courses)} hint={`${num(t.publishedCourses)} منشور`} />
         <Stat label="الاشتراكات" value={num(t.enrollments)} hint={`${num(t.contests)} مسابقة · ${num(t.meetings)} حصة`} />
-        <Stat label="الإيراد المحصّل" value={`${num(t.revenue)} ج.م`} hint="مدفوعات مؤكدة" />
-        <Stat label="مستحق معلّق" value={`${num(t.pending)} ج.م`} hint="فواتير مستنية تأكيد" />
+        <Stat label="الإيراد المحصّل" value={`${moneyLabel(t.revenue)}م`} hint="مدفوعات مؤكدة" />
+        <Stat label="مستحق معلّق" value={`${moneyLabel(t.pending)}م`} hint="فواتير مستنية تأكيد" />
         <Stat label="حسابات جديدة" value={num(t.last30Signups)} hint="آخر ٣٠ يوم" />
         <Stat label="أولياء أمور" value={num(t.parents)} hint="على المنصة" />
       </div>

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage, go } from "@/lib/api";
-import { num } from "@/lib/format";
+import { moneyLabel, num } from "@/lib/format";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notice, PageHeader, Select, Stat } from "@/components/ui";
 import { CalculatorTool, ConjugateTool, EquationsTool, ExperimentTool, GrapherTool, IrabTool, PeriodicTool, PointsTool, ProblemsTool, QuranPlanTool, SpeakTool, TashkeelTool, TimelineTool, UnitsTool, VocabTool } from "@/components/tools-extra";
 
@@ -91,7 +91,7 @@ export default function ToolsPage() {
                       <span className="small bold">{t.name}</span>
                       <span className="tiny muted" style={{ display: "block" }}>{t.desc}</span>
                     </span>
-                    {t.enabled ? <Badge tone="ok">مفتوحة</Badge> : <Badge tone="warn">{t.price ? `${num(t.price)} ج.م` : "مقفولة"}</Badge>}
+                    {t.enabled ? <Badge tone="ok">مفتوحة</Badge> : <Badge tone="warn">{t.price ? `${moneyLabel(t.price)}م` : "مقفولة"}</Badge>}
                   </button>
                 ))}
               </div>
@@ -106,7 +106,7 @@ export default function ToolsPage() {
               <p className="small muted">{current.desc}</p>
               <p className="small">الأداة دي مقفولة في باقتك. تقدر تفتحها لوحدها:</p>
               <div className="row" style={{ gap: ".4rem" }}>
-                <Badge tone="brand">{num(current.price)} ج.م</Badge>
+                <Badge tone="brand">{moneyLabel(current.price)}م</Badge>
                 <Badge>{current.days ? `${num(current.days)} يوم` : "مفتوحة للأبد"}</Badge>
               </div>
               <Button onClick={() => buy(current.id)} disabled={busy === current.id || !current.canBuy}>

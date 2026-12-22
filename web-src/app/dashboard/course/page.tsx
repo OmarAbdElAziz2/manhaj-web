@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage } from "@/lib/api";
-import { money } from "@/lib/format";
+import { money, moneyLabel } from "@/lib/format";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notice, PageHeader, Textarea } from "@/components/ui";
 
 type NoticeState = { tone: "ok" | "error" | "warn"; text: string } | null;
@@ -115,7 +115,7 @@ function CourseEditorInner() {
     <div className="stack">
       <PageHeader
         title={course.title || "محرر الكورس"}
-        subtitle={`${course.grade || ""} · ${money(course.price)} ج.م · ${chapters.length} باب · ${units.length} وحدة · ${lessons.length} درس`}
+        subtitle={`${course.grade || ""} · ${moneyLabel(course.price)} · ${chapters.length} باب · ${units.length} وحدة · ${lessons.length} درس`}
         actions={
           <>
             <Link href="/dashboard/courses/" className="btn btn-ghost btn-sm">كل الكورسات</Link>
@@ -256,7 +256,7 @@ function CourseEditorInner() {
             <h2 className="card-title">إعدادات الكورس</h2>
             <dl className="kv" style={{ marginTop: ".6rem" }}>
               <dt>الحالة</dt><dd>{course.published ? "منشور" : "مسودة"}</dd>
-              <dt>السعر</dt><dd>{money(course.price)} ج.م</dd>
+              <dt>السعر</dt><dd>{moneyLabel(course.price)}</dd>
               <dt>الصف</dt><dd>{course.grade || "—"}</dd>
               <dt>المادة</dt><dd>{course.subject || "—"}</dd>
               <dt>عدد الدروس</dt><dd>{lessons.length}</dd>

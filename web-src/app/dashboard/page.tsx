@@ -5,7 +5,7 @@ import Link from "next/link";
 import { api, errorMessage } from "@/lib/api";
 import { useRequireAuth } from "@/lib/auth";
 import { Badge, Button, Card, EmptyState, ErrorBox, Loading, PageHeader, ProgressBar } from "@/components/ui";
-import { money, num, arDate } from "@/lib/format";
+import { arDate, money, moneyLabel, num } from "@/lib/format";
 import { Course, courseStats, priceLabel, sortByOrder } from "@/lib/course";
 
 type Any = any;
@@ -121,13 +121,13 @@ export default function TeacherHome() {
       <div className="kpi-grid">
         <div className="kpi brand">
           <span className="k-label">إجمالي المبيعات</span>
-          <span className="k-value tabular">{money(wallet.grossSales || 0)} ج.م</span>
-          <span className="k-hint">بعد خصم عمولة المنصة: {money(wallet.commission || 0)} ج.م</span>
+          <span className="k-value tabular">{moneyLabel(wallet.grossSales || 0)}</span>
+          <span className="k-hint">بعد خصم عمولة المنصة: {moneyLabel(wallet.commission || 0)}</span>
         </div>
         <div className="kpi">
           <span className="k-label">الرصيد المتاح</span>
-          <span className="k-value tabular">{money(wallet.available || 0)} ج.م</span>
-          <span className="k-hint">{wallet.held ? `محجوز: ${money(wallet.held)} ج.م` : "جاهز للسحب"}</span>
+          <span className="k-value tabular">{moneyLabel(wallet.available || 0)}</span>
+          <span className="k-hint">{wallet.held ? `محجوز: ${moneyLabel(wallet.held)}` : "جاهز للسحب"}</span>
         </div>
         <div className="kpi">
           <span className="k-label">الطلاب</span>

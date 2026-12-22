@@ -7,7 +7,7 @@ import { PublicFooter, PublicHeader } from "@/components/PublicHeader";
 import { Badge, Card, EmptyState, ErrorBox, Loading } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { durationLabel, money, num } from "@/lib/format";
+import { currencyLabel, durationLabel, money, num } from "@/lib/format";
 
 export default function CourseClient() {
   const params = useParams<{ slug: string; courseId: string }>();
@@ -149,7 +149,7 @@ export default function CourseClient() {
             <Card>
               <div className="row-between">
                 <span className="muted small">سعر الكورس</span>
-                <strong style={{ fontSize: "1.7rem", color: "var(--brand)" }}>{money(course.price)} <span className="small">ج.م</span></strong>
+                <strong style={{ fontSize: "1.7rem", color: "var(--brand)" }}>{money(course.price)} <span className="small">{currencyLabel()}</span></strong>
               </div>
               <hr className="divider" />
               <div className="stack-sm">

@@ -6,7 +6,7 @@ import { PublicFooter, PublicHeader } from "@/components/PublicHeader";
 import { Badge, Button, Card, EmptyState, ErrorBox, Loading, Notice } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { arDate, money, num, PAYMENT_STATUS_LABEL, PLANS } from "@/lib/format";
+import { PAYMENT_STATUS_LABEL, PLANS, arDate, currencyLabel, money, moneyLabel, num } from "@/lib/format";
 
 export default function PlansPage() {
   const { auth, ready } = useAuth();
@@ -137,7 +137,7 @@ export default function PlansPage() {
                     </div>
                     <div>
                       <strong style={{ fontSize: "1.7rem", color: "var(--brand)" }}>{p.price === 0 ? "مجانًا" : money(p.price)}</strong>
-                      {p.price > 0 && <span className="small muted"> ج.م / {p.period}</span>}
+                      {p.price > 0 && <span className="small muted"> {currencyLabel()} / {p.period}</span>}
                     </div>
                     <div className="small muted">{p.students}</div>
                     <ul className="stack-sm small" style={{ marginTop: ".35rem" }}>
@@ -183,7 +183,7 @@ export default function PlansPage() {
                           <tr key={String(inv._id)}>
                             <td className="small muted">{arDate(inv.createdAt || inv.issuedAt)}</td>
                             <td>{inv.title || "اشتراك"}</td>
-                            <td className="tabular bold">{money(inv.amount)} ج.م</td>
+                            <td className="tabular bold">{moneyLabel(inv.amount)}</td>
                             <td>
                               <Badge tone={inv.status === "paid" ? "ok" : "warn"}>
                                 {PAYMENT_STATUS_LABEL[inv.status] || inv.status || "—"}

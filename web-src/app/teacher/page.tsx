@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage } from "@/lib/api";
-import { arDate, money, num, PAYMENT_STATUS_LABEL } from "@/lib/format";
+import { PAYMENT_STATUS_LABEL, arDate, money, moneyLabel, num } from "@/lib/format";
 import {
   Avatar,
   Badge,
@@ -119,8 +119,8 @@ export default function TeacherHome() {
       <div className="stat-grid">
         <Stat label="الكورسات" value={num(courses.length)} hint={`${num(published)} كورس منشور`} accent />
         <Stat label="الطلاب" value={num(students.length)} hint={`${num(paidStudents)} مشترك مدفوع`} />
-        <Stat label="الرصيد المتاح" value={`${money(wallet.available)} ج.م`} hint={`محجوز: ${money(wallet.held)} ج.م`} />
-        <Stat label="إجمالي المبيعات" value={`${money(wallet.grossSales)} ج.م`} hint={`عمولة المنصة: ${money(Math.abs(Number(wallet.commission || 0)))} ج.م`} />
+        <Stat label="الرصيد المتاح" value={`${moneyLabel(wallet.available)}`} hint={`محجوز: ${moneyLabel(wallet.held)}`} />
+        <Stat label="إجمالي المبيعات" value={`${moneyLabel(wallet.grossSales)}`} hint={`عمولة المنصة: ${moneyLabel(Math.abs(Number(wallet.commission || 0)))}م`} />
       </div>
 
       <div className="grid-2">
@@ -147,7 +147,7 @@ export default function TeacherHome() {
                         <div style={{ minWidth: 0 }}>
                           <Link href={`/dashboard/course/?id=${c._id}`} className="bold">{c.title}</Link>
                           <div className="tiny muted">
-                            {(c.units?.length || 0)} وحدة · {(c.lessons?.length || 0)} درس · {money(c.price)} ج.م
+                            {(c.units?.length || 0)} وحدة · {(c.lessons?.length || 0)} درس · {moneyLabel(c.price)}
                           </div>
                         </div>
                       </div>
@@ -203,20 +203,20 @@ export default function TeacherHome() {
             <div className="stack-sm">
               <div className="row-between">
                 <span className="small muted">المتاح للتحويل</span>
-                <strong className="tabular">{money(wallet.available)} ج.م</strong>
+                <strong className="tabular">{moneyLabel(wallet.available)}</strong>
               </div>
               <ProgressBar value={Number(wallet.balance) > 0 ? Math.min(100, (Number(wallet.available) / Number(wallet.balance)) * 100) : 0} />
               <div className="row-between small">
                 <span className="muted">الرصيد الكلي</span>
-                <span className="tabular">{money(wallet.balance)} ج.م</span>
+                <span className="tabular">{moneyLabel(wallet.balance)}</span>
               </div>
               <div className="row-between small">
                 <span className="muted">محجوز في طلبات</span>
-                <span className="tabular">{money(wallet.held)} ج.م</span>
+                <span className="tabular">{moneyLabel(wallet.held)}</span>
               </div>
               <div className="row-between small">
                 <span className="muted">صافي المبيعات</span>
-                <span className="tabular">{money(wallet.grossSales)} ج.م</span>
+                <span className="tabular">{moneyLabel(wallet.grossSales)}</span>
               </div>
             </div>
             {wallet.transferConnected === false && (
@@ -246,7 +246,7 @@ export default function TeacherHome() {
                       <div className="tiny muted">{arDate(inv.createdAt || inv.issuedAt)}</div>
                     </div>
                     <div className="row">
-                      <span className="tabular bold small">{money(inv.amount)} ج.م</span>
+                      <span className="tabular bold small">{moneyLabel(inv.amount)}</span>
                       <Badge tone={inv.status === "paid" ? "ok" : "warn"}>{PAYMENT_STATUS_LABEL[inv.status] || inv.status}</Badge>
                     </div>
                   </div>

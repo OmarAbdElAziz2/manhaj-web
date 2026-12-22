@@ -4,15 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage, newIdempotencyKey } from "@/lib/api";
-import {
-  arDate,
-  arDateTime,
-  ENROLLMENT_STATUS_LABEL,
-  money,
-  num,
-  PAYMENT_STATUS_LABEL,
-  percent,
-} from "@/lib/format";
+import { ENROLLMENT_STATUS_LABEL, PAYMENT_STATUS_LABEL, arDate, arDateTime, money, moneyLabel, num, percent } from "@/lib/format";
 import {
   Badge,
   Button,
@@ -164,7 +156,7 @@ export default function MePage() {
             <Stat label="الأبناء المربوطين" value={num(children.length)} hint="متابعة كاملة" accent />
             <Stat label="اشتراكاتهم" value={num(enrollments.length)} hint="كل الكورسات" />
             <Stat label="متوسط الدرجات" value={percent(avg)} hint={`${num(submitted.length)} امتحان مسلّم`} />
-            <Stat label="مستحق غير مدفوع" value={`${money(openInvoices.reduce((n, i) => n + Number(i.amount || 0), 0))} ج.م`} hint={`${num(openInvoices.length)} فاتورة مفتوحة`} />
+            <Stat label="مستحق غير مدفوع" value={`${moneyLabel(openInvoices.reduce((n, i) => n + Number(i.amount || 0), 0))}م`} hint={`${num(openInvoices.length)} فاتورة مفتوحة`} />
           </div>
           <Card>
             <div className="row-between" style={{ marginBottom: ".6rem" }}>
@@ -199,7 +191,7 @@ export default function MePage() {
             <Stat label="المستوى" value={num(profile?.profile?.level || 1)} hint={`${num(profile?.profile?.xp || 0)} نقطة XP`} accent />
             <Stat label="متوسط الدرجات" value={percent(profile?.profile?.avgScore ?? avg)} hint={`${num(submitted.length)} امتحان مسلّم`} />
             <Stat label="كورساتي" value={num(rows.length)} hint={`${num(rows.filter((r) => r.enr.paid).length)} مدفوع`} />
-            <Stat label="مستحق غير مدفوع" value={`${money(openInvoices.reduce((n, i) => n + Number(i.amount || 0), 0))} ج.م`} hint={`${num(openInvoices.length)} فاتورة مفتوحة`} />
+            <Stat label="مستحق غير مدفوع" value={`${moneyLabel(openInvoices.reduce((n, i) => n + Number(i.amount || 0), 0))}م`} hint={`${num(openInvoices.length)} فاتورة مفتوحة`} />
           </div>
 
           <Tabs<Tab>
@@ -236,7 +228,7 @@ export default function MePage() {
                         <div>
                           <h3 className="card-title" style={{ marginBottom: ".2rem" }}>{course.title}</h3>
                           <div className="tiny muted">
-                            {num(lessons.length)} درس · {money(course.price)} ج.م
+                            {num(lessons.length)} درس · {moneyLabel(course.price)}
                             {parts.length > 0 && ` · ${num(parts.filter((p) => p.status === "paid").length)} / ${num(parts.length)} أقساط`}
                           </div>
                         </div>
@@ -379,7 +371,7 @@ export default function MePage() {
                         <tr key={String(inv._id)}>
                           <td className="small muted">{arDate(inv.createdAt || inv.issuedAt)}</td>
                           <td>{inv.title || courseTitle(inv.courseId)}</td>
-                          <td className="tabular bold">{money(inv.amount)} ج.م</td>
+                          <td className="tabular bold">{moneyLabel(inv.amount)}</td>
                           <td><Badge tone={inv.status === "paid" ? "ok" : "warn"}>{PAYMENT_STATUS_LABEL[inv.status] || inv.status || "—"}</Badge></td>
                         </tr>
                       ))}
@@ -389,7 +381,7 @@ export default function MePage() {
               )}
               {paidInvoices.length > 0 && (
                 <p className="tiny muted" style={{ marginTop: ".6rem" }}>
-                  إجمالي المدفوع: {money(paidInvoices.reduce((n, i) => n + Number(i.amount || 0), 0))} ج.م
+                  إجمالي المدفوع: {moneyLabel(paidInvoices.reduce((n, i) => n + Number(i.amount || 0), 0))}م
                 </p>
               )}
             </Card>

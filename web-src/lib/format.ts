@@ -9,6 +9,15 @@ export function money(n: any): string {
   return new Intl.NumberFormat(currentLocale(), { maximumFractionDigits: 2 }).format(v);
 }
 
+export function currencyLabel(): string {
+  return currentLocale() === "en-GB" ? "EGP" : "ج.م";
+}
+
+/** العملة من مصدر واحد: رقم + رمز العملة حسب اللغة */
+export function moneyLabel(n: any): string {
+  return `${money(n)} ${currencyLabel()}`;
+}
+
 export function num(n: any): string {
   return new Intl.NumberFormat(currentLocale()).format(Number(n || 0));
 }

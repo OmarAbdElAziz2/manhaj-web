@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage } from "@/lib/api";
-import { arDate, money, num, percent } from "@/lib/format";
+import { arDate, money, moneyLabel, num, percent } from "@/lib/format";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notice, PageHeader, ProgressBar, Select, Stat } from "@/components/ui";
 import { Guard } from "@/components/Guard";
 
@@ -92,7 +92,7 @@ export default function AdminTenantsPage() {
         <Stat label="أكاديميات" value={num(rows.length)} hint="كل المستأجرين" accent />
         <Stat label="طلاب" value={num(totals.students)} hint="إجمالي على المنصة" />
         <Stat label="كورسات" value={num(totals.courses)} hint="كل الكورسات" />
-        <Stat label="إيراد" value={`${money(totals.revenue)} ج.م`} hint="مسجّل في المدفوعات" />
+        <Stat label="إيراد" value={`${moneyLabel(totals.revenue)}`} hint="مسجّل في المدفوعات" />
       </div>
 
       <Card>
@@ -159,7 +159,7 @@ export default function AdminTenantsPage() {
                   </div>
                   <div>
                     <div className="tiny muted">الإيراد</div>
-                    <div className="small bold tabular">{money(row.revenue)} ج.م</div>
+                    <div className="small bold tabular">{moneyLabel(row.revenue)}</div>
                   </div>
                 </div>
 

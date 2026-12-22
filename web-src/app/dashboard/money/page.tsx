@@ -4,15 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage, fieldError, newIdempotencyKey } from "@/lib/api";
-import {
-  arDate,
-  arDateTime,
-  LEDGER_TYPE_LABEL,
-  money,
-  num,
-  PAYMENT_STATUS_LABEL,
-  PAYOUT_STATUS_LABEL,
-} from "@/lib/format";
+import { LEDGER_TYPE_LABEL, PAYMENT_STATUS_LABEL, PAYOUT_STATUS_LABEL, arDate, arDateTime, money, moneyLabel, num } from "@/lib/format";
 import {
   Badge,
   Button,
@@ -176,7 +168,7 @@ export default function MoneyPage() {
       const res = await api<any>("/payments/confirm", { method: "POST", body: { paymentId: paymentId.trim() } });
       setNotice({
         tone: "ok",
-        text: res.already ? "الدفعة كانت مؤكدة قبل كده." : `الدفعة اتأكدت. الصافي: ${money(res.wallet?.net ?? 0)} ج.م`,
+        text: res.already ? "الدفعة كانت مؤكدة قبل كده." : `الدفعة اتأكدت. الصافي: ${moneyLabel(res.wallet?.net ?? 0)}`,
       });
       setPaymentId("");
       await load();
@@ -221,10 +213,10 @@ export default function MoneyPage() {
       {tab === "wallet" && (
         <div className="stack">
           <div className="stat-grid">
-            <Stat label="الرصيد الكلي" value={`${money(wallet?.balance)} ج.م`} hint="مجموع كل الحركات" accent />
-            <Stat label="المتاح للتحويل" value={`${money(wallet?.available)} ج.م`} hint="بعد خصم الطلبات المعلقة" />
-            <Stat label="محجوز في طلبات" value={`${money(wallet?.held)} ج.م`} hint="طلبات قيد المراجعة" />
-            <Stat label="إجمالي المبيعات" value={`${money(wallet?.grossSales)} ج.م`} hint={`عمولة المنصة: ${money(wallet?.commission)} ج.م`} />
+            <Stat label="الرصيد الكلي" value={`${moneyLabel(wallet?.balance)}`} hint="مجموع كل الحركات" accent />
+            <Stat label="المتاح للتحويل" value={`${moneyLabel(wallet?.available)}`} hint="بعد خصم الطلبات المعلقة" />
+            <Stat label="محجوز في طلبات" value={`${moneyLabel(wallet?.held)}`} hint="طلبات قيد المراجعة" />
+            <Stat label="إجمالي المبيعات" value={`${moneyLabel(wallet?.grossSales)}`} hint={`عمولة المنصة: ${moneyLabel(wallet?.commission)}`} />
           </div>
 
           {wallet?.transferConnected === false && (
@@ -237,7 +229,7 @@ export default function MoneyPage() {
             <Card>
               <h2 className="card-title">طلب تحويل</h2>
               <p className="card-sub" style={{ marginBottom: ".8rem" }}>
-                المتاح للتحويل حاليًا: <strong>{money(wallet?.available)} ج.م</strong>
+                المتاح للتحويل حاليًا: <strong>{moneyLabel(wallet?.available)}</strong>
               </p>
               <form onSubmit={requestPayout} className="stack-sm">
                 <Field label="المبلغ (ج.م)" error={fieldError(payoutError, "amount")}>
@@ -279,7 +271,7 @@ export default function MoneyPage() {
                         {payouts.map((p) => (
                           <tr key={String(p._id)}>
                             <td className="small muted">{arDateTime(p.requestedAt)}</td>
-                            <td className="tabular bold">{money(p.amountEgp)} ج.م</td>
+                            <td className="tabular bold">{moneyLabel(p.amountEgp)}</td>
                             <td>
                               <Badge tone={p.status === "paid" ? "ok" : p.status === "rejected" ? "danger" : p.status === "approved" ? "brand" : "warn"}>
                                 {PAYOUT_STATUS_LABEL[p.status] || p.status}
@@ -313,7 +305,7 @@ export default function MoneyPage() {
                           <td className="small muted">{arDateTime(en.at || en.createdAt)}</td>
                           <td><Badge tone={en.type === "sale" ? "ok" : en.type === "commission" || en.type === "payout" ? "warn" : "default"}>{LEDGER_TYPE_LABEL[en.type] || en.type}</Badge></td>
                           <td className={`tabular bold ${Number(en.amountEgp) < 0 ? "muted" : "ok"}`} style={Number(en.amountEgp) < 0 ? undefined : { color: "var(--ok)" }}>
-                            {Number(en.amountEgp) < 0 ? "−" : "+"}{money(Math.abs(Number(en.amountEgp || 0)))} ج.م
+                            {Number(en.amountEgp) < 0 ? "−" : "+"}{moneyLabel(Math.abs(Number(en.amountEgp || 0)))}م
                           </td>
                           <td className="small muted">{en.note || "—"}</td>
                         </tr>
@@ -411,8 +403,8 @@ export default function MoneyPage() {
                       <tr key={String(c._id)}>
                         <td><span className="code-inline">{c.code}</span></td>
                         <td>
-                          {c.type === "percent" ? `${num(c.value)}٪` : `${money(c.value)} ج.م`}
-                          {c.cap ? <span className="tiny muted"> (بحد أقصى {money(c.cap)} ج.م)</span> : null}
+                          {c.type === "percent" ? `${num(c.value)}٪` : `${moneyLabel(c.value)}`}
+                          {c.cap ? <span className="tiny muted"> (بحد أقصى {moneyLabel(c.cap)})</span> : null}
                         </td>
                         <td className="small">
                           {c.scope === "course"
@@ -461,7 +453,7 @@ export default function MoneyPage() {
                 <dt>عدد الفواتير</dt><dd>{num(invoices.length)}</dd>
                 <dt>المدفوع</dt><dd>{num(invoices.filter((i) => i.status === "paid").length)}</dd>
                 <dt>المعلق</dt><dd>{num(invoices.filter((i) => i.status === "pending").length)}</dd>
-                <dt>إجمالي القيمة</dt><dd>{money(invoices.reduce((n, i) => n + Number(i.amount || 0), 0))} ج.م</dd>
+                <dt>إجمالي القيمة</dt><dd>{moneyLabel(invoices.reduce((n, i) => n + Number(i.amount || 0), 0))}م</dd>
               </dl>
             </Card>
           </div>
@@ -484,7 +476,7 @@ export default function MoneyPage() {
                       <tr key={String(inv._id)}>
                         <td className="small muted">{arDate(inv.createdAt)}</td>
                         <td>{inv.title || "اشتراك كورس"}</td>
-                        <td className="tabular bold">{money(inv.amount)} ج.م</td>
+                        <td className="tabular bold">{moneyLabel(inv.amount)}</td>
                         <td>
                           <Badge tone={inv.status === "paid" ? "ok" : inv.status === "failed" ? "danger" : "warn"}>
                             {PAYMENT_STATUS_LABEL[inv.status] || inv.status || "—"}
@@ -545,7 +537,7 @@ function PendingPayments({ onDone }: { onDone: () => void }) {
             <div key={p.id} className="item-edit" style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
               <div>
                 <strong className="small">{p.studentName} — {p.courseTitle}</strong>
-                <div className="tiny muted">{money(p.amount)} ج.م · {p.method === "instapay" ? "إنستاباي" : p.method} · {p.reference}</div>
+                <div className="tiny muted">{moneyLabel(p.amount)} · {p.method === "instapay" ? "إنستاباي" : p.method} · {p.reference}</div>
               </div>
               <Button size="sm" onClick={() => confirm(p.id)} disabled={busy === p.id}>
                 {busy === p.id ? "بيتأكد…" : "تأكيد الدفع وفتح الكورس"}

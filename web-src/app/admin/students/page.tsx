@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage } from "@/lib/api";
-import { arDate, num } from "@/lib/format";
+import { arDate, moneyLabel, num } from "@/lib/format";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notice, PageHeader, Select, Stat } from "@/components/ui";
 
 type Any = any;
@@ -97,7 +97,7 @@ export default function AdminStudentsPage() {
 
       <div className="stat-grid">
         <Stat label="طلاب" value={!hydrated ? "…" : num(rows.length)} hint="حسب الفلتر الحالي" accent />
-        <Stat label="إجمالي المدفوع" value={!hydrated ? "…" : `${num(totalPaid)} ج.م`} hint="من الطلاب المعروضين" />
+        <Stat label="إجمالي المدفوع" value={!hydrated ? "…" : `${moneyLabel(totalPaid)}م`} hint="من الطلاب المعروضين" />
         <Stat label="أكاديميات" value={!hydrated ? "…" : num(tenants.length)} hint="على المنصة" />
       </div>
 
