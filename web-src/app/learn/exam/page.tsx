@@ -8,6 +8,7 @@ import { api, errorMessage, go } from "@/lib/api";
 import { arDateTime, clockLabel, num, percent } from "@/lib/format";
 import { Badge, Button, Card, EmptyState, ErrorBox, Loading, Notice, PageHeader, ProgressBar } from "@/components/ui";
 import { Guard } from "@/components/Guard";
+import { useT } from "@/lib/i18n/provider";
 
 type Runner = {
   examId: string;
@@ -19,6 +20,8 @@ type Runner = {
 };
 
 function ExamInner() {
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
   const params = useSearchParams();
   const examId = params.get("id") || "";
   const courseId = params.get("course") || "";
@@ -86,7 +89,7 @@ function ExamInner() {
         tabSwitches: 0,
       });
       setNow(Date.now());
-      if (res.resumed) setNotice({ tone: "warn", text: "فيه محاولة مفتوحة قبل كده — كمّل من نفس المكان. الوقت محسوب من السيرفر." });
+      if (res.resumed) setNotice({ tone: "warn", text: L("فيه محاولة مفتوحة قبل كده — كمّل من نفس المكان. الوقت محسوب من السيرفر.", "There's an open attempt already — continue where you left off. The time is counted on the server.") });
     } catch (e) {
       startedRef.current = "";
       setNotice({ tone: "error", text: errorMessage(e) });
@@ -137,7 +140,7 @@ function ExamInner() {
 
   useEffect(() => {
     if (runner && remaining === 0 && !submitting && !submittedRef.current) {
-      setNotice({ tone: "warn", text: "الوقت خلص — بنسلّم إجاباتك تلقائيًا." });
+      setNotice({ tone: "warn", text: L("الوقت خلص — بنسلّم إجاباتك تلقائيًا.", "Time's up — submitting your answers automatically.") });
       submit();
     }
   }, [runner, remaining, submitting, submit]);
@@ -153,13 +156,13 @@ function ExamInner() {
           setRunner((prev) => (prev ? { ...prev, tabSwitches: res.tabSwitches ?? prev.tabSwitches + 1 } : prev));
           setWarning(
             res.blocked
-              ? "تم رصد ٣ خروج من التبويب — المحاولة هتتسلم تلقائيًا."
-              : `تحذير: خرجت من تبويب الامتحان. ده اتسجل على السيرفر (${num(res.tabSwitches || 1)} مرة).`
+              ? L("تم رصد ٣ خروج من التبويب — المحاولة هتتسلم تلقائيًا.", "Three tab switches were recorded — this attempt will be submitted automatically.")
+              : L(`تحذير: خرجت من تبويب الامتحان. ده اتسجل على السيرفر (${num(res.tabSwitches || 1)} مرة).`, `Warning: you left the exam tab. That was recorded on the server (${num(res.tabSwitches || 1)} time(s)).`)
           );
           if (res.blocked) submit();
         })
         .catch(() => {
-          setWarning("خرجت من تبويب الامتحان — المحاولة مسجلة على السيرفر.");
+          setWarning(L("خرجت من تبويب الامتحان — المحاولة مسجلة على السيرفر.", "You left the exam tab — that was recorded on the server."));
         });
     };
     document.addEventListener("visibilitychange", onVisibility);
@@ -175,18 +178,18 @@ function ExamInner() {
     : 0;
 
   if (!ready || !authed || denied) {
-    return <Guard ready={ready} authed={authed} denied={denied} roleLabel="الطالب">{null}</Guard>;
+    return <Guard ready={ready} authed={authed} denied={denied} roleLabel={L("الطالب", "Student")}>{null}</Guard>;
   }
 
-  if (loading) return <Loading text="بجيب امتحاناتك…" />;
+  if (loading) return <Loading text={L("بجيب امتحاناتك…", "Loading your exams…")} />;
   if (error && !runner) {
     return (
       <div className="stack">
-        <PageHeader title="الامتحان" subtitle="امتحانات من السيرفر" />
+        <PageHeader title={L("الامتحان", "Exam")} subtitle={L("امتحانات من السيرفر", "Exams from the server")} />
         <ErrorBox message={errorMessage(error)} onRetry={examId ? () => startExam(examId) : load} />
         <div className="row">
-          <Link href="/learn/" className="btn btn-ghost">رجوع لمساحتي</Link>
-          {examId && <Link href="/learn/exam/" className="btn btn-primary">كل الامتحانات</Link>}
+          <Link href="/learn/" className="btn btn-ghost">{L("رجوع لمساحتي", "Back to my space")}</Link>
+          {examId && <Link href="/learn/exam/" className="btn btn-primary">{L("كل الامتحانات", "All exams")}</Link>}
         </div>
       </div>
     );
@@ -196,15 +199,15 @@ function ExamInner() {
     const pct = Number(result.maxScore) > 0 ? Math.round((Number(result.score || 0) / Number(result.maxScore)) * 100) : 0;
     return (
       <div className="stack">
-        <PageHeader title="نتيجة الامتحان" subtitle="التصحيح حصل على السيرفر والدرجة اتسجلت." />
+        <PageHeader title={L("نتيجة الامتحان", "Exam result")} subtitle={L("التصحيح حصل على السيرفر والدرجة اتسجلت.", "Marking ran on the server and your mark was recorded.")} />
         <Card>
           <div className="row-between" style={{ alignItems: "flex-start" }}>
             <div>
-              <h2 className="section-title">النتيجة: {num(result.score)} من {num(result.maxScore)}</h2>
+              <h2 className="section-title">{L("النتيجة:", "Result:")} {num(result.score)} {L("من", "of")} {num(result.maxScore)}</h2>
               <p className="small muted" style={{ marginTop: ".35rem" }}>
                 {result.essayPending
-                  ? "الأسئلة الموضوعية اتصححت تلقائيًا، وفيه سؤال مقالي في انتظار تصحيح المدرس."
-                  : "كل الأسئلة اتصححت تلقائيًا."}
+                  ? L("الأسئلة الموضوعية اتصححت تلقائيًا، وفيه سؤال مقالي في انتظار تصحيح المدرس.", "The objective questions were graded automatically, and an essay question is waiting for your teacher to mark it.")
+                  : L("كل الأسئلة اتصححت تلقائيًا.", "All questions were graded automatically.")}
               </p>
             </div>
             <Badge tone={pct >= 50 ? "ok" : "warn"}>{percent(pct)}</Badge>
@@ -213,13 +216,13 @@ function ExamInner() {
             <ProgressBar value={pct} />
           </div>
           <div className="row small muted" style={{ marginTop: ".9rem" }}>
-            {result.late && <Badge tone="warn">تسليم متأخر</Badge>}
-            {Number(result.tabSwitches || 0) > 0 && <Badge tone="danger">تبديل تبويب {num(result.tabSwitches)}</Badge>}
-            <span>اتسلم في {arDateTime(new Date())}</span>
+            {result.late && <Badge tone="warn">{L("تسليم متأخر", "Late submission")}</Badge>}
+            {Number(result.tabSwitches || 0) > 0 && <Badge tone="danger">{L("تبديل تبويب", "Tab switches")} {num(result.tabSwitches)}</Badge>}
+            <span>{L("اتسلم في", "Submitted")} {arDateTime(new Date())}</span>
           </div>
           <div className="row" style={{ marginTop: "1rem" }}>
-            <Link href="/learn/" className="btn btn-primary">رجوع للكورسات</Link>
-            <Link href="/learn/exam/" className="btn btn-ghost">امتحان تاني</Link>
+            <Link href="/learn/" className="btn btn-primary">{L("رجوع للكورسات", "Back to the courses")}</Link>
+            <Link href="/learn/exam/" className="btn btn-ghost">{L("امتحان تاني", "Another exam")}</Link>
           </div>
         </Card>
       </div>
@@ -231,14 +234,14 @@ function ExamInner() {
     return (
       <div className="stack">
         <PageHeader
-          title={currentExam?.title || "امتحان"}
-          subtitle={`${num(runner.questions.length)} سؤال · الوقت محسوب من السيرفر`}
+          title={currentExam?.title || L("امتحان", "Exam")}
+          subtitle={L(`${num(runner.questions.length)} سؤال · الوقت محسوب من السيرفر`, `${num(runner.questions.length)} questions · time counted on the server`)}
           actions={
             <div className="row">
               <Badge tone={remaining !== null && remaining < 120 ? "danger" : "brand"}>
-                الوقت: {remaining !== null ? clockLabel(remaining) : "—"}
+                {L("الوقت:", "Time:")} {remaining !== null ? clockLabel(remaining) : "—"}
               </Badge>
-              <Badge tone={runner.tabSwitches > 0 ? "warn" : "default"}>تبديل تبويب: {num(runner.tabSwitches)}</Badge>
+              <Badge tone={runner.tabSwitches > 0 ? "warn" : "default"}>{L("تبديل تبويب:", "Tab switches:")} {num(runner.tabSwitches)}</Badge>
             </div>
           }
         />
@@ -248,7 +251,7 @@ function ExamInner() {
 
         <Card className="card-flat" style={{ background: "var(--surface-2)" }}>
           <div className="row-between">
-            <span className="small bold">إجاباتك</span>
+            <span className="small bold">{L("إجاباتك", "Your answers")}</span>
             <span className="small muted">{num(answeredCount)} / {num(runner.questions.length)}</span>
           </div>
           <div style={{ marginTop: ".5rem" }}>
@@ -258,7 +261,7 @@ function ExamInner() {
 
         <Card>
           {runner.questions.length === 0 ? (
-            <EmptyState title="الامتحان بدون أسئلة">المدرس لسه مضافش أسئلة للامتحان ده.</EmptyState>
+            <EmptyState title={L("الامتحان بدون أسئلة", "The exam has no questions")}>{L("المدرس لسه مضافش أسئلة للامتحان ده.", "Your teacher hasn't added questions to this exam yet.")}</EmptyState>
           ) : (
             runner.questions.map((q, i) => {
               const type = q.type || (q.choices?.length ? "mcq" : "essay");
@@ -266,15 +269,15 @@ function ExamInner() {
               return (
                 <div key={i} className="exam-question">
                   <div className="row-between" style={{ alignItems: "flex-start" }}>
-                    <div className="small bold">سؤال {num(i + 1)}</div>
-                    <Badge>{type === "essay" ? "مقالي" : type === "tf" ? "صح / غلط" : "اختيار من متعدد"} · {num(q.points || 1)} درجة</Badge>
+                    <div className="small bold">{L("سؤال", "Question")} {num(i + 1)}</div>
+                    <Badge>{type === "essay" ? L("مقالي", "Essay") : type === "tf" ? L("صح / غلط", "True / false") : L("اختيار من متعدد", "Multiple choice")} · {L(`${num(q.points || 1)} درجة`, `${num(q.points || 1)} marks`)}</Badge>
                   </div>
                   <p style={{ margin: ".5rem 0 .7rem" }}>{q.text || q.q || "—"}</p>
                   {type === "essay" ? (
                     <textarea
                       className="field"
                       rows={4}
-                      placeholder="اكتب إجابتك..."
+                      placeholder={L("اكتب إجابتك...", "Write your answer...")}
                       value={answers[i] ?? ""}
                       onChange={(e) => setAnswer(i, e.target.value)}
                     />
@@ -305,11 +308,11 @@ function ExamInner() {
                     <div className="row">
                       <label className="row small" style={{ cursor: "pointer" }}>
                         <input type="radio" name={`q-${i}`} checked={Number(answers[i]) === 0} onChange={() => setAnswer(i, 0)} />
-                        صح
+                        {L("صح", "True")}
                       </label>
                       <label className="row small" style={{ cursor: "pointer" }}>
                         <input type="radio" name={`q-${i}`} checked={Number(answers[i]) === 1} onChange={() => setAnswer(i, 1)} />
-                        غلط
+                        {L("غلط", "False")}
                       </label>
                     </div>
                   )}
@@ -320,11 +323,11 @@ function ExamInner() {
         </Card>
 
         <div className="row-between">
-          <Button variant="ghost" onClick={() => { if (confirm("لو خرجت من الامتحان المحاولة هتفضل مفتوحة. تحب تخرج؟")) go("/learn/"); }}>
-            خروج
+          <Button variant="ghost" onClick={() => { if (confirm(L("لو خرجت من الامتحان المحاولة هتفضل مفتوحة. تحب تخرج؟", "If you leave the exam, the attempt stays open. Leave anyway?"))) go("/learn/"); }}>
+            {L("خروج", "Leave")}
           </Button>
           <Button onClick={submit} disabled={submitting}>
-            {submitting ? "بيسلّم…" : "تسليم الامتحان"}
+            {submitting ? L("بيسلّم…", "Submitting…") : L("تسليم الامتحان", "Submit the exam")}
           </Button>
         </div>
       </div>
@@ -335,16 +338,16 @@ function ExamInner() {
   return (
     <div className="stack">
       <PageHeader
-        title="الامتحانات"
-        subtitle={courseId ? "امتحانات الكورس المنشورة" : "كل الامتحانات المنشورة في أكاديميتك"}
-        actions={<Link href="/learn/" className="btn btn-ghost btn-sm">مساحتي</Link>}
+        title={L("الامتحانات", "Exams")}
+        subtitle={courseId ? L("امتحانات الكورس المنشورة", "The course's published exams") : L("كل الامتحانات المنشورة في أكاديميتك", "Every published exam in your academy")}
+        actions={<Link href="/learn/" className="btn btn-ghost btn-sm">{L("مساحتي", "My space")}</Link>}
       />
 
-      {starting && <Loading text="بنجهز المحاولة على السيرفر…" />}
+      {starting && <Loading text={L("بنجهز المحاولة على السيرفر…", "Preparing your attempt on the server…")} />}
 
       {visible.length === 0 ? (
-        <EmptyState title="مفيش امتحانات منشورة" action={<Link href="/learn/" className="btn btn-primary btn-sm">رجوع لمساحتي</Link>}>
-          أول ما المدرس ينشر امتحان في كورس مشترك فيه، هيظهر هنا جاهز تبدأه.
+        <EmptyState title={L("مفيش امتحانات منشورة", "No published exams")} action={<Link href="/learn/" className="btn btn-primary btn-sm">{L("رجوع لمساحتي", "Back to my space")}</Link>}>
+          {L("أول ما المدرس ينشر امتحان في كورس مشترك فيه، هيظهر هنا جاهز تبدأه.", "As soon as your teacher publishes an exam in a course you're enrolled in, it shows up here ready to start.")}
         </EmptyState>
       ) : (
         <div className="grid-2">
@@ -360,21 +363,21 @@ function ExamInner() {
                   <div>
                     <h3 className="card-title" style={{ marginBottom: ".25rem" }}>{ex.title}</h3>
                     <div className="tiny muted">
-                      {num((ex.questions || []).length)} سؤال · {num(ex.durationMin || 20)} دقيقة · نسخة {num(ex.version || 1)}
+                      {L(`${num((ex.questions || []).length)} سؤال`, `${num((ex.questions || []).length)} questions`)} · {L(`${num(ex.durationMin || 20)} دقيقة`, `${num(ex.durationMin || 20)} min`)} · {L("نسخة", "version")} {num(ex.version || 1)}
                     </div>
                   </div>
-                  <Badge tone={open ? "warn" : "ok"}>{open ? "محاولة مفتوحة" : "متاح"}</Badge>
+                  <Badge tone={open ? "warn" : "ok"}>{open ? L("محاولة مفتوحة", "Open attempt") : L("متاح", "Available")}</Badge>
                 </div>
                 {last?.submittedAt && (
                   <div className="small muted" style={{ marginTop: ".5rem" }}>
-                    آخر نتيجة: <strong>{num(last.score)} / {num(last.maxScore)}</strong> · {arDateTime(last.submittedAt)}
+                    {L("آخر نتيجة:", "Last result:")} <strong>{num(last.score)} / {num(last.maxScore)}</strong> · {arDateTime(last.submittedAt)}
                   </div>
                 )}
                 <div className="row" style={{ marginTop: ".8rem" }}>
                   <Button onClick={() => startExam(String(ex._id))} disabled={starting}>
-                    {open ? "كمّل المحاولة" : last?.submittedAt ? "حاول تاني" : "ابدأ الامتحان"}
+                    {open ? L("كمّل المحاولة", "Continue the attempt") : last?.submittedAt ? L("حاول تاني", "Try again") : L("ابدأ الامتحان", "Start the exam")}
                   </Button>
-                  <span className="tiny muted">التصحيح آلي على السيرفر</span>
+                  <span className="tiny muted">{L("التصحيح آلي على السيرفر", "Marked automatically on the server")}</span>
                 </div>
               </Card>
             );
@@ -386,8 +389,10 @@ function ExamInner() {
 }
 
 export default function ExamPage() {
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
   return (
-    <Suspense fallback={<Loading text="بجيب الامتحان…" />}>
+    <Suspense fallback={<Loading text={L("بجيب الامتحان…", "Loading the exam…")} />}>
       <ExamInner />
     </Suspense>
   );

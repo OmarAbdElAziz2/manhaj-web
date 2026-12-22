@@ -9,8 +9,11 @@ import { durationLabel, num, percent } from "@/lib/format";
 import { Badge, Button, Card, EmptyState, ErrorBox, Loading, Notice, PageHeader, ProgressBar } from "@/components/ui";
 import { Guard } from "@/components/Guard";
 import { useOffline } from "@/lib/offline";
+import { useT } from "@/lib/i18n/provider";
 
 function LessonInner() {
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
   const params = useSearchParams();
   const lessonId = params.get("id") || "";
   const previewMode = params.get("preview") === "1";
@@ -47,10 +50,10 @@ function LessonInner() {
       const pack = await api<any>(`/lessons/${lessonId}/offline`);
       localStorage.setItem(`manhaj.offline.${lessonId}`, JSON.stringify(pack));
       setSavedOffline(pack);
-      setNotice({ tone: "ok", text: "الدرس اتحفظ على الجهاز — هيفتح من غير إنترنت." });
+      setNotice({ tone: "ok", text: L("الدرس اتحفظ على الجهاز — هيفتح من غير إنترنت.", "The lesson is saved on this device and will open without internet.") });
     } catch (e: any) {
       const code = String(e?.code || e?.message || "");
-      setDownloadErr(code.includes("DOWNLOAD_NOT_ALLOWED") ? "المدرس مش مفعّل تنزيل الدرس ده." : errorMessage(e));
+      setDownloadErr(code.includes("DOWNLOAD_NOT_ALLOWED") ? L("المدرس مش مفعّل تنزيل الدرس ده.", "Your teacher hasn't enabled downloading this lesson.") : errorMessage(e));
     } finally {
       setBusy("");
     }
@@ -59,7 +62,7 @@ function LessonInner() {
   const removeOffline = () => {
     try { localStorage.removeItem(`manhaj.offline.${lessonId}`); } catch {}
     setSavedOffline(null);
-    setNotice({ tone: "ok", text: "النسخة المحفوظة اتشالت من الجهاز." });
+    setNotice({ tone: "ok", text: L("النسخة المحفوظة اتشالت من الجهاز.", "The saved copy was removed from this device.") });
   };
 
   const load = useCallback(async () => {
@@ -106,7 +109,7 @@ function LessonInner() {
       // لو النت قطع: العملية بتتحفظ وتتبعت لوحدها لما يرجع (مفيش ازدواج بفضل مفتاح منع التكرار على السيرفر)
       const queued = await enqueue({ path: "/watch", method: "POST", body });
       if (queued.queued) {
-        setNotice({ tone: "warn", text: "مفيش إنترنت — اتسجل محليًا وهيتزامن أول ما النت يرجع." });
+        setNotice({ tone: "warn", text: L("مفيش إنترنت — اتسجل محليًا وهيتزامن أول ما النت يرجع.", "No internet — saved locally and it syncs as soon as you're back online.") });
         setBusy("");
         return;
       }
@@ -115,8 +118,8 @@ function LessonInner() {
       setNotice({
         tone: "ok",
         text: complete
-          ? `الدرس اتسجل كمكتمل${typeof res.progressPct === "number" ? ` — تقدمك في الكورس بقى ${percent(res.progressPct)}` : ""}.`
-          : "اتسجلت المشاهدة على السيرفر.",
+          ? L(`الدرس اتسجل كمكتمل${typeof res.progressPct === "number" ? ` — تقدمك في الكورس بقى ${percent(res.progressPct)}` : ""}.`, `Lesson marked complete${typeof res.progressPct === "number" ? ` — your course progress is now ${percent(res.progressPct)}` : ""}.`)
+          : L("اتسجلت المشاهدة على السيرفر.", "Your view was recorded on the server."),
       });
       if (complete) await load();
     } catch (e) {
@@ -127,32 +130,32 @@ function LessonInner() {
   };
 
   if (!ready || !authed || denied) {
-    return <Guard ready={ready} authed={authed} denied={denied} roleLabel="الطالب">{null}</Guard>;
+    return <Guard ready={ready} authed={authed} denied={denied} roleLabel={L("الطالب", "Student")}>{null}</Guard>;
   }
 
   if (!lessonId) {
     return (
       <div className="stack">
-        <PageHeader title="الدرس" subtitle="افتح درس من مساحتك عشان تشغله هنا." />
-        <EmptyState title="مفيش درس محدد" action={<Link href="/learn/" className="btn btn-primary btn-sm">رجوع لمساحتي</Link>}>
-          اختار درس من قائمة دروسك في مساحة الطالب.
+        <PageHeader title={L("الدرس", "Lesson")} subtitle={L("افتح درس من مساحتك عشان تشغله هنا.", "Open a lesson from your space to play it here.")} />
+        <EmptyState title={L("مفيش درس محدد", "No lesson selected")} action={<Link href="/learn/" className="btn btn-primary btn-sm">{L("رجوع لمساحتي", "Back to my space")}</Link>}>
+          {L("اختار درس من قائمة دروسك في مساحة الطالب.", "Pick a lesson from your lesson list in the student space.")}
         </EmptyState>
       </div>
     );
   }
 
-  if (loading) return <Loading text="بجيب الدرس من السيرفر…" />;
+  if (loading) return <Loading text={L("بجيب الدرس من السيرفر…", "Loading the lesson from the server…")} />;
   if (error) {
     const paywall = error?.code === "PAYWALL";
     return (
       <div className="stack">
-        <PageHeader title="الدرس" subtitle="دروسك على السيرفر" />
+        <PageHeader title={L("الدرس", "Lesson")} subtitle={L("دروسك على السيرفر", "Your lessons on the server")} />
         <EmptyState
-          title={paywall ? "الدرس ده مقفول" : "الدرس مش موجود أو مش متاح لحسابك"}
-          action={<Link href="/learn/" className="btn btn-primary btn-sm">رجوع لمساحتي</Link>}
+          title={paywall ? L("الدرس ده مقفول", "This lesson is locked") : L("الدرس مش موجود أو مش متاح لحسابك", "The lesson doesn't exist or isn't available to your account")}
+          action={<Link href="/learn/" className="btn btn-primary btn-sm">{L("رجوع لمساحتي", "Back to my space")}</Link>}
         >
           {paywall
-            ? "لازم تشترك في الكورس الأول عشان تفتح الدرس ده. فيه دروس مجانية متاحة للمعاينة."
+            ? L("لازم تشترك في الكورس الأول عشان تفتح الدرس ده. فيه دروس مجانية متاحة للمعاينة.", "You need to enrol in the course first to open this lesson. Some lessons are free to preview.")
             : errorMessage(error)}
         </EmptyState>
       </div>
@@ -170,19 +173,19 @@ function LessonInner() {
   return (
     <div className="stack">
       <PageHeader
-        title={lesson?.title || "الدرس"}
-        subtitle={`${course?.title || "كورس"} · ${durationLabel(lesson?.durationSec || 0)}`}
+        title={lesson?.title || L("الدرس", "Lesson")}
+        subtitle={`${course?.title || L("كورس", "Course")} · ${durationLabel(lesson?.durationSec || 0)}`}
         actions={
           <>
-            <Link href="/learn/" className="btn btn-ghost btn-sm">كل دروسي</Link>
-            {course?.id && <Link href={`/learn/exam/?course=${course.id}`} className="btn btn-soft btn-sm">امتحانات الكورس</Link>}
+            <Link href="/learn/" className="btn btn-ghost btn-sm">{L("كل دروسي", "All my lessons")}</Link>
+            {course?.id && <Link href={`/learn/exam/?course=${course.id}`} className="btn btn-soft btn-sm">{L("امتحانات الكورس", "Course exams")}</Link>}
           </>
         }
       />
 
       {isTeacherPreview && (
         <Notice tone="warn">
-          معاينة مدرس: إنت شايف الدرس زي ما الطالب هيشوفه. تسجيل المشاهدة والتعليم كمكتمل مش بيتسجلوا من هنا — ادخل بحساب طالب للتجربة الكاملة.
+          {L("معاينة مدرس: إنت شايف الدرس زي ما الطالب هيشوفه. تسجيل المشاهدة والتعليم كمكتمل مش بيتسجلوا من هنا — ادخل بحساب طالب للتجربة الكاملة.", "Teacher preview: you're seeing the lesson the way a student will. Viewing and marking complete aren't recorded from here — sign in with a student account for the full experience.")}
         </Notice>
       )}
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
@@ -204,7 +207,7 @@ function LessonInner() {
               <div style={{ textAlign: "center", padding: "1.5rem" }}>
                 <div style={{ fontSize: "2.2rem", opacity: 0.85 }}>▶</div>
                 <strong style={{ display: "block", marginTop: ".4rem" }}>{lesson?.title}</strong>
-                <span className="small" style={{ opacity: 0.75 }}>مشغل الدرس — الفيديو بيتحمّل من السيرفر</span>
+                <span className="small" style={{ opacity: 0.75 }}>{L("مشغل الدرس — الفيديو بيتحمّل من السيرفر", "Lesson player — the video streams from the server")}</span>
               </div>
               <div
                 className="watermark-note"
@@ -219,22 +222,22 @@ function LessonInner() {
                 className="tiny"
                 style={{ position: "absolute", bottom: ".75rem", left: ".9rem", opacity: 0.7 }}
               >
-                العلامة المائية باسمك ووقت المشاهدة
+                {L("العلامة المائية باسمك ووقت المشاهدة", "A watermark with your name and the viewing time")}
               </span>
             </div>
             <div style={{ padding: "1rem 1.25rem" }}>
               <div className="row-between">
                 <div className="row">
-                  <Badge tone={lesson?.free ? "ok" : "brand"}>{lesson?.free ? "درس مجاني" : "ضمن اشتراكك"}</Badge>
+                  <Badge tone={lesson?.free ? "ok" : "brand"}>{lesson?.free ? L("درس مجاني", "Free lesson") : L("ضمن اشتراكك", "Included in your plan")}</Badge>
                   <span className="small muted">{durationLabel(lesson?.durationSec || 0)}</span>
-                  {completed && <Badge tone="ok">مكتمل</Badge>}
+                  {completed && <Badge tone="ok">{L("مكتمل", "Complete")}</Badge>}
                 </div>
                 <div className="row">
                   {previousLesson && (
-                    <Link href={`/learn/lesson/?id=${previousLesson.id}`} className="btn btn-ghost btn-sm">السابق</Link>
+                    <Link href={`/learn/lesson/?id=${previousLesson.id}`} className="btn btn-ghost btn-sm">{L("السابق", "Previous")}</Link>
                   )}
                   {nextLesson && (
-                    <Link href={`/learn/lesson/?id=${nextLesson.id}`} className="btn btn-ghost btn-sm">التالي</Link>
+                    <Link href={`/learn/lesson/?id=${nextLesson.id}`} className="btn btn-ghost btn-sm">{L("التالي", "Next")}</Link>
                   )}
                 </div>
               </div>
@@ -242,36 +245,36 @@ function LessonInner() {
                 {!isTeacherPreview && (
                   <>
                     <Button variant="soft" onClick={() => recordWatch(false)} disabled={busy === "watch"}>
-                      {busy === "watch" ? "بيسجل…" : "سجّل مشاهدة"}
+                      {busy === "watch" ? L("بيسجل…", "Recording…") : L("سجّل مشاهدة", "Record a view")}
                     </Button>
                     <Button onClick={() => recordWatch(true)} disabled={busy === "complete" || completed}>
-                      {busy === "complete" ? "بيسجل…" : completed ? "الدرس مكتمل" : "علّم كمكتمل"}
+                      {busy === "complete" ? L("بيسجل…", "Recording…") : completed ? L("الدرس مكتمل", "Lesson complete") : L("علّم كمكتمل", "Mark complete")}
                     </Button>
                   </>
                 )}
                 {isTeacherPreview && (
-                  <Link href={`/dashboard/builder/?id=${course?.id || ""}`} className="btn btn-soft btn-sm">رجوع لباني الكورسات</Link>
+                  <Link href={`/dashboard/builder/?id=${course?.id || ""}`} className="btn btn-soft btn-sm">{L("رجوع لباني الكورسات", "Back to the course builder")}</Link>
                 )}
-                <Link href="/learn/" className="btn btn-ghost btn-sm">كل الدروس</Link>
+                <Link href="/learn/" className="btn btn-ghost btn-sm">{L("كل الدروس", "All lessons")}</Link>
               </div>
 
               <div className="row" style={{ marginTop: ".7rem", gap: ".4rem", flexWrap: "wrap" }}>
                 {resumeAt > 0 && !completed && (
-                  <Badge tone="warn">آخر نقطة وقفت عندها: {durationLabel(resumeAt)}</Badge>
+                  <Badge tone="warn">{L("آخر نقطة وقفت عندها:", "Last point you reached:")} {durationLabel(resumeAt)}</Badge>
                 )}
                 {(data?.lesson?.audioUrl || lowBandwidth) && (
                   <Button variant="ghost" onClick={() => setAudioOnly((v) => !v)}>
-                    {audioOnly ? "رجّع الفيديو" : "وضع الصوت فقط"}
+                    {audioOnly ? L("رجّع الفيديو", "Back to video") : L("وضع الصوت فقط", "Audio only")}
                   </Button>
                 )}
                 {savedOffline ? (
                   <>
-                    <Badge tone="ok">محفوظ على الجهاز</Badge>
-                    <Button variant="ghost" onClick={removeOffline}>شيل النسخة المحفوظة</Button>
+                    <Badge tone="ok">{L("محفوظ على الجهاز", "Saved on this device")}</Badge>
+                    <Button variant="ghost" onClick={removeOffline}>{L("شيل النسخة المحفوظة", "Remove the saved copy")}</Button>
                   </>
                 ) : (
                   <Button variant="ghost" onClick={saveOffline} disabled={busy === "offline" || !online}>
-                    {busy === "offline" ? "بينزّل…" : "نزّل الدرس للاستخدام أوفلاين"}
+                    {busy === "offline" ? L("بينزّل…", "Downloading…") : L("نزّل الدرس للاستخدام أوفلاين", "Download the lesson for offline use")}
                   </Button>
                 )}
               </div>
@@ -280,7 +283,7 @@ function LessonInner() {
                 <audio controls src={data.lesson.audioUrl} style={{ width: "100%", marginTop: ".6rem" }} />
               )}
               {audioOnly && !data?.lesson?.audioUrl && (
-                <div className="tiny muted" style={{ marginTop: ".5rem" }}>مفيش نسخة صوتية للدرس ده — الوضع بيوفّر الباندويث بالصور والحركات بس.</div>
+                <div className="tiny muted" style={{ marginTop: ".5rem" }}>{L("مفيش نسخة صوتية للدرس ده — الوضع بيوفّر الباندويث بالصور والحركات بس.", "There's no audio version of this lesson — this mode saves bandwidth on images and animation only.")}</div>
               )}
               {savedOffline?.lesson?.content && (
                 <div className="small" style={{ marginTop: ".7rem", lineHeight: 1.9 }}>{savedOffline.lesson.content}</div>
@@ -289,18 +292,17 @@ function LessonInner() {
           </Card>
 
           <Card>
-            <h2 className="card-title">في الدرس ده</h2>
+            <h2 className="card-title">{L("في الدرس ده", "In this lesson")}</h2>
             <p className="small muted" style={{ marginTop: ".4rem", lineHeight: 1.9 }}>
-              شرح خطوة بخطوة، مع أمثلة محلولة على نفس نمط أسئلة الامتحان. بعد الفيديو فيه امتحان قصير
-              بيتصحح تلقائيًا، ودرجتك بتتحسب في تقدمك.
+              {L("شرح خطوة بخطوة، مع أمثلة محلولة على نفس نمط أسئلة الامتحان. بعد الفيديو فيه امتحان قصير بيتصحح تلقائيًا، ودرجتك بتتحسب في تقدمك.", "A step-by-step explanation with worked examples in the same style as the exam questions. After the video there's a short auto-graded quiz, and your mark counts towards your progress.")}
             </p>
             {checkpoints.length > 0 && (
               <div style={{ marginTop: ".9rem" }}>
-                <h3 className="small bold">أسئلة أثناء الفيديو</h3>
+                <h3 className="small bold">{L("أسئلة أثناء الفيديو", "Questions during the video")}</h3>
                 <div className="stack-sm" style={{ marginTop: ".4rem" }}>
                   {checkpoints.map((cp, i) => (
                     <div key={i} className="row-between card card-flat" style={{ padding: ".6rem .8rem", background: "var(--surface-2)" }}>
-                      <span className="small">{cp.question || `سؤال عند ${num(cp.atSec)} ثانية`}</span>
+                      <span className="small">{cp.question || L(`سؤال عند ${num(cp.atSec)} ثانية`, `Question at ${num(cp.atSec)}s`)}</span>
                       <Badge>{durationLabel(cp.atSec)}</Badge>
                     </div>
                   ))}
@@ -309,8 +311,7 @@ function LessonInner() {
             )}
             <div className="warn-box" style={{ marginTop: ".9rem" }}>
               <span className="small">
-                الويب ما بيمنعش تسجيل الشاشة. اللي بيحصل فعلاً: العلامة المائية بتفضح مصدر أي تسريب،
-                وربط الجلسة بحد أقصى للأجهزة بيمنع مشاركة الحساب.
+                {L("الويب ما بيمنعش تسجيل الشاشة. اللي بيحصل فعلاً: العلامة المائية بتفضح مصدر أي تسريب، وربط الجلسة بحد أقصى للأجهزة بيمنع مشاركة الحساب.", "The web can't stop screen recording. What actually happens: the watermark exposes where any leak came from, and tying the session to a maximum number of devices prevents account sharing.")}
               </span>
             </div>
           </Card>
@@ -319,13 +320,13 @@ function LessonInner() {
         <div className="stack">
           <Card>
             <div className="row-between" style={{ marginBottom: ".5rem" }}>
-              <h2 className="card-title" style={{ marginBottom: 0 }}>باقي دروس الكورس</h2>
+              <h2 className="card-title" style={{ marginBottom: 0 }}>{L("باقي دروس الكورس", "The rest of the course")}</h2>
               <span className="tiny muted">{num(doneCount)} / {num(lessons.length)}</span>
             </div>
             <ProgressBar value={lessons.length ? Math.round((doneCount / lessons.length) * 100) : 0} />
             <div className="stack-sm" style={{ marginTop: ".7rem" }}>
               {lessons.length === 0 ? (
-                <EmptyState title="مفيش دروس منشورة">المدرس لسه بينشر دروس الكورس.</EmptyState>
+                <EmptyState title={L("مفيش دروس منشورة", "No published lessons")}>{L("المدرس لسه بينشر دروس الكورس.", "Your teacher is still publishing the course lessons.")}</EmptyState>
               ) : (
                 lessons.map((l, i) => {
                   const active = String(l.id) === String(lessonId);
@@ -347,7 +348,7 @@ function LessonInner() {
                           {l.title}
                         </span>
                       </span>
-                      {isDone ? <Badge tone="ok">✓</Badge> : l.free ? <Badge tone="brand">مجاني</Badge> : <span className="tiny muted">{durationLabel(l.durationSec)}</span>}
+                      {isDone ? <Badge tone="ok">✓</Badge> : l.free ? <Badge tone="brand">{L("مجاني", "Free")}</Badge> : <span className="tiny muted">{durationLabel(l.durationSec)}</span>}
                     </Link>
                   );
                 })
@@ -357,9 +358,9 @@ function LessonInner() {
 
           {progress !== null && (
             <Card className="card-flat" style={{ background: "var(--surface-2)" }}>
-              <div className="small bold">تقدمك في الكورس</div>
+              <div className="small bold">{L("تقدمك في الكورس", "Your progress in the course")}</div>
               <div className="row-between tiny muted" style={{ margin: ".35rem 0" }}>
-                <span>النسبة</span>
+                <span>{L("النسبة", "Percent")}</span>
                 <span>{percent(progress)}</span>
               </div>
               <ProgressBar value={progress} />
@@ -372,8 +373,10 @@ function LessonInner() {
 }
 
 export default function LessonPage() {
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
   return (
-    <Suspense fallback={<Loading text="بجيب الدرس…" />}>
+    <Suspense fallback={<Loading text={L("بجيب الدرس…", "Loading the lesson…")} />}>
       <LessonInner />
     </Suspense>
   );

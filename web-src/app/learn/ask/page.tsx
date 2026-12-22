@@ -6,6 +6,7 @@ import { useRequireAuth } from "@/lib/auth";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Loading, PageHeader, Select, Textarea } from "@/components/ui";
 import { arDateTime } from "@/lib/format";
 import { Course, sortByOrder } from "@/lib/course";
+import { useT } from "@/lib/i18n/provider";
 
 type Any = any;
 
@@ -13,6 +14,8 @@ type Turn = { role: "me" | "them"; text: string; at?: string; citations?: Any[];
 
 export default function AskTeacherPage() {
   const { auth, ready } = useRequireAuth(["student"]);
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
   const [courses, setCourses] = useState<Course[]>([]);
   const [courseId, setCourseId] = useState("");
   const [lessonId, setLessonId] = useState("");
@@ -36,7 +39,7 @@ export default function AskTeacherPage() {
       setUsage(prov?.usage || null);
       const history: Turn[] = (mine?.questions || []).slice(0, 20).reverse().flatMap((q: Any) => [
         { role: "me" as const, text: q.question, at: q.at },
-        { role: "them" as const, text: q.answer || "— محتاج رد المدرس —", citations: q.citations, escalated: q.escalated },
+        { role: "them" as const, text: q.answer || L("— محتاج رد المدرس —", "— needs the teacher's reply —"), citations: q.citations, escalated: q.escalated },
       ]);
       setTurns(history);
       setLoading(false);
@@ -62,7 +65,7 @@ export default function AskTeacherPage() {
       setLastId(res.questionId || null);
       setTurns((t) => [...t, {
         role: "them",
-        text: res.answered ? res.answer : (res.message || "مش لاقي إجابة في محتوى الدرس."),
+        text: res.answered ? res.answer : (res.message || L("مش لاقي إجابة في محتوى الدرس.", "I couldn't find an answer in the lesson content.")),
         citations: res.citations,
       }]);
       if (res.usage) setUsage((u: Any) => ({ ...(u || {}), ...res.usage }));
@@ -79,7 +82,7 @@ export default function AskTeacherPage() {
     if (!lastId) return;
     try {
       await api("/tutor/escalate", { method: "POST", body: { questionId: lastId } });
-      setTurns((t) => [...t, { role: "them", text: "اتبعت للمدرس ✓ — هيرد عليك هنا وفي صندوق الأسئلة عنده." }]);
+      setTurns((t) => [...t, { role: "them", text: L("اتبعت للمدرس ✓ — هيرد عليك هنا وفي صندوق الأسئلة عنده.", "Sent to your teacher ✓ — they'll reply here and in their questions inbox.") }]);
     } catch (e: any) {
       setErr(errorMessage(e));
     }
@@ -89,21 +92,21 @@ export default function AskTeacherPage() {
 
   return (
     <div className="stack">
-      <PageHeader title="اسأل المعلم" subtitle="المساعد بيجاوب من محتوى دروس كورساتك، ولو مالقيش إجابة بيوصل سؤالك للمدرس." />
+      <PageHeader title={L("اسأل المعلم", "Ask the teacher")} subtitle={L("المساعد بيجاوب من محتوى دروس كورساتك، ولو مالقيش إجابة بيوصل سؤالك للمدرس.", "The assistant answers from your courses' lesson content, and when it can't find an answer your question goes to the teacher.")} />
       {err && <ErrorBox message={err} />}
 
       {courses.length === 0 ? (
-        <Card><EmptyState title="مشترك في كورس لسه">لازم تكون مشترك في كورس عشان تسأل على دروسه.</EmptyState></Card>
+        <Card><EmptyState title={L("مشترك في كورس لسه", "Not enrolled in a course yet")}>{L("لازم تكون مشترك في كورس عشان تسأل على دروسه.", "You need to be enrolled in a course to ask about its lessons.")}</EmptyState></Card>
       ) : (
         <div className="split">
           <Card>
             <div className="form-grid">
-              <Field label="الكورس">
+              <Field label={L("الكورس", "Course")}>
                 <Select value={courseId} onChange={(e) => setCourseId(e.target.value)}>
                   {courses.map((c) => <option key={c._id} value={c._id}>{c.title}</option>)}
                 </Select>
               </Field>
-              <Field label="الدرس">
+              <Field label={L("الدرس", "Lesson")}>
                 <Select value={lessonId} onChange={(e) => setLessonId(e.target.value)}>
                   {lessons.map((l) => <option key={l._id} value={l._id}>{l.title}</option>)}
                 </Select>
@@ -111,49 +114,49 @@ export default function AskTeacherPage() {
             </div>
 
             <div className="chat-thread" ref={threadRef}>
-              {turns.length === 0 && <p className="muted small">اكتب أول سؤال — مثال: «إزاي أفرّق بين المشتقة والتفاضل؟»</p>}
+              {turns.length === 0 && <p className="muted small">{L("اكتب أول سؤال — مثال: «إزاي أفرّق بين المشتقة والتفاضل؟»", "Write your first question, for example: «How do I tell a derivative from a differential?»")}</p>}
               {turns.map((t, i) => (
                 <div key={i} className={`bubble ${t.role === "me" ? "me" : "them"}`}>
                   {t.text}
                   {t.citations && t.citations.length > 0 && (
-                    <span className="src">من: {t.citations.map((c: Any) => c.title).join(" • ")}</span>
+                    <span className="src">{L("من:", "From:")} {t.citations.map((c: Any) => c.title).join(" • ")}</span>
                   )}
                 </div>
               ))}
-              {sending && <div className="bubble them">بيدوّر في محتوى الدرس…</div>}
+              {sending && <div className="bubble them">{L("بيدوّر في محتوى الدرس…", "Searching the lesson content…")}</div>}
             </div>
 
             <div className="composer">
               <Textarea
                 rows={2}
                 value={question}
-                placeholder="اكتب سؤالك…"
+                placeholder={L("اكتب سؤالك…", "Write your question…")}
                 onChange={(e) => setQuestion(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
               />
-              <Button onClick={send} disabled={sending || !question.trim() || !lessonId}>ابعت</Button>
+              <Button onClick={send} disabled={sending || !question.trim() || !lessonId}>{L("ابعت", "Send")}</Button>
             </div>
-            {lastId && <button className="add-btn" onClick={escalate}>مفيش إجابة كفاية؟ ابعت السؤال للمدرس</button>}
+            {lastId && <button className="add-btn" onClick={escalate}>{L("مفيش إجابة كفاية؟ ابعت السؤال للمدرس", "Not enough of an answer? Send the question to your teacher")}</button>}
           </Card>
 
           <div className="stack">
             <Card>
-              <h2 className="card-title">استهلاكك</h2>
+              <h2 className="card-title">{L("استهلاكك", "Your usage")}</h2>
               {usage ? (
                 <>
-                  <div className="row-between"><span className="muted small">أسئلة الشهر</span><b className="tabular">{usage.questions} / {usage.cap}</b></div>
-                  <p className="tiny muted" style={{ marginTop: ".4rem" }}>لو خلص الحد، تقدر تبعتها للمدرس على طول.</p>
+                  <div className="row-between"><span className="muted small">{L("أسئلة الشهر", "Questions this month")}</span><b className="tabular">{usage.questions} / {usage.cap}</b></div>
+                  <p className="tiny muted" style={{ marginTop: ".4rem" }}>{L("لو خلص الحد، تقدر تبعتها للمدرس على طول.", "When you reach the limit, you can send questions straight to your teacher.")}</p>
                 </>
               ) : (
-                <p className="muted small">مش متاح دلوقتي.</p>
+                <p className="muted small">{L("مش متاح دلوقتي.", "Not available right now.")}</p>
               )}
             </Card>
             <Card>
-              <h2 className="card-title">إزاي تاخد أحسن إجابة</h2>
+              <h2 className="card-title">{L("إزاي تاخد أحسن إجابة", "How to get the best answer")}</h2>
               <div className="timeline">
-                <div className="t-item"><span className="t-dot" /><span>اختار الدرس الصح قبل ما تسأل.</span></div>
-                <div className="t-item"><span className="t-dot" /><span>اكتب سؤال محدد بدل «مش فاهم».</span></div>
-                <div className="t-item"><span className="t-dot" /><span>لو الإجابة ناقصة، ابعت للمدرس بضغطة.</span></div>
+                <div className="t-item"><span className="t-dot" /><span>{L("اختار الدرس الصح قبل ما تسأل.", "Pick the right lesson before you ask.")}</span></div>
+                <div className="t-item"><span className="t-dot" /><span>{L("اكتب سؤال محدد بدل «مش فاهم».", "Write a specific question instead of «I don't get it».")}</span></div>
+                <div className="t-item"><span className="t-dot" /><span>{L("لو الإجابة ناقصة، ابعت للمدرس بضغطة.", "If the answer falls short, send it to your teacher in one tap.")}</span></div>
               </div>
             </Card>
           </div>

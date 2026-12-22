@@ -6,11 +6,14 @@ import { api, errorMessage } from "@/lib/api";
 import { useRequireAuth } from "@/lib/auth";
 import { Badge, Card, EmptyState, ErrorBox, Loading, PageHeader } from "@/components/ui";
 import { arDateTime } from "@/lib/format";
+import { useT } from "@/lib/i18n/provider";
 
 type Any = any;
 
 export default function StudentMeetings() {
   const { auth, ready } = useRequireAuth(["student"]);
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
   const [meetings, setMeetings] = useState<Any[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
@@ -38,21 +41,21 @@ export default function StudentMeetings() {
 
   return (
     <div className="stack">
-      <PageHeader title="حصصي المباشرة" subtitle="ادخل الغرفة من هنا — كاميرا ومايك ومشاركة شاشة، جوه الموقع." />
+      <PageHeader title={L("حصصي المباشرة", "My live classes")} subtitle={L("ادخل الغرفة من هنا — كاميرا ومايك ومشاركة شاشة، جوه الموقع.", "Join the room from here: camera, mic and screen share, inside the site.")} />
       {err && <ErrorBox message={err} />}
 
-      {meetings.length === 0 && <Card><EmptyState title="مفيش حصص">أول ما المدرس يجدول حصة ليك هتظهر هنا.</EmptyState></Card>}
+      {meetings.length === 0 && <Card><EmptyState title={L("مفيش حصص", "No classes")}>{L("أول ما المدرس يجدول حصة ليك هتظهر هنا.", "As soon as your teacher schedules a class for you, it shows up here.")}</EmptyState></Card>}
 
       {live.length > 0 && (
         <Card>
-          <h2 className="card-title">شغالة الآن</h2>
+          <h2 className="card-title">{L("شغالة الآن", "Live now")}</h2>
           <div className="meet-grid">
             {live.map((m) => (
               <div className="meet-card" key={m._id}>
-                <span className="live"><span className="dot-live" />داخل البث</span>
+                <span className="live"><span className="dot-live" />{L("داخل البث", "On air")}</span>
                 <strong>{m.title}</strong>
                 <div className="when">{arDateTime(m.startsAt)}</div>
-                <Link className="btn btn-primary btn-sm" href={`/meet/?id=${m._id}`}>ادخل الحصة</Link>
+                <Link className="btn btn-primary btn-sm" href={`/meet/?id=${m._id}`}>{L("ادخل الحصة", "Join the class")}</Link>
               </div>
             ))}
           </div>
@@ -61,14 +64,14 @@ export default function StudentMeetings() {
 
       {upcoming.length > 0 && (
         <Card>
-          <h2 className="card-title">جاية</h2>
+          <h2 className="card-title">{L("جاية", "Upcoming")}</h2>
           <div className="meet-grid">
             {upcoming.map((m) => (
               <div className="meet-card" key={m._id}>
                 <strong>{m.title}</strong>
-                <div className="when">{arDateTime(m.startsAt)} • {m.durationMin} دقيقة</div>
-                <div className="tiny muted">{m.courseTitle || "كل الطلاب"}</div>
-                <Link className="btn btn-soft btn-sm" href={`/meet/?id=${m._id}`}>الغرفة</Link>
+                <div className="when">{arDateTime(m.startsAt)} • {L(`${m.durationMin} دقيقة`, `${m.durationMin} min`)}</div>
+                <div className="tiny muted">{m.courseTitle || L("كل الطلاب", "All students")}</div>
+                <Link className="btn btn-soft btn-sm" href={`/meet/?id=${m._id}`}>{L("الغرفة", "Room")}</Link>
               </div>
             ))}
           </div>
@@ -77,7 +80,7 @@ export default function StudentMeetings() {
 
       {past.length > 0 && (
         <Card>
-          <h2 className="card-title">خلصت</h2>
+          <h2 className="card-title">{L("خلصت", "Finished")}</h2>
           <div className="stack-sm">
             {past.map((m) => (
               <div className="list-item" key={m._id}>
@@ -85,7 +88,7 @@ export default function StudentMeetings() {
                   <div className="small bold">{m.title}</div>
                   <div className="tiny muted">{arDateTime(m.startsAt)}</div>
                 </div>
-                <Badge>خلصت</Badge>
+                <Badge>{L("خلصت", "Finished")}</Badge>
               </div>
             ))}
           </div>
