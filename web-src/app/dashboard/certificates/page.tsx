@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRequireAuth } from "@/lib/auth";
-import { api, errorMessage } from "@/lib/api";
+import { API_BASE, api, errorMessage, getToken } from "@/lib/api";
 import { arDate, num } from "@/lib/format";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notice, PageHeader, Select, Textarea } from "@/components/ui";
 
@@ -17,6 +17,22 @@ const STYLE_HINT: Record<string, string> = {
   minimal: "أبيض وأسود ومساحة واسعة",
   quran: "زخرفة إسلامية هادئة",
 };
+
+/** ينزّل PDF من السيرفر بالتوكن بتاع الجلسة */
+async function downloadPdf(path: string, filename: string, setBusy?: (v: string) => void) {
+  setBusy?.("pdf");
+  try {
+    const token = getToken();
+    const res = await fetch(`${API_BASE}/api/v1${path}`, { headers: token ? { authorization: `Bearer ${token}` } : {} });
+    if (!res.ok) throw new Error("PDF_FAILED");
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  } finally { setBusy?.(""); }
+}
 
 export default function CertificatesPage() {
   const { ready, authed } = useRequireAuth(["teacher"]);
@@ -301,7 +317,14 @@ export default function CertificatesPage() {
       )}
 
       <Card>
-        <h3 style={{ marginTop: 0 }}>الشهادات الصادرة ({num(certs.length)})</h3>
+        <div className="row-between" style={{ marginBottom: ".5rem" }}>
+          <h3 style={{ margin: 0 }}>الشهادات الصادرة ({num(certs.length)})</h3>
+          {certs.length > 0 && (
+            <Button size="sm" onClick={() => downloadPdf("/certificates/pdf", `شهادات-${new Date().toISOString().slice(0, 10)}.pdf`, setBusy)} disabled={busy === "pdf"}>
+              {busy === "pdf" ? "بينزّل…" : "نزّل الكل PDF"}
+            </Button>
+          )}
+        </div>
         {certs.length === 0 ? <EmptyState title="مفيش شهادات لسه" /> : (
           <div className="table-wrap">
             <table className="table">
@@ -314,7 +337,14 @@ export default function CertificatesPage() {
                     <td className="small">{c.courseTitle || "—"}</td>
                     <td className="tiny" dir="ltr">{c.serial}</td>
                     <td className="tiny muted">{c.issuedAt ? arDate(c.issuedAt) : "—"}</td>
-                    <td><Button size="sm" variant="ghost" onClick={() => openPreview(c.id)}>عرض وطباعة</Button></td>
+                    <td>
+                      <div className="row" style={{ gap: ".3rem" }}>
+                        <Button size="sm" variant="ghost" onClick={() => openPreview(c.id)}>عرض</Button>
+                        <Button size="sm" onClick={() => downloadPdf(`/certificates/${c.id}/pdf`, `شهادة-${c.serial}.pdf`, setBusy)} disabled={busy === "pdf"}>
+                          {busy === "pdf" ? "بينزّل…" : "PDF"}
+                        </Button>
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -335,7 +365,10 @@ export default function CertificatesPage() {
           <div style={{ maxWidth: 900, margin: "0 auto" }}>
             <div className="row-between" style={{ marginBottom: ".6rem" }}>
               <div className="row" style={{ gap: ".4rem" }}>
-                <Button onClick={() => window.print()}>طباعة / PDF</Button>
+                <Button onClick={() => preview?.id && downloadPdf(`/certificates/${preview.id}/pdf`, `شهادة-${preview.serial}.pdf`, setBusy)} disabled={busy === "pdf"}>
+                  {busy === "pdf" ? "بينزّل…" : "نزّل PDF"}
+                </Button>
+                <Button variant="ghost" onClick={() => window.print()}>طباعة</Button>
                 <Button variant="ghost" onClick={() => setPreview(null)}>إغلاق</Button>
               </div>
               <span className="small" style={{ color: "#fff" }} dir="ltr">{preview.serial}</span>
