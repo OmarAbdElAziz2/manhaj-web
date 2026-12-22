@@ -68,7 +68,15 @@ export default function MePage() {
         }
       } catch {}
       try {
-        const o = await api<any>("/me/overview?parts=profile,courses", { noCache: true });
+        const o = await api<any>("/me/overview?parts=profile,courses,invoices", { noCache: true });
+        // لو الفواتير أو الشهادات مش جاية في الـoverview، بنجيبها من مسارها مباشرة
+        // (كان التاب بيقول ٠ والبيانات موجودة على السيرفر)
+        if (!Array.isArray(o?.invoices) || o.invoices.length === 0) {
+          try { const inv = await api<any>("/invoices"); if (Array.isArray(inv?.invoices)) o.invoices = inv.invoices; } catch {}
+        }
+        if (!Array.isArray(o?.profile?.certificates)) {
+          try { const pr = await api<any>("/profile"); if (pr?.certificates) o.profile = { ...(o.profile || {}), ...pr }; } catch {}
+        }
         setProfile(o.profile || null);
         setCourses(o.courses || []);
         setEnrollments(o.enrollments || []);
