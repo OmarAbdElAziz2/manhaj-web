@@ -12,7 +12,7 @@ import { Logo, Loading } from "./ui";
 
 const GROUP_KEYS: Record<string, string> = {
   "الرئيسية": "group.main", "التعليم": "group.teaching", "الطلاب": "group.students",
-  "المال": "group.money", "الموقع": "group.site", "المنصة": "group.platform", "الفريق": "group.team",
+  "المال": "group.money", "الموقع": "group.site", "مساحة الطالب": "group.studentarea", "ولي الأمر": "group.parent", "منهاج": "group.manhaj", "المنصة": "group.platform", "الفريق": "group.team",
 };
 
 type NavItem = { href: string; label: string; icon: string; exact?: boolean; key?: string };

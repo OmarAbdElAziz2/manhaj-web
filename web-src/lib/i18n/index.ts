@@ -62,6 +62,9 @@ export const ar: Dict = {
   "group.site": "الموقع",
   "group.platform": "المنصة",
   "group.team": "الفريق",
+  "group.studentarea": "مساحة الطالب",
+  "group.parent": "ولي الأمر",
+  "group.manhaj": "منهاج",
   "lang.switch": "اللغة",
   "lang.saved": "اتغيّرت اللغة",
 };
@@ -119,6 +122,9 @@ export const en: Dict = {
   "group.site": "Site",
   "group.platform": "Platform",
   "group.team": "Team",
+  "group.studentarea": "Student area",
+  "group.parent": "Parent",
+  "group.manhaj": "Manhaj",
   "lang.switch": "Language",
   "lang.saved": "Language updated",
 };
