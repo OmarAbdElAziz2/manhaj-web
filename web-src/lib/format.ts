@@ -1,10 +1,16 @@
+/** اللغة الحالية للتنسيق — بتتقرا من <html lang> اللي بيظبطه LocaleProvider */
+function currentLocale(): string {
+  if (typeof document === "undefined") return "ar-EG";
+  return document.documentElement.lang === "en" ? "en-GB" : "ar-EG";
+}
+
 export function money(n: any): string {
   const v = Number(n || 0);
-  return new Intl.NumberFormat("ar-EG", { maximumFractionDigits: 2 }).format(v);
+  return new Intl.NumberFormat(currentLocale(), { maximumFractionDigits: 2 }).format(v);
 }
 
 export function num(n: any): string {
-  return new Intl.NumberFormat("ar-EG").format(Number(n || 0));
+  return new Intl.NumberFormat(currentLocale()).format(Number(n || 0));
 }
 
 export function arDate(value: any): string {
@@ -12,7 +18,7 @@ export function arDate(value: any): string {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return "—";
   try {
-    return new Intl.DateTimeFormat("ar-EG", { year: "numeric", month: "short", day: "numeric" }).format(d);
+    return new Intl.DateTimeFormat(currentLocale(), { year: "numeric", month: "short", day: "numeric" }).format(d);
   } catch {
     return d.toISOString().slice(0, 10);
   }

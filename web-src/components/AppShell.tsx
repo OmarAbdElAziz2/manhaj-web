@@ -71,11 +71,11 @@ function navFor(role?: string, tenantSlug?: string): { group?: string; items: Na
         group: "التعليم",
         items: [
           { href: "/dashboard/courses", key: "nav.courses", label: "الكورسات", icon: "book" },
-          { href: "/dashboard/builder", label: "باني الكورسات", icon: "grid" },
+          { href: "/dashboard/builder", key: "nav.builder", label: "باني الكورسات", icon: "grid" },
           { href: "/dashboard/exams", key: "nav.exams", label: "الامتحانات", icon: "exam" },
           { href: "/dashboard/assignments", key: "nav.assignments", label: "الواجبات", icon: "clip" },
-          { href: "/dashboard/meetings", label: "الحصص المباشرة", icon: "video" },
-          { href: "/dashboard/contests", label: "المسابقات", icon: "trophy" },
+          { href: "/dashboard/meetings", key: "nav.meetings", label: "الحصص المباشرة", icon: "video" },
+          { href: "/dashboard/contests", key: "nav.contests", label: "المسابقات", icon: "trophy" },
           { href: "/dashboard/certificates", key: "nav.certificates", label: "الشهادات", icon: "clip" },
           { href: "/dashboard/tools", key: "nav.tools", label: "مكتبة الأدوات", icon: "grid" },
         ],
@@ -85,9 +85,9 @@ function navFor(role?: string, tenantSlug?: string): { group?: string; items: Na
         items: [
           { href: "/dashboard/students", key: "nav.students", label: "الطلاب", icon: "users" },
           { href: "/dashboard/parents", key: "nav.parents", label: "أولياء الأمور", icon: "child" },
-          { href: "/dashboard/questions", label: "أسئلة الطلاب", icon: "chat" },
-          { href: "/dashboard/access-codes", label: "أكواد الدخول", icon: "shield" },
-          { href: "/dashboard/team", label: "فريق العمل", icon: "users" },
+          { href: "/dashboard/questions", key: "nav.questions", label: "أسئلة الطلاب", icon: "chat" },
+          { href: "/dashboard/access-codes", key: "nav.codes", label: "أكواد الدخول", icon: "shield" },
+          { href: "/dashboard/team", key: "nav.team", label: "فريق العمل", icon: "users" },
         ],
       },
       {
@@ -100,7 +100,7 @@ function navFor(role?: string, tenantSlug?: string): { group?: string; items: Na
       {
         group: "الموقع",
         items: [
-          { href: "/dashboard/site", label: "موقع الأكاديمية", icon: "globe" },
+          { href: "/dashboard/site", key: "nav.site", label: "موقع الأكاديمية", icon: "globe" },
           { href: "/dashboard/themes", label: "القوالب", icon: "palette" },
           { href: "/dashboard/settings", key: "nav.settings", label: "الإعدادات", icon: "settings" },
           { href: storeHref, label: "معاينة المتجر", icon: "store" },
@@ -172,9 +172,9 @@ function mobileNavFor(role?: string, tenantSlug?: string): NavItem[] {
       { href: "/dashboard/exams", key: "nav.exams", label: "الامتحانات", icon: "exam" },
       { href: "/dashboard/students", key: "nav.students", label: "الطلاب", icon: "users" },
       { href: "/dashboard/assignments", label: "واجبات", icon: "clip" },
-      { href: "/dashboard/meetings", label: "حصص", icon: "video" },
-      { href: "/dashboard/team", label: "الفريق", icon: "users" },
-      { href: "/dashboard/site", label: "موقعي", icon: "globe" },
+      { href: "/dashboard/meetings", key: "nav.meetings", label: "حصص", icon: "video" },
+      { href: "/dashboard/team", key: "nav.team", label: "الفريق", icon: "users" },
+      { href: "/dashboard/site", key: "nav.site", label: "موقعي", icon: "globe" },
       { href: "/dashboard/subscription", label: "الباقة", icon: "shield" },
     ];
   }
