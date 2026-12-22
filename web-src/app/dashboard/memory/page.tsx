@@ -130,7 +130,7 @@ export default function MemoryPage() {
             {feed.map((f: Any) => (
               <div key={f.kind + f.id} className="item-edit">
                 <div className="row-between">
-                  <strong className="small">{locale === "ar" ? (f.summary || f.opLabel) : (f.summaryEn || f.summary || f.opLabel)}</strong>
+                  <strong className="small">{locale === "ar" ? (f.summary || f.opLabel) : (f.summaryEn || `${opLabel(f.opLabel)}${f.version ? ` #${f.version}` : ""}`)}</strong>
                   <Badge tone={f.kind === "version" ? "brand" : "default"}>{entityLabel(f.entityLabel)} • {opLabel(f.opLabel)}{f.version ? ` #${f.version}` : ""}</Badge>
                 </div>
                 <div className="tiny muted">{new Date(f.at).toLocaleString(locale === "ar" ? "ar-EG" : "en-GB")}{f.userName ? ` • ${f.userName}` : ""}</div>
