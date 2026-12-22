@@ -18,14 +18,14 @@ function toLocalInput(d: Date) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-function contestStatus(c: any): { label: string; tone: "ok" | "warn" | "default" | "danger" } {
-  if (c.published === false) return { label: "مسودة", tone: "default" };
+function contestStatus(c: any): { label: string; labelEn: string; tone: "ok" | "warn" | "default" | "danger" } {
+  if (c.published === false) return { label: "مسودة", labelEn: "Draft", tone: "default" };
   const now = Date.now();
   const start = c.startsAt ? new Date(c.startsAt).getTime() : 0;
   const end = c.endsAt ? new Date(c.endsAt).getTime() : 0;
-  if (start && now < start) return { label: "مجدولة", tone: "warn" };
-  if (end && now > end) return { label: "منتهية", tone: "danger" };
-  return { label: "جارية", tone: "ok" };
+  if (start && now < start) return { label: "مجدولة", labelEn: "Scheduled", tone: "warn" };
+  if (end && now > end) return { label: "منتهية", labelEn: "Ended", tone: "danger" };
+  return { label: "جارية", labelEn: "Running", tone: "ok" };
 }
 
 export default function ContestsPage() {
@@ -104,11 +104,11 @@ export default function ContestsPage() {
       points: Number(q.points) || 1,
     }));
     if (!cleaned.some((q) => q.q && q.options.length >= 2)) {
-      setNotice({ tone: "error", text: "لازم تضيف سؤال واحد على الأقل باختيارين على الأقل." });
+      setNotice({ tone: "error", text: L("لازم تضيف سؤال واحد على الأقل باختيارين على الأقل.", "Add at least one question with at least two options.") });
       return;
     }
     if (cleaned.some((q) => q.q && (q.options.length < 2 || q.correct >= q.options.length))) {
-      setNotice({ tone: "error", text: "راجع الأسئلة: كل سؤال محتاج اختيارين على الأقل والإجابة الصحيحة تكون ضمن الاختيارات." });
+      setNotice({ tone: "error", text: L("راجع الأسئلة: كل سؤال محتاج اختيارين على الأقل والإجابة الصحيحة تكون ضمن الاختيارات.", "Check the questions: every question needs at least two options, and the correct answer must be one of them.") });
       return;
     }
     setSaving(true);
@@ -127,7 +127,7 @@ export default function ContestsPage() {
           questions: cleaned.filter((q) => q.q),
         },
       });
-      setNotice({ tone: "ok", text: editing ? "تعديلات المسابقة اتحفظت." : "المسابقة اتعملت واتحفظت." });
+      setNotice({ tone: "ok", text: editing ? L("تعديلات المسابقة اتحفظت.", "The contest changes are saved.") : L("المسابقة اتعملت واتحفظت.", "The contest was created and saved.") });
       setShowForm(false);
       setEditingId("");
       resetForm();
@@ -144,17 +144,17 @@ export default function ContestsPage() {
     setNotice(null);
     try {
       await api(`/contests/${c.id}`, { method: "PATCH", body: { published: c.published === false } });
-      setNotice({ tone: "ok", text: c.published === false ? "المسابقة اتنشرت." : "المسابقة اتخفت من الطلاب." });
+      setNotice({ tone: "ok", text: c.published === false ? L("المسابقة اتنشرت.", "The contest is published.") : L("المسابقة اتخفت من الطلاب.", "The contest is hidden from students.") });
       await load();
     } catch (e) { setNotice({ tone: "error", text: errorMessage(e) }); }
   };
 
   const removeContest = async (c: any) => {
-    if (!window.confirm(`تحذف مسابقة «${c.title}» وكل نتايجها؟`)) return;
+    if (!window.confirm(`${L("تحذف مسابقة", "Delete the contest")} «${c.title}» ${L("وكل نتايجها؟", "and all its results?")}`)) return;
     setNotice(null);
     try {
       await api(`/contests/${c.id}`, { method: "DELETE" });
-      setNotice({ tone: "ok", text: "المسابقة اتحذفت." });
+      setNotice({ tone: "ok", text: L("المسابقة اتحذفت.", "The contest is deleted.") });
       await load();
     } catch (e) { setNotice({ tone: "error", text: errorMessage(e) }); }
   };
@@ -188,9 +188,9 @@ export default function ContestsPage() {
   };
 
   if (!ready || !authed || denied) {
-    return <Guard ready={ready} authed={authed} denied={denied} roleLabel="المدرس">{null}</Guard>;
+    return <Guard ready={ready} authed={authed} denied={denied} roleLabel={L("المدرس", "Teacher")}>{null}</Guard>;
   }
-  if (loading) return <Loading text="بجيب المسابقات…" />;
+  if (loading) return <Loading text={L("بجيب المسابقات…", "Loading the contests…")} />;
   if (error) return <ErrorBox message={errorMessage(error)} onRetry={load} />;
 
   return (
@@ -202,7 +202,7 @@ export default function ContestsPage() {
           <>
             <Button variant="ghost" onClick={load}>{L("تحديث", "Refresh")}</Button>
             <Button onClick={() => { setShowForm((v) => !v); if (showForm) { resetForm(); setEditingId(""); } }}>
-              {showForm ? "إلغاء" : "مسابقة جديدة"}
+              {showForm ? L("إلغاء", "Cancel") : L("مسابقة جديدة", "New contest")}
             </Button>
           </>
         }
@@ -214,7 +214,7 @@ export default function ContestsPage() {
         <Card>
           <h2 className="card-title">{L("إنشاء مسابقة", "Create a contest")}</h2>
           <p className="card-sub" style={{ marginBottom: ".8rem" }}>
-            الطالب بيدخل المسابقة مرة واحدة والوقت بيتحسب له من السيرفر. التصحيح آلي.
+            {L("الطالب بيدخل المسابقة مرة واحدة والوقت بيتحسب له من السيرفر. التصحيح آلي.", "A student enters the contest once, the time is counted on the server, and marking is automatic.")}
           </p>
           <form onSubmit={create} className="stack-sm">
             <div className="form-grid">
@@ -247,7 +247,7 @@ export default function ContestsPage() {
             <div className="row-between" style={{ marginTop: ".4rem" }}>
               <h3 className="section-title">{L("الأسئلة", "The questions")}</h3>
               <Button type="button" size="sm" variant="soft" onClick={() => setQuestions((q) => [...q, emptyQuestion()])}>
-                + إضافة سؤال
+                + {L("إضافة سؤال", "Add a question")}
               </Button>
             </div>
 
@@ -255,10 +255,10 @@ export default function ContestsPage() {
               {questions.map((q, qi) => (
                 <Card key={qi} className="card-flat" style={{ padding: ".9rem", background: "var(--surface-2)" }}>
                   <div className="row-between" style={{ marginBottom: ".5rem" }}>
-                    <strong>سؤال {num(qi + 1)}</strong>
+                    <strong>{L("سؤال", "Question")} {num(qi + 1)}</strong>
                     {questions.length > 1 && (
                       <Button type="button" size="sm" variant="danger" onClick={() => setQuestions((prev) => prev.filter((_, i) => i !== qi))}>
-                        حذف السؤال
+                        {L("حذف السؤال", "Delete the question")}
                       </Button>
                     )}
                   </div>
@@ -268,8 +268,8 @@ export default function ContestsPage() {
                     </Field>
                     <div className="form-grid">
                       {q.options.map((opt, oi) => (
-                        <Field key={oi} label={`اختيار ${num(oi + 1)}`}>
-                          <Input value={opt} onChange={(e) => updateOption(qi, oi, e.target.value)} placeholder={`الاختيار ${num(oi + 1)}`} />
+                        <Field key={oi} label={`${L("اختيار", "Option")} ${num(oi + 1)}`}>
+                          <Input value={opt} onChange={(e) => updateOption(qi, oi, e.target.value)} placeholder={`${L("الاختيار", "Option")} ${num(oi + 1)}`} />
                         </Field>
                       ))}
                     </div>
@@ -277,7 +277,7 @@ export default function ContestsPage() {
                       <Field label={L("الإجابة الصحيحة", "The right answer")}>
                         <Select value={q.correct} onChange={(e) => updateQuestion(qi, { correct: Number(e.target.value) })}>
                           {q.options.map((_, oi) => (
-                            <option key={oi} value={oi}>الاختيار {num(oi + 1)}</option>
+                            <option key={oi} value={oi}>{L("الاختيار", "Option")} {num(oi + 1)}</option>
                           ))}
                         </Select>
                       </Field>
@@ -294,7 +294,7 @@ export default function ContestsPage() {
                           updateQuestion(qi, { options: next, correct: Math.min(q.correct, next.length - 1) });
                         }}
                       >
-                        حذف آخر اختيار
+                        {L("حذف آخر اختيار", "Delete the last option")}
                       </Button>
                       <Button
                         type="button"
@@ -303,7 +303,7 @@ export default function ContestsPage() {
                         disabled={q.options.length >= 6}
                         onClick={() => updateQuestion(qi, { options: [...q.options, ""] })}
                       >
-                        + اختيار
+                        + {L("اختيار", "option")}
                       </Button>
                     </div>
                   </div>
@@ -312,7 +312,7 @@ export default function ContestsPage() {
             </div>
 
             <div className="form-actions">
-              <Button type="submit" disabled={saving}>{saving ? "بيحفظ…" : "نشر المسابقة"}</Button>
+              <Button type="submit" disabled={saving}>{saving ? L("بيحفظ…", "Saving…") : L("نشر المسابقة", "Publish the contest")}</Button>
               <Button type="button" variant="ghost" onClick={() => { setShowForm(false); resetForm(); }}>{L("إلغاء", "Cancel")}</Button>
             </div>
           </form>
@@ -324,7 +324,7 @@ export default function ContestsPage() {
           title={L("مفيش مسابقات لسه", "No contests yet")}
           action={<Button size="sm" onClick={() => setShowForm(true)}>{L("اعمل أول مسابقة", "Create the first contest")}</Button>}
         >
-          المسابقات بتخلي الطلاب يتنافسوا وبتظهر تلقائيًا في صفحة أكاديميتك العامة.
+          {L("المسابقات بتخلي الطلاب يتنافسوا وبتظهر تلقائيًا في صفحة أكاديميتك العامة.", "Contests let students compete and appear automatically on your public academy page.")}
         </EmptyState>
       ) : (
         <div className="stack">
@@ -337,16 +337,16 @@ export default function ContestsPage() {
                   <div>
                     <div className="row" style={{ marginBottom: ".25rem" }}>
                       <h3 className="card-title" style={{ marginBottom: 0 }}>{c.title}</h3>
-                      <Badge tone={st.tone}>{st.label}</Badge>
+                      <Badge tone={st.tone}>{L(st.label, st.labelEn)}</Badge>
                     </div>
                     {c.description && <p className="small muted" style={{ marginBottom: ".35rem" }}>{c.description}</p>}
                     <div className="row small muted" style={{ gap: ".9rem" }}>
-                      <span>تبدأ: {arDateTime(c.startsAt)}</span>
-                      <span>تنتهي: {arDateTime(c.endsAt)}</span>
-                      <span>المدة: {num(c.durationMin)} دقيقة</span>
-                      <span>الأسئلة: {num(c.questionsCount)}</span>
-                      <span>الدرجة: {num(c.totalPoints)}</span>
-                      <span>المشاركين: {num(c.entrants)}</span>
+                      <span>{L("تبدأ:", "Starts:")} {arDateTime(c.startsAt)}</span>
+                      <span>{L("تنتهي:", "Ends:")} {arDateTime(c.endsAt)}</span>
+                      <span>{L("المدة:", "Length:")} {num(c.durationMin)} {L("دقيقة", "minutes")}</span>
+                      <span>{L("الأسئلة:", "Questions:")} {num(c.questionsCount)}</span>
+                      <span>{L("الدرجة:", "Mark:")} {num(c.totalPoints)}</span>
+                      <span>{L("المشاركين:", "Entrants:")} {num(c.entrants)}</span>
                     </div>
                     {c.prize && <p className="small" style={{ marginTop: ".4rem" }}>{L("الجائزة:", "Prize:")} <strong>{c.prize}</strong></p>}
                   </div>
@@ -356,11 +356,11 @@ export default function ContestsPage() {
                       variant={open ? "soft" : "ghost"}
                       onClick={() => (open ? setResultsFor("") : loadResults(String(c.id)))}
                     >
-                      {open ? "إخفاء لوحة الصدارة" : "لوحة الصدارة"}
+                      {open ? L("إخفاء لوحة الصدارة", "Hide the leaderboard") : L("لوحة الصدارة", "Leaderboard")}
                     </Button>
                     <Button size="sm" variant="ghost" onClick={() => editContest(c)}>{L("تعديل", "Edit")}</Button>
                     <Button size="sm" variant="ghost" onClick={() => togglePublish(c)}>
-                      {c.published === false ? "نشر" : "إخفاء"}
+                      {c.published === false ? L("نشر", "Publish") : L("إخفاء", "Hide")}
                     </Button>
                     <Button size="sm" variant="danger" onClick={() => removeContest(c)}>{L("حذف", "Delete")}</Button>
                   </div>
@@ -373,7 +373,7 @@ export default function ContestsPage() {
                       <strong className="small">{L("لوحة الصدارة", "Leaderboard")}</strong>
                       <span className="tiny muted">{L("الترتيب بالدرجة ثم بأسرع تسليم", "Ranked by score, then by the fastest submission")}</span>
                     </div>
-                    {resultsLoading && <Loading text="بجيب النتائج…" />}
+                    {resultsLoading && <Loading text={L("بجيب النتائج…", "Loading the results…")} />}
                     {resultsError && <ErrorBox message={errorMessage(resultsError)} onRetry={() => loadResults(String(c.id))} />}
                     {!resultsLoading && !resultsError && results && (
                       results.length === 0 ? (
@@ -390,7 +390,7 @@ export default function ContestsPage() {
                                   <td className="bold">{r.rank ? (r.rank === 1 ? "🥇" : r.rank === 2 ? "🥈" : r.rank === 3 ? "🥉" : `#${num(r.rank)}`) : "—"}</td>
                                   <td>{r.name || "—"}</td>
                                   <td className="tabular">{num(r.score)} / {num(r.total)}</td>
-                                  <td className="small muted">{r.submittedAt ? arDateTime(r.submittedAt) : "لم يسلّم"}</td>
+                                  <td className="small muted">{r.submittedAt ? arDateTime(r.submittedAt) : L("لم يسلّم", "did not submit")}</td>
                                   <td className="small muted">{arDate(r.startedAt)}</td>
                                 </tr>
                               ))}
