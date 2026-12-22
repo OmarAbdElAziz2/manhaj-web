@@ -95,7 +95,7 @@ export const PAYMENT_STATUS_LABEL: Record<string, string> = {
   pending: "معلق",
   paid: "مدفوع",
   failed: "فشل",
-  refunded: "مرتجع",
+  refunded: "تم استرجاع المبلغ",
   open: "مفتوحة",
 };
 

@@ -478,7 +478,7 @@ export default function MoneyPage() {
                         <td>{inv.title || "اشتراك كورس"}</td>
                         <td className="tabular bold">{moneyLabel(inv.amount)}</td>
                         <td>
-                          <Badge tone={inv.status === "paid" ? "ok" : inv.status === "failed" ? "danger" : "warn"}>
+                          <Badge tone={inv.status === "paid" ? "ok" : inv.status === "failed" || inv.status === "refunded" ? "danger" : "warn"}>
                             {PAYMENT_STATUS_LABEL[inv.status] || inv.status || "—"}
                           </Badge>
                         </td>

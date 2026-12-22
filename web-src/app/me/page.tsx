@@ -372,7 +372,7 @@ export default function MePage() {
                           <td className="small muted">{arDate(inv.createdAt || inv.issuedAt)}</td>
                           <td>{inv.title || courseTitle(inv.courseId)}</td>
                           <td className="tabular bold">{moneyLabel(inv.amount)}</td>
-                          <td><Badge tone={inv.status === "paid" ? "ok" : "warn"}>{PAYMENT_STATUS_LABEL[inv.status] || inv.status || "—"}</Badge></td>
+                          <td><Badge tone={inv.status === "paid" ? "ok" : inv.status === "refunded" ? "danger" : "warn"}>{PAYMENT_STATUS_LABEL[inv.status] || inv.status || "—"}</Badge></td>
                         </tr>
                       ))}
                     </tbody>
