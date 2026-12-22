@@ -6,7 +6,7 @@ import { PublicFooter, PublicHeader } from "@/components/PublicHeader";
 import { Badge, Button, Card, EmptyState, ErrorBox, Loading, Notice } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { PAYMENT_STATUS_LABEL, PLANS, arDate, currencyLabel, money, moneyLabel, num } from "@/lib/format";
+import { PAYMENT_STATUS_LABEL, arDate, currencyLabel, money, moneyLabel, num } from "@/lib/format";
 
 export default function PlansPage() {
   const { auth, ready } = useAuth();
@@ -16,11 +16,16 @@ export default function PlansPage() {
   const [error, setError] = useState<any>(null);
   const [notice, setNotice] = useState<string>("");
   const [selected, setSelected] = useState<string>("");
+  const [plans, setPlans] = useState<any[]>([]);
+  const [cycle, setCycle] = useState<"monthly" | "yearly">("monthly");
+  const [busy, setBusy] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
+      const pub = await api<any>("/plans", { token: null }).catch(() => ({ plans: [] }));
+      setPlans((pub.plans || []).filter((p: any) => p.available !== false));
       if (auth?.token) {
         const [t, inv] = await Promise.all([
           api<any>("/tenant"),
@@ -42,18 +47,36 @@ export default function PlansPage() {
 
   const currentPlanId = useMemo(() => {
     const raw = String(tenant?.plan || "").toLowerCase();
-    const byName = PLANS.find((p) => p.name === tenant?.plan);
-    if (byName) return byName.id;
-    return PLANS.find((p) => p.id === raw)?.id || "";
-  }, [tenant]);
+    const byName = plans.find((p) => p.name === tenant?.plan);
+    if (byName) return byName.slug;
+    return plans.find((p) => p.slug === raw)?.slug || "";
+  }, [tenant, plans]);
 
-  const currentPlan = PLANS.find((p) => p.id === currentPlanId);
+  const currentPlan = plans.find((p) => p.slug === currentPlanId);
 
-  const choose = (id: string, name: string) => {
-    setSelected(id);
-    setNotice(
-      `اختارت باقة ${name}. تغيير الباقة بيتم من فريق المنصة بعد مراجعة الاستخدام والدفع — مفيش تحصيل حقيقي في النسخة الحالية.`
-    );
+  const subscribe = async (slug: string, name: string) => {
+    setSelected(slug);
+    setNotice("");
+    if (!auth?.token) {
+      window.location.href = `${"/manhaj-web"}/auth/?next=${encodeURIComponent("/plans/")}`;
+      return;
+    }
+    setBusy(slug);
+    try {
+      const key = `plan:${slug}:${cycle}:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
+      const res = await api<any>("/payments/intent", {
+        method: "POST",
+        body: { kind: "plan", planId: slug, cycle, idempotencyKey: key },
+      });
+      const id = res?.intent?._id || res?.intent?.id;
+      if (res?.checkoutUrl && /^https?:\/\//.test(String(res.checkoutUrl))) { window.location.href = res.checkoutUrl; return; }
+      if (id) { window.location.href = `${"/manhaj-web"}/pay/?i=${id}`; return; }
+      setNotice(`اتعمل طلب اشتراك ${name} — كمّله من صفحة الدفع.`);
+    } catch (e: any) {
+      setNotice(errorMessage(e));
+    } finally {
+      setBusy("");
+    }
   };
 
   return (
@@ -116,13 +139,20 @@ export default function PlansPage() {
               </Card>
             ) : null}
 
+            <div className="row" style={{ gap: ".5rem", marginBottom: "1rem", alignItems: "center" }}>
+              <span className="small muted">طريقة الدفع:</span>
+              <Button variant={cycle === "monthly" ? "primary" : "ghost"} size="sm" onClick={() => setCycle("monthly")}>شهري</Button>
+              <Button variant={cycle === "yearly" ? "primary" : "ghost"} size="sm" onClick={() => setCycle("yearly")}>سنوي (١٠ شهور)</Button>
+            </div>
+
             <div className="grid-3">
-              {PLANS.map((p) => {
-                const isCurrent = p.id === currentPlanId;
-                const isSelected = p.id === selected;
+              {plans.map((p) => {
+                const isCurrent = p.slug === currentPlanId;
+                const isSelected = p.slug === selected;
+                const price = cycle === "yearly" ? Number(p.priceYearly || 0) : Number(p.priceMonthly || 0);
                 return (
                   <Card
-                    key={p.id}
+                    key={p.slug}
                     style={{
                       borderColor: isCurrent || isSelected ? "var(--brand)" : "var(--line)",
                       boxShadow: isCurrent ? "0 0 0 2px var(--brand-soft)" : undefined,
@@ -133,15 +163,15 @@ export default function PlansPage() {
                   >
                     <div className="row-between">
                       <h2 className="section-title">{p.name}</h2>
-                      {isCurrent ? <Badge tone="brand">باقتك الحالية</Badge> : p.current ? <Badge tone="accent">الأكثر اختيارًا</Badge> : null}
+                      {isCurrent ? <Badge tone="brand">باقتك الحالية</Badge> : p.isDefault ? <Badge tone="accent">البداية</Badge> : null}
                     </div>
                     <div>
-                      <strong style={{ fontSize: "1.7rem", color: "var(--brand)" }}>{p.price === 0 ? "مجانًا" : money(p.price)}</strong>
-                      {p.price > 0 && <span className="small muted"> {currencyLabel()} / {p.period}</span>}
+                      <strong style={{ fontSize: "1.7rem", color: "var(--brand)" }}>{price === 0 ? "مجانًا" : money(price)}</strong>
+                      {price > 0 && <span className="small muted"> {currencyLabel()} / {cycle === "yearly" ? "سنة" : "شهر"}</span>}
                     </div>
-                    <div className="small muted">{p.students}</div>
+                    <div className="small muted">{p.tagline || ""}</div>
                     <ul className="stack-sm small" style={{ marginTop: ".35rem" }}>
-                      {p.features.map((f) => (
+                      {(p.features || []).slice(0, 8).map((f: string) => (
                         <li key={f} className="row" style={{ gap: ".4rem" }}>
                           <span style={{ color: "var(--ok)" }}>✓</span>
                           <span>{f}</span>
@@ -152,10 +182,10 @@ export default function PlansPage() {
                       <Button
                         variant={isCurrent ? "soft" : "primary"}
                         className="btn-block"
-                        disabled={isCurrent}
-                        onClick={() => choose(p.id, p.name)}
+                        disabled={isCurrent || busy === p.slug || (price === 0 && !!currentPlanId)}
+                        onClick={() => subscribe(p.slug, p.name)}
                       >
-                        {isCurrent ? "باقتك الحالية" : p.id === "trial" ? "ابدأ التجربة" : "اختار الباقة"}
+                        {isCurrent ? "باقتك الحالية" : busy === p.slug ? "بيجهّز الدفع…" : price === 0 ? "ابدأ المجانية" : "اشترك"}
                       </Button>
                     </div>
                   </Card>
@@ -200,9 +230,8 @@ export default function PlansPage() {
               <Card>
                 <h2 className="card-title">الدفع والترقية</h2>
                 <p className="small muted" style={{ marginTop: ".4rem", lineHeight: 1.9 }}>
-                  الدفع في النسخة الحالية محاكاة بالكامل: مفيش بطاقة، ومفيش تحصيل، ومفيش فاتورة ضريبية.
-                  الترقية بتغيّر حدود حسابك بعد مراجعة فريق المنصة. التحصيل الحقيقي بيمرّ من بوابة دفع
-                  لما يبقى فيه حساب تاجر مربوط.
+                  الاشتراك بيدخل صفحة دفع فيها المبلغ والخصم، وبعد تأكيد الدفع الباقة بتتفعّل والمدة بتتسجّل.
+                  في وضع التجربة (test) مفيش فلوس بتتحصل، والتحصيل الحقيقي بيتفعّل بمفاتيح التاجر من إعدادات الدفع.
                 </p>
                 <div className="row" style={{ marginTop: ".8rem" }}>
                   <Link href="/status/" className="btn btn-ghost btn-sm">إيه اللي شغال دلوقتي؟</Link>

@@ -60,7 +60,7 @@ export default function AdminBillingPage() {
 
   const pending = useMemo(() => payouts.filter((p) => p.status === "requested" || p.status === "approved"), [payouts]);
   const paidInvoices = invoices.filter((i) => i.status === "paid");
-  const openInvoices = invoices.filter((i) => i.status !== "paid");
+  const openInvoices = invoices.filter((i) => ["open", "pending"].includes(String(i.status || "open")));
 
   if (!ready || !authed || denied) {
     return <Guard ready={ready} authed={authed} denied={denied} roleLabel="أدمن المنصة">{null}</Guard>;

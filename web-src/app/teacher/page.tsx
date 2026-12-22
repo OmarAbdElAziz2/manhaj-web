@@ -84,7 +84,7 @@ export default function TeacherHome() {
     ? Math.round(courses.reduce((n, c) => n + (Number(c.progressPct) || 0), 0) / courses.length)
     : 0;
   const paidInvoices = invoices.filter((i) => i.status === "paid");
-  const collectionRate = paidInvoices.length + invoices.filter((i) => i.status !== "paid").length > 0
+  const collectionRate = paidInvoices.length + invoices.filter((i) => ["open","pending"].includes(String(i.status || "open"))).length > 0
     ? Math.round((paidInvoices.length / invoices.length) * 100)
     : 0;
   const recentStudents = [...students]

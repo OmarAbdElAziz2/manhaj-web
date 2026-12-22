@@ -101,7 +101,8 @@ export default function MePage() {
     ? Math.round(submitted.reduce((n, a) => n + (Number(a.score || 0) / Math.max(1, Number(a.maxScore || 0))) * 100, 0) / submitted.length)
     : 0;
   const paidInvoices = invoices.filter((i) => i.status === "paid");
-  const openInvoices = invoices.filter((i) => i.status !== "paid");
+  // المستحق = الفواتير اللي لسه محتاجة دفع فعلًا (المسترجعة والملغية مش مستحقة)
+  const openInvoices = invoices.filter((i) => ["open", "pending"].includes(String(i.status || "open")));
 
   const examTitle = (id: any) => exams.find((e) => String(e._id) === String(id))?.title || "امتحان";
   const courseTitle = (id: any) => courses.find((c) => String(c._id) === String(id))?.title || "كورس";
