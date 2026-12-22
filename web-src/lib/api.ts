@@ -150,12 +150,21 @@ export function errorMessage(e: any): string {
     INVALID_INPUT: "البيانات ناقصة أو الباسورد أقل من ٦ حروف.",
     ADMIN_SETUP_REQUIRED: "إعداد الأدمن غير مفعّل على السيرفر.",
     FEATURE_DISABLED: "الميزة دي مش مفعّلة في باقتك. كلّم إدارة المنصة لو محتاجها.",
+    ACCOUNT_SUSPENDED: "حسابك موقوف من إدارة المنصة — كلّمهم لتفعيله تاني.",
+    INVALID_BACKUP: "الملف مش نسخة احتياطية صحيحة من منهاج — تأكد إنه الملف اللي نزّلته من زر «نسخة احتياطية».",
+    SLUG_TAKEN: "كود الأكاديمية مستخدم بالفعل — اختار كود تاني.",
+    CONFIRM_REQUIRED: "لازم تكتب كود الأكاديمية للتأكيد.",
+    TOOL_NOT_FOR_SALE: "الأداة دي مش متاحة للشراء المنفرد.",
+    TOOL_NOT_FOUND: "الأداة مش موجودة.",
+    TEMPLATE_NOT_FOUND: "قالب الشهادة مش موجود.",
+    NO_STUDENTS: "اختار طالب أو كورس فيه طلاب.",
+    IMPORT_FAILED: "الاستيراد فشل — الملف ناقص أو فيه تعارض في البيانات.",
     TEAM_NO_PERM: "دورك في الفريق مش مسموح له بالجزء ده.",
     MEMBER_NOT_FOUND: "العضو مش موجود في أكاديميتك.",
     STUDENT_NOT_FOUND: "الطالب مش موجود في أكاديميتك.",
     COURSE_NOT_FOUND_OR_FOREIGN: "الكورس مش موجود في أكاديميتك.",
   };
-  if (code === "FEATURE_DISABLED" && e?.hint) return String(e.hint);
+  if ((code === "FEATURE_DISABLED" || code === "ACCOUNT_SUSPENDED" || code === "INVALID_BACKUP" || code === "CONFIRM_REQUIRED") && e?.hint) return String(e.hint);
   if (map[code]) return map[code];
   if (e?.fields && typeof e.fields === "object") {
     const first = Object.values(e.fields)[0];

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage } from "@/lib/api";
 import { arDate, num } from "@/lib/format";
@@ -34,16 +34,20 @@ export default function AdminStudentsPage() {
   const [importSlug, setImportSlug] = useState("");
   const [importPass, setImportPass] = useState("");
 
+  const reqRef = useRef(0);
   const load = useCallback(async () => {
+    const mine = ++reqRef.current;
     setLoading(true); setError(null);
     try {
       const qs = new URLSearchParams();
       if (q) qs.set("q", q);
       if (tenant) qs.set("tenant", tenant);
       const res = await api<Any>(`/admin/all-students?${qs.toString()}`);
+      if (mine !== reqRef.current) return; // نتيجة قديمة اتلغت
       setRows(res.students || []);
       setTenants(res.tenants || []);
-    } catch (e) { setError(e); } finally { setLoading(false); }
+    } catch (e) { if (mine === reqRef.current) setError(e); }
+    finally { if (mine === reqRef.current) setLoading(false); }
   }, [q, tenant]);
 
   useEffect(() => { if (ready && authed) load(); }, [ready, authed, load]);
@@ -90,9 +94,9 @@ export default function AdminStudentsPage() {
       <PageHeader title="كل الطلاب" subtitle="طلاب كل الأكاديميات في جدول واحد — تعديل كامل ونسخة احتياطية لكل طالب" actions={<Button variant="ghost" onClick={load}>تحديث</Button>} />
 
       <div className="stat-grid">
-        <Stat label="طلاب" value={num(rows.length)} hint="حسب الفلتر الحالي" accent />
-        <Stat label="إجمالي المدفوع" value={`${num(totalPaid)} ج.م`} hint="من الطلاب المعروضين" />
-        <Stat label="أكاديميات" value={num(tenants.length)} hint="على المنصة" />
+        <Stat label="طلاب" value={loading && !rows.length ? "…" : num(rows.length)} hint="حسب الفلتر الحالي" accent />
+        <Stat label="إجمالي المدفوع" value={loading && !rows.length ? "…" : `${num(totalPaid)} ج.م`} hint="من الطلاب المعروضين" />
+        <Stat label="أكاديميات" value={loading && !tenants.length ? "…" : num(tenants.length)} hint="على المنصة" />
       </div>
 
       {msg && <Notice>{msg}</Notice>}
@@ -103,7 +107,7 @@ export default function AdminStudentsPage() {
           <Input value={typing} onChange={(e) => setTyping(e.target.value)} placeholder="دور بالاسم أو الموبايل أو الإيميل…" style={{ maxWidth: 300 }} />
           <Select value={tenant} onChange={(e) => setTenant(e.target.value)}>
             <option value="">كل الأكاديميات</option>
-            {tenants.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            {tenants.map((t) => <option key={t.id} value={t.id}>{t.name} — {t.slug}</option>)}
           </Select>
         </div>
 

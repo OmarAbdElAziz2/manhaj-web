@@ -18,6 +18,14 @@ const TABS = [
   { id: "money", label: "الأرباح" },
 ] as const;
 
+const AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+function monthLabel(key: string) {
+  const m = /^(\d{4})-(\d{2})$/.exec(String(key || ""));
+  if (!m) return String(key || "—");
+  const idx = Number(m[2]) - 1;
+  return `${AR_MONTHS[idx] ?? m[2]} ${m[1].slice(2)}`;
+}
+
 export default function AdminConsole() {
   const { auth, ready, patchAuth } = useAuth();
   const router = useRouter();
@@ -175,7 +183,13 @@ export default function AdminConsole() {
         ))}
       </div>
 
-      {tab === "overview" && (
+      {loading && !data.revenue && (
+        <Card><Loading text="بجيب أرقام المنصة…" /></Card>
+      )}
+      {!loading && !data.revenue && !err && (
+        <Card><EmptyState title="مفيش بيانات لسه">أول ما يبقى فيه مدرسين وطلاب الأرقام هتظهر هنا.</EmptyState></Card>
+      )}
+      {data.revenue && tab === "overview" && (
         <div className="split">
           <Card>
             <h2 className="card-title">الإيراد الشهري</h2>
@@ -187,7 +201,7 @@ export default function AdminConsole() {
                   const max = Math.max(...months.map((x) => x.gross || 1));
                   return (
                     <div key={m.month} className="bar" style={{ height: `${Math.max(4, ((m.gross || 0) / max) * 100)}%` }} title={`${m.month}: ${money(m.gross)}`}>
-                      <span>{m.month.slice(5)}</span>
+                      <span>{monthLabel(m.month)}</span>
                     </div>
                   );
                 })}

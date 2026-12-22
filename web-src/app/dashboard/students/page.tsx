@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage } from "@/lib/api";
@@ -29,7 +29,9 @@ export default function StudentsPage() {
   const [bulkValue, setBulkValue] = useState("");
   const [bulkAction, setBulkAction] = useState("cohort_add");
 
+  const reqRef = useRef(0);
   const load = useCallback(async () => {
+    const mine = ++reqRef.current;
     setLoading(true); setError(null);
     try {
       const qs = new URLSearchParams();
@@ -40,8 +42,10 @@ export default function StudentsPage() {
       if (sort) qs.set("sort", sort);
       qs.set("page", String(page));
       const res = await api<Any>(`/students?${qs.toString()}`);
+      if (mine !== reqRef.current) return;
       setData(res);
-    } catch (e) { setError(e); } finally { setLoading(false); }
+    } catch (e) { if (mine === reqRef.current) setError(e); }
+    finally { if (mine === reqRef.current) setLoading(false); }
   }, [q, status, cohort, course, sort, page]);
 
   useEffect(() => { if (ready && authed) load(); }, [ready, authed, load]);
@@ -49,7 +53,7 @@ export default function StudentsPage() {
   // بحث مريّح: بنستنى المستخدم يخلص كتابة
   const [typing, setTyping] = useState("");
   useEffect(() => {
-    const t = setTimeout(() => { setQ(typing); setPage(1); }, 400);
+    const t = setTimeout(() => { setQ(typing); setPage(1); }, 250);
     return () => clearTimeout(t);
   }, [typing]);
 
@@ -114,10 +118,10 @@ export default function StudentsPage() {
       />
 
       <div className="stat-grid">
-        <Stat label="كل الطلاب" value={num(counts.all)} hint="سجلات محفوظة على السيرفر" accent />
-        <Stat label="نشط" value={num(counts.active)} hint="بيدخلوا ويتعلموا" />
-        <Stat label="عليهم مستحقات" value={num(counts.withDues)} hint="فواتير لسه متأكدتش" />
-        <Stat label="مجموعات" value={num(cohorts.length)} hint="تقسيم للطلاب" />
+        <Stat label="كل الطلاب" value={loading && !data ? "…" : num(counts.all)} hint="سجلات محفوظة على السيرفر" accent />
+        <Stat label="نشط" value={loading && !data ? "…" : num(counts.active)} hint="بيدخلوا ويتعلموا" />
+        <Stat label="عليهم مستحقات" value={loading && !data ? "…" : num(counts.withDues)} hint="فواتير لسه متأكدتش" />
+        <Stat label="مجموعات" value={loading && !data ? "…" : num(cohorts.length)} hint="تقسيم للطلاب" />
       </div>
 
       {msg && <Notice>{msg}</Notice>}

@@ -89,6 +89,19 @@ export default function AdminTeachersPage() {
     } catch (e) { setMsg(errorMessage(e)); } finally { setBusy(""); }
   };
 
+  const deleteTenant = async (tenantId: string, slug: string, name: string) => {
+    const typed = window.prompt(`حذف أكاديمية «${name}» بكل بياناتها نهائيًا.\nاكتب كود الأكاديمية (${slug}) للتأكيد:`);
+    if (!typed) return;
+    if (typed.trim() !== slug) { setMsg("الكود مش مطابق — مفيش حاجة اتحذفت."); return; }
+    setBusy("delete");
+    try {
+      const res = await api<any>(`/admin/teachers/${tenantId}?confirm=${encodeURIComponent(slug)}`, { method: "DELETE" });
+      setMsg(`اتحذفت أكاديمية ${res.slug} بكل بياناتها.`);
+      setOpenId(""); setDetail(null);
+      await load();
+    } catch (e) { setMsg(errorMessage(e)); } finally { setBusy(""); }
+  };
+
   const exportTenant = async (tenantId: string, slug: string) => {
     setBusy("export");
     try {
@@ -105,7 +118,7 @@ export default function AdminTeachersPage() {
       const text = await file.text();
       const backup = JSON.parse(text);
       const res = await api<Any>("/admin/import/tenant", { method: "POST", body: { backup, slug: importSlug || undefined } });
-      setMsg(`اتستوردت: ${res.tenant?.name} بكود ${res.tenant?.slug}`);
+      setMsg(`اتستوردت «${res.tenant?.name}» بكود ${res.tenant?.slug} — الباسورد المؤقت لكل الحسابات: ${res.password || "manhaj1234"}`);
       await load();
     } catch (e) { setMsg(errorMessage(e)); } finally { setBusy(""); }
   };
@@ -154,6 +167,7 @@ export default function AdminTeachersPage() {
                   <div className="row" style={{ gap: ".35rem", flexWrap: "wrap" }}>
                     <Button size="sm" variant={openId === r.tenantId ? "soft" : "ghost"} onClick={() => open(r.tenantId)}>{openId === r.tenantId ? "إغلاق" : "التفاصيل والتعديل"}</Button>
                     <Button size="sm" variant="ghost" onClick={() => exportTenant(r.tenantId, r.slug)} disabled={busy === "export"}>نسخة احتياطية</Button>
+                    <Button size="sm" variant="danger" onClick={() => deleteTenant(r.tenantId, r.slug, r.academyName)} disabled={busy === "delete"}>حذف</Button>
                   </div>
                 </div>
 
@@ -189,8 +203,11 @@ export default function AdminTeachersPage() {
                             <Field label="باسورد جديد" hint="سيبه فاضي لو مش عايز تغيّره"><Input value={pass} onChange={(e) => setPass(e.target.value)} placeholder="٦ حروف على الأقل" /></Field>
                             <div className="row" style={{ gap: ".4rem" }}>
                               <Button onClick={saveTeacher} disabled={busy === "teacher"}>{busy === "teacher" ? "بيحفظ…" : "حفظ بيانات المدرس"}</Button>
-                              <Button variant="ghost" onClick={() => setEdit({ ...edit, active: !edit?.active })}>
-                                {edit?.active ? "إيقاف الحساب" : "تفعيل الحساب"}
+                              <Button variant="ghost" onClick={() => {
+                                const suspending = edit?.status !== "suspended";
+                                setEdit({ ...edit, status: suspending ? "suspended" : "active", active: !suspending });
+                              }}>
+                                {edit?.status === "suspended" ? "تفعيل الحساب" : "إيقاف الحساب"}
                               </Button>
                             </div>
                           </div>
