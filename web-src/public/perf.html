@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>perf</title>
+<style>body{font:13px/1.5 monospace;background:#111;color:#0f0;padding:12px}pre{white-space:pre-wrap}</style>
+</head><body>
+<pre id="out">starting…</pre>
+<script>
+const BASE = "/manhaj-web";
+const params = new URLSearchParams(location.search);
+const pages = (params.get("pages") || "/dashboard/").split(",").filter(Boolean);
+const out = document.getElementById("out");
+const lines = [];
+function log(o){ lines.push(JSON.stringify(o)); out.textContent = lines.join("\n"); }
+
+function measure(path){
+  return new Promise((resolve) => {
+    const fr = document.createElement("iframe");
+    fr.style.cssText = "width:1200px;height:900px;position:fixed;left:-2000px;top:0";
+    const t0 = performance.now();
+    let loadedAt = null, done = false;
+    const finish = (why) => {
+      if (done) return; done = true;
+      const tEnd = performance.now();
+      let api = [];
+      try {
+        const ents = fr.contentWindow.performance.getEntriesByType("resource");
+        api = ents.filter(e => e.name.includes("manhaj-eta.vercel.app"))
+                  .map(e => ({u: e.name.replace("https://manhaj-eta.vercel.app",""), ms: Math.round(e.duration)}));
+      } catch(e) {}
+      const byUrl = {};
+      api.forEach(a => { byUrl[a.u] = (byUrl[a.u]||0)+1; });
+      log({page: path, readyMs: Math.round(tEnd-t0), loadMs: loadedAt?Math.round(loadedAt-t0):null,
+           apiCount: api.length, apiTotalMs: api.reduce((s,a)=>s+a.ms,0),
+           dupes: Object.entries(byUrl).filter(([k,v])=>v>1).map(([k,v])=>k+" x"+v),
+           slowest: api.sort((a,b)=>b.ms-a.ms).slice(0,4), why});
+      try { fr.remove(); } catch(e) {}
+      resolve();
+    };
+    fr.onload = () => {
+      loadedAt = performance.now();
+      const poll = () => {
+        if (done) return;
+        let txt = "";
+        try { txt = fr.contentDocument?.body?.innerText || ""; } catch(e) {}
+        const loading = txt.includes("بيحمّل") || txt.trim().length < 20;
+        if (!loading) finish("ready");
+        else if (performance.now() - t0 > 25000) finish("timeout");
+        else setTimeout(poll, 60);
+      };
+      setTimeout(poll, 60);
+    };
+    fr.src = BASE + path;
+    document.body.appendChild(fr);
+    setTimeout(() => finish("hard-timeout"), 30000);
+  });
+}
+
+(async () => {
+  for (const p of pages) await measure(p);
+  log({done: true, sha: await fetch(BASE+"/version.json").then(r=>r.json()).then(j=>j.sha).catch(()=>"?")});
+  document.title = "perf done";
+})();
+</script>
+</body></html>
