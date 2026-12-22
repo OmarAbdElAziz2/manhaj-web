@@ -20,7 +20,8 @@ function firstLessonId(course: Any): string {
 }
 
 export default function LearnHome() {
-  const { t } = useT();
+  const { t, locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
   const { auth, ready } = useRequireAuth(["student"]);
   const [data, setData] = useState<{ courses: Course[]; enrollments: Any[]; meetings: Any[]; assignments: Any }>({
     courses: [], enrollments: [], meetings: [], assignments: null,
@@ -70,33 +71,33 @@ export default function LearnHome() {
   return (
     <div className="stack">
       <PageHeader
-        title={`مساحتي${auth?.name ? " — " + auth.name : ""}`}
+        title={L(`مساحتي${auth?.name ? " — " + auth.name : ""}`, `My space${auth?.name ? " — " + auth.name : ""}`)}
         subtitle={t("learn.sub")}
         actions={<>
-          <Link className="btn btn-ghost btn-sm" href="/learn/ask">اسأل المعلم</Link>
-          <Link className="btn btn-primary btn-sm" href="/learn/meetings">حصصي</Link>
+          <Link className="btn btn-ghost btn-sm" href="/learn/ask">{L("اسأل المعلم", "Ask the teacher")}</Link>
+          <Link className="btn btn-primary btn-sm" href="/learn/meetings">{L("حصصي", "My classes")}</Link>
         </>}
       />
       {err && <ErrorBox message={err} />}
 
       <div className="kpi-grid">
         <div className="kpi brand">
-          <span className="k-label">كورساتي</span>
+          <span className="k-label">{L("كورساتي", "My courses")}</span>
           <span className="k-value tabular">{num(enrolled.length)}</span>
-          <span className="k-hint">{available.length} كورس متاح للاشتراك</span>
+          <span className="k-hint">{available.length} {L("كورس متاح للاشتراك", "courses available to join")}</span>
         </div>
         <div className="kpi">
-          <span className="k-label">واجبات مستنية</span>
+          <span className="k-label">{L("واجبات مستنية", "Assignments waiting")}</span>
           <span className="k-value tabular">{num(pendingAssignments.length)}</span>
-          <span className="k-hint">{data.assignments?.assignments?.length || 0} إجمالي</span>
+          <span className="k-hint">{data.assignments?.assignments?.length || 0} {L("إجمالي", "total")}</span>
         </div>
         <div className="kpi">
-          <span className="k-label">حصص قادمة</span>
+          <span className="k-label">{L("حصص قادمة", "Upcoming classes")}</span>
           <span className="k-value tabular">{num(upcoming.length)}</span>
           <span className="k-hint">{upcoming[0] ? arDateTime(upcoming[0].startsAt) : t("learn.noMeeting")}</span>
         </div>
         <div className="kpi">
-          <span className="k-label">متوسط التقدم</span>
+          <span className="k-label">{L("متوسط التقدم", "Average progress")}</span>
           <span className="k-value tabular">
             {enrolled.length ? `${Math.round(enrolled.reduce((n, x) => n + (x.enrollment.progressPct || 0), 0) / enrolled.length)}٪` : "—"}
           </span>
@@ -106,10 +107,10 @@ export default function LearnHome() {
       <div className="split">
         <div className="stack">
           <Card>
-            <h2 className="card-title">كمّل من حيث ما وقفت</h2>
+            <h2 className="card-title">{L("كمّل من حيث ما وقفت", "Pick up where you stopped")}</h2>
             {enrolled.length === 0 ? (
-              <EmptyState title={t("learn.emptyCourses")} action={<Link className="btn btn-primary btn-sm" href={`/s/?t=${auth?.tenantSlug || ""}`}>اتفرج على كورسات الأكاديمية</Link>}>
-                اختار كورس من متجر الأكاديمية واشترك.
+              <EmptyState title={t("learn.emptyCourses")} action={<Link className="btn btn-primary btn-sm" href={`/s/?t=${auth?.tenantSlug || ""}`}>{L("اتفرج على كورسات الأكاديمية", "Browse the academy courses")}</Link>}>
+                {L("اختار كورس من متجر الأكاديمية واشترك.", "Pick a course from the academy store and join.")}
               </EmptyState>
             ) : (
               <div className="stack">
@@ -126,20 +127,20 @@ export default function LearnHome() {
                           {refunded
                             ? t("learn.refunded")
                             : paid
-                              ? `${Math.round(enrollment.progressPct || 0)}٪ خلصت`
+                              ? L(`${Math.round(enrollment.progressPct || 0)}٪ خلصت`, `${Math.round(enrollment.progressPct || 0)}% done`)
                               : t("learn.pendingNote")}
                         </div>
                       </div>
                       {refunded ? (
-                        <Link className="btn btn-primary btn-sm" href={`/s/?t=${auth?.tenantSlug || ""}#courses`}>اشترك تاني</Link>
+                        <Link className="btn btn-primary btn-sm" href={`/s/?t=${auth?.tenantSlug || ""}#courses`}>{L("اشترك تاني", "Join again")}</Link>
                       ) : !paid ? (
-                        <Badge tone="warn">بانتظار تأكيد الدفع</Badge>
+                        <Badge tone="warn">{L("بانتظار تأكيد الدفع", "Waiting for payment confirmation")}</Badge>
                       ) : nl ? (
-                        <Link className="btn btn-primary btn-sm" href={`/learn/lesson/?id=${nl._id}`}>كمّل: {nl.title}</Link>
+                        <Link className="btn btn-primary btn-sm" href={`/learn/lesson/?id=${nl._id}`}>{L("كمّل", "Continue")}: {nl.title}</Link>
                       ) : Math.round(enrollment.progressPct || 0) >= 100 ? (
-                        <Badge tone="ok">خلصت الكورس</Badge>
+                        <Badge tone="ok">{L("خلصت الكورس", "Course completed")}</Badge>
                       ) : (
-                        <Link className="btn btn-ghost btn-sm" href={`/learn/lesson/?id=${firstLessonId(course)}`}>ابدأ من أول درس</Link>
+                        <Link className="btn btn-ghost btn-sm" href={`/learn/lesson/?id=${firstLessonId(course)}`}>{L("ابدأ من أول درس", "Start from the first lesson")}</Link>
                       )}
                     </div>
                   );
@@ -150,18 +151,18 @@ export default function LearnHome() {
 
           <Card>
             <div className="row-between">
-              <h2 className="card-title">كورسات متاحة</h2>
-              <Link className="tiny" style={{ color: "var(--brand)" }} href={`/s/?t=${auth?.tenantSlug || ""}`}>المتجر</Link>
+              <h2 className="card-title">{L("كورسات متاحة", "Available courses")}</h2>
+              <Link className="tiny" style={{ color: "var(--brand)" }} href={`/s/?t=${auth?.tenantSlug || ""}`}>{L("المتجر", "Store")}</Link>
             </div>
             {available.length === 0 ? (
-              <p className="muted small">مفيش كورسات تانية منشورة دلوقتي.</p>
+              <p className="muted small">{L("مفيش كورسات تانية منشورة دلوقتي.", "No other published courses right now.")}</p>
             ) : (
               <div className="meet-grid">
                 {available.map((c) => (
                   <div className="meet-card" key={c._id}>
                     <strong>{c.title}</strong>
-                    <div className="tiny muted">{c.lessons?.length || 0} درس • {priceLabel(c)}</div>
-                    <Link className="btn btn-soft btn-sm" href={`/course/?id=${c._id}`}>التفاصيل والاشتراك</Link>
+                    <div className="tiny muted">{c.lessons?.length || 0} {L("درس", "lessons")} • {priceLabel(c)}</div>
+                    <Link className="btn btn-soft btn-sm" href={`/course/?id=${c._id}`}>{L("التفاصيل والاشتراك", "Details & join")}</Link>
                   </div>
                 ))}
               </div>
@@ -171,9 +172,9 @@ export default function LearnHome() {
 
         <div className="stack">
           <Card>
-            <h2 className="card-title">حصص قادمة</h2>
+            <h2 className="card-title">{L("حصص قادمة", "Upcoming classes")}</h2>
             {upcoming.length === 0 ? (
-              <p className="muted small">مفيش حصص مجدولة.</p>
+              <p className="muted small">{L("مفيش حصص مجدولة.", "No scheduled classes.")}</p>
             ) : (
               <div className="stack-sm">
                 {upcoming.map((m: Any) => (
@@ -182,7 +183,7 @@ export default function LearnHome() {
                       <div className="small bold">{m.title}</div>
                       <div className="tiny muted">{arDateTime(m.startsAt)}</div>
                     </div>
-                    <Link className="btn btn-primary btn-sm" href={`/meet/?id=${m._id}`}>ادخل</Link>
+                    <Link className="btn btn-primary btn-sm" href={`/meet/?id=${m._id}`}>{L("ادخل", "Join")}</Link>
                   </div>
                 ))}
               </div>
@@ -191,20 +192,20 @@ export default function LearnHome() {
 
           <Card>
             <div className="row-between">
-              <h2 className="card-title">واجبات</h2>
-              <Link className="tiny" style={{ color: "var(--brand)" }} href="/learn/assignments">الكل</Link>
+              <h2 className="card-title">{L("واجبات", "Assignments")}</h2>
+              <Link className="tiny" style={{ color: "var(--brand)" }} href="/learn/assignments">{L("الكل", "All")}</Link>
             </div>
             {pendingAssignments.length === 0 ? (
-              <p className="muted small">مفيش واجب مستني منك.</p>
+              <p className="muted small">{L("مفيش واجب مستني منك.", "Nothing waiting on you.")}</p>
             ) : (
               <div className="stack-sm">
                 {pendingAssignments.slice(0, 3).map((a: Any) => (
                   <div className="list-item" key={a._id}>
                     <div>
                       <div className="small bold">{a.title}</div>
-                      <div className="tiny muted">{a.dueAt ? `تسليم قبل ${arDateTime(a.dueAt)}` : "بلا موعد"}</div>
+                      <div className="tiny muted">{a.dueAt ? L(`تسليم قبل ${arDateTime(a.dueAt)}`, `Due ${arDateTime(a.dueAt)}`) : L("بلا موعد", "No deadline")}</div>
                     </div>
-                    <Link className="btn btn-ghost btn-sm" href="/learn/assignments">سلّم</Link>
+                    <Link className="btn btn-ghost btn-sm" href="/learn/assignments">{L("سلّم", "Submit")}</Link>
                   </div>
                 ))}
               </div>
@@ -213,17 +214,17 @@ export default function LearnHome() {
 
           {invite?.code && (
             <Card>
-              <h2 className="card-title">اربط ولي أمرك</h2>
-              <p className="muted small">ابعت الكود ده لولي أمرك — بيعمل بيه حساب ولي أمر ويشوف تقدمك ودرجاتك.</p>
+              <h2 className="card-title">{L("اربط ولي أمرك", "Link your parent")}</h2>
+              <p className="muted small">{L("ابعت الكود ده لولي أمرك — بيعمل بيه حساب ولي أمر ويشوف تقدمك ودرجاتك.", "Send this code to your parent — they use it to create a parent account and follow your progress and grades.")}</p>
               <div className="code-big" dir="ltr" style={{ margin: ".5rem 0" }}>{invite.code}</div>
-              <Button size="sm" variant="ghost" onClick={() => navigator.clipboard?.writeText(invite.code)}>انسخ الكود</Button>
+              <Button size="sm" variant="ghost" onClick={() => navigator.clipboard?.writeText(invite.code)}>{L("انسخ الكود", "Copy the code")}</Button>
             </Card>
           )}
 
           <Card>
-            <h2 className="card-title">محتاج مساعدة؟</h2>
-            <p className="muted small">اسأل المساعد من محتوى الدرس، ولو مش لاقي إجابة بيتبعت للمدرس.</p>
-            <Link className="btn btn-primary btn-sm" href="/learn/ask">اسأل المعلم</Link>
+            <h2 className="card-title">{L("محتاج مساعدة؟", "Need help?")}</h2>
+            <p className="muted small">{L("اسأل المساعد من محتوى الدرس، ولو مش لاقي إجابة بيتبعت للمدرس.", "Ask the assistant from the lesson content; if it cannot answer, the question goes to your teacher.")}</p>
+            <Link className="btn btn-primary btn-sm" href="/learn/ask">{L("اسأل المعلم", "Ask the teacher")}</Link>
           </Card>
         </div>
       </div>
