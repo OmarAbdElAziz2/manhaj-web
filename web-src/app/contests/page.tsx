@@ -8,15 +8,16 @@ import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notic
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { arDateTime, clockLabel, num, percent } from "@/lib/format";
+import { useT } from "@/lib/i18n/provider";
 
-function contestStatus(c: any): { label: string; tone: "ok" | "warn" | "danger" | "default" } {
-  if (c.published === false) return { label: "مسودة", tone: "default" };
+function contestStatus(c: any, ar = true): { label: string; tone: "ok" | "warn" | "danger" | "default"; key: "draft" | "scheduled" | "ended" | "open" } {
+  if (c.published === false) return { label: ar ? "مسودة" : "Draft", tone: "default", key: "draft" };
   const now = Date.now();
   const start = c.startsAt ? new Date(c.startsAt).getTime() : 0;
   const end = c.endsAt ? new Date(c.endsAt).getTime() : 0;
-  if (start && now < start) return { label: "مجدولة", tone: "warn" };
-  if (end && now > end) return { label: "منتهية", tone: "danger" };
-  return { label: "مفتوحة", tone: "ok" };
+  if (start && now < start) return { label: ar ? "مجدولة" : "Scheduled", tone: "warn", key: "scheduled" };
+  if (end && now > end) return { label: ar ? "منتهية" : "Ended", tone: "danger", key: "ended" };
+  return { label: ar ? "مفتوحة" : "Open", tone: "ok", key: "open" };
 }
 
 type Run = {
@@ -27,6 +28,8 @@ type Run = {
 };
 
 function ContestsInner() {
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
   const params = useSearchParams();
   const { auth, ready } = useAuth();
   const [slugInput, setSlugInput] = useState(params.get("tenant") || "");
@@ -93,12 +96,12 @@ function ContestsInner() {
       const res = await api<any>(`/contests/${id}/enter`, { method: "POST", body: {} });
       setRun({
         id,
-        title: res.contest?.title || "مسابقة",
+        title: res.contest?.title || L("مسابقة", "Contest"),
         questions: res.questions || [],
         deadline: res.entry?.deadline || null,
       });
       setNow(Date.now());
-      setNotice({ tone: "ok", text: "المحاولة بدأت على السيرفر — الوقت بيتحسب من دلوقتي." });
+      setNotice({ tone: "ok", text: L("المحاولة بدأت على السيرفر — الوقت بيتحسب من دلوقتي.", "The attempt started on the server — the clock runs from now.") });
     } catch (e) {
       setNotice({ tone: "error", text: errorMessage(e) });
     } finally {
@@ -128,7 +131,7 @@ function ContestsInner() {
 
   useEffect(() => {
     if (run && remaining === 0 && !submitting && !submittedRef.current) {
-      setNotice({ tone: "warn", text: "الوقت خلص — بنسلّم إجاباتك تلقائيًا." });
+      setNotice({ tone: "warn", text: L("الوقت خلص — بنسلّم إجاباتك تلقائيًا.", "Time is up — submitting your answers automatically.") });
       submit();
     }
   }, [run, remaining, submitting, submit]);
@@ -136,11 +139,11 @@ function ContestsInner() {
   const header = (
     <PublicHeader
       links={[
-        { href: "/", label: "الرئيسية" },
-        { href: "/plans", label: "الباقات" },
-        { href: "/status", label: "الحالة" },
+        { href: "/", label: "الرئيسية", labelEn: "Home" },
+        { href: "/plans", label: "الباقات", labelEn: "Plans" },
+        { href: "/status", label: "الحالة", labelEn: "Status" },
       ]}
-      cta={auth ? { href: auth.role === "teacher" ? "/dashboard/" : auth.role === "parent" ? "/parent/" : "/learn/", label: "مساحتي" } : undefined}
+      cta={auth ? { href: auth.role === "teacher" ? "/dashboard/" : auth.role === "parent" ? "/parent/" : "/learn/", label: "مساحتي", labelEn: "My space" } : undefined}
     />
   );
 
@@ -159,21 +162,21 @@ function ContestsInner() {
           <Card>
             <div className="row-between" style={{ alignItems: "flex-start" }}>
               <div>
-                <h1 className="section-title">نتيجة المسابقة</h1>
-                <p className="small muted" style={{ marginTop: ".35rem" }}>التصحيح والترتيب محسوبين على السيرفر.</p>
+                <h1 className="section-title">{L("نتيجة المسابقة", "Contest result")}</h1>
+                <p className="small muted" style={{ marginTop: ".35rem" }}>{L("التصحيح والترتيب محسوبين على السيرفر.", "Grading and the ranking are computed on the server.")}</p>
               </div>
-              <Badge tone="brand">الترتيب #{num(result.rank)}</Badge>
+              <Badge tone="brand">{L("الترتيب", "Rank")} #{num(result.rank)}</Badge>
             </div>
             <div className="stat-grid" style={{ marginTop: "1rem" }}>
-              <div className="stat-card"><div className="label">الدرجة</div><div className="value tabular">{num(score)} / {num(total)}</div></div>
-              <div className="stat-card"><div className="label">النسبة</div><div className="value tabular">{percent(pct)}</div></div>
-              <div className="stat-card"><div className="label">ترتيبك</div><div className="value tabular">#{num(result.rank)}</div></div>
+              <div className="stat-card"><div className="label">{L("الدرجة", "Score")}</div><div className="value tabular">{num(score)} / {num(total)}</div></div>
+              <div className="stat-card"><div className="label">{L("النسبة", "Percentage")}</div><div className="value tabular">{percent(pct)}</div></div>
+              <div className="stat-card"><div className="label">{L("ترتيبك", "Your rank")}</div><div className="value tabular">#{num(result.rank)}</div></div>
             </div>
             <div style={{ marginTop: ".9rem" }}><ProgressBar value={pct} /></div>
             <div className="row" style={{ marginTop: "1rem" }}>
-              <Link href="/contests/" className="btn btn-primary">مسابقات تانية</Link>
+              <Link href="/contests/" className="btn btn-primary">{L("مسابقات تانية", "More contests")}</Link>
               <Link href={auth ? (auth.role === "teacher" ? "/dashboard/" : "/learn/") : "/"} className="btn btn-ghost">
-                {auth ? "مساحتي" : "الرئيسية"}
+                {auth ? L("مساحتي", "My space") : L("الرئيسية", "Home")}
               </Link>
             </div>
           </Card>
@@ -191,8 +194,8 @@ function ContestsInner() {
         <main className="pub-main">
           <PageHeader
             title={run.title}
-            subtitle="جاوب على الأسئلة وسلّم قبل ما الوقت يخلص."
-            actions={<Badge tone={remaining !== null && remaining < 120 ? "danger" : "brand"}>الوقت: {remaining !== null ? clockLabel(remaining) : "—"}</Badge>}
+            subtitle={L("جاوب على الأسئلة وسلّم قبل ما الوقت يخلص.", "Answer the questions and submit before the time runs out.")}
+            actions={<Badge tone={remaining !== null && remaining < 120 ? "danger" : "brand"}>{L("الوقت", "Time")}: {remaining !== null ? clockLabel(remaining) : "—"}</Badge>}
           />
           {notice && <div style={{ marginBottom: ".8rem" }}><Notice tone={notice.tone}>{notice.text}</Notice></div>}
           <Card className="card-flat" style={{ background: "var(--surface-2)", marginBottom: ".8rem" }}>
@@ -206,7 +209,7 @@ function ContestsInner() {
           </Card>
           <Card>
             {run.questions.length === 0 ? (
-              <EmptyState title="المسابقة بدون أسئلة">المدرس لسه مضافش أسئلة.</EmptyState>
+              <EmptyState title={L("المسابقة بدون أسئلة", "The contest has no questions")}>{L("المدرس لسه مضافش أسئلة.", "The teacher has not added the questions yet.")}</EmptyState>
             ) : (
               run.questions.map((q, i) => (
                 <div key={i} className="exam-question">
@@ -238,7 +241,7 @@ function ContestsInner() {
           </Card>
           <div className="row-between" style={{ marginTop: ".8rem" }}>
             <Button variant="ghost" onClick={() => setRun(null)}>إلغاء</Button>
-            <Button onClick={submit} disabled={submitting}>{submitting ? "بيسلّم…" : "تسليم المسابقة"}</Button>
+            <Button onClick={submit} disabled={submitting}>{submitting ? L("بيسلّم…", "Submitting…") : L("تسليم المسابقة", "Submit the contest")}</Button>
           </div>
         </main>
         <PublicFooter />
@@ -251,8 +254,8 @@ function ContestsInner() {
       {header}
       <main className="pub-main">
         <PageHeader
-          title="المسابقات"
-          subtitle="ادخل المسابقة، جاوب، وشوف نتيجتك وترتيبك."
+          title={L("المسابقات", "Contests")}
+          subtitle={L("ادخل المسابقة، جاوب، وشوف نتيجتك وترتيبك.", "Enter a contest, answer, and see your score and rank.")}
           actions={<Button variant="ghost" onClick={load}>تحديث</Button>}
         />
 
@@ -268,7 +271,7 @@ function ContestsInner() {
               className="row"
               onSubmit={(e) => { e.preventDefault(); if (slugInput.trim()) load(); }}
             >
-              <Field label="كود الأكاديمية">
+              <Field label={L("كود الأكاديمية", "Academy code")}>
                 <Input value={slugInput} onChange={(e) => setSlugInput(e.target.value)} placeholder="مثال: mahmoud" dir="ltr" />
               </Field>
               <Button type="submit" style={{ alignSelf: "flex-end" }}>اعرض المسابقات</Button>
@@ -278,18 +281,18 @@ function ContestsInner() {
         )}
 
         {loading ? (
-          <Loading text="بجيب المسابقات…" />
+          <Loading text={L("بجيب المسابقات…", "Loading the contests…")} />
         ) : error ? (
           <ErrorBox message={errorMessage(error)} onRetry={load} />
         ) : contests.length === 0 ? (
-          <EmptyState title="مفيش مسابقات منشورة" action={<Link href="/plans/" className="btn btn-primary btn-sm">شوف الباقات</Link>}>
+          <EmptyState title={L("مفيش مسابقات منشورة", "No contests published")} action={<Link href="/plans/" className="btn btn-primary btn-sm">{L("شوف الباقات", "See the plans")}</Link>}>
             أول ما المدرس ينشر مسابقة، هتظهر هنا مع الوقت والجائزة وعدد الأسئلة.
           </EmptyState>
         ) : (
           <div className="grid-2">
             {contests.map((c) => {
-              const st = contestStatus(c);
-              const canEnter = !!auth && auth.role === "student" && st.label === "مفتوحة";
+              const st = contestStatus(c, locale === "ar");
+              const canEnter = !!auth && auth.role === "student" && st.key === "open";
               const entry = c.entry;
               return (
                 <Card key={String(c.id || c._id)}>
@@ -322,7 +325,7 @@ function ContestsInner() {
                           <Badge tone="ok">سلّمت — النتيجة مسجلة</Badge>
                         ) : (
                           <Button size="sm" disabled={!canEnter || entering === String(c.id)} onClick={() => enter(String(c.id || c._id))}>
-                            {entering === String(c.id || c._id) ? "بيدخل…" : entry ? "كمّل المسابقة" : "ادخل المسابقة"}
+                            {entering === String(c.id || c._id) ? L("بيدخل…", "Entering…") : entry ? L("كمّل المسابقة", "Continue the contest") : L("ادخل المسابقة", "Enter the contest")}
                           </Button>
                         )
                       ) : auth.role === "teacher" ? (
