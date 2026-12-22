@@ -640,7 +640,17 @@ function QuestionsTool() {
     const picked = sentences.slice(0, count).map((sentence, i) => {
       const words = sentence.split(" ");
       const target = words.filter((w) => terms.includes(w)).sort((a, b) => b.length - a.length)[0] || words[words.length - 1];
-      const distractors = terms.filter((t) => t !== target).sort(() => Math.random() - 0.5).slice(0, 3);
+      // البدائل من برّه الجملة، وبنفس طول الكلمة تقريبًا — عشان ماتبقاش كلمة من نفس السطر
+      const inSentence = new Set(words.map((w) => w.replace(/[^\u0600-\u06FFa-zA-Z0-9]/g, "")));
+      const outside = terms.filter((t) => t !== target && !inSentence.has(t));
+      const similar = outside
+        .map((t) => ({ t, d: Math.abs(t.length - target.length) }))
+        .filter((x) => x.d <= 3)
+        .sort((a, b) => a.d - b.d || Math.random() - 0.5)
+        .map((x) => x.t);
+      const pool = similar.length >= 3 ? similar : outside;
+      const distractors = pool.sort(() => Math.random() - 0.5).slice(0, 3);
+      const weak = distractors.length < 3;
       const options = [target, ...distractors].sort(() => Math.random() - 0.5);
       return {
         q: sentence.replace(target, "______"),
@@ -648,6 +658,7 @@ function QuestionsTool() {
         correct: options.indexOf(target),
         answer: target,
         points: 1,
+        weak,
       };
     });
     setOut(picked);
@@ -657,6 +668,9 @@ function QuestionsTool() {
 
   return (
     <div className="stack-sm">
+      <p className="small" style={{ background: "var(--surface-2)", borderRadius: 10, padding: ".5rem .7rem", margin: 0 }}>
+        راجع البدائل قبل الاستخدام — الأداة بتقترح، والمراجعة مسؤولية المدرس.
+      </p>
       <Field label="النص أو الدرس" hint="الصق نص الدرس — الأداة تطلع أسئلة اختيار من متعدد بالكلمات المفتاحية">
         <textarea className="field" rows={7} value={text} onChange={(e) => setText(e.target.value)} placeholder="الصق هنا نص الدرس…" style={{ fontFamily: "inherit" }} />
       </Field>

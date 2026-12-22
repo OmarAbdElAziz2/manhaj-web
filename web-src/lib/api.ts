@@ -62,6 +62,10 @@ export function getToken(): string | null {
 /* ===== كاش القراءات: نفس البيانات تظهر فورًا لو رجعنا لنفس الصفحة ===== */
 const CACHE_PREFIX = "mhc:";
 const CACHE_TTL_MS = 30_000;
+/** قراءات شبه ثابتة: صلاحية أطول + تحديث في الخلفية (stale-while-revalidate) */
+const STABLE_TTL_MS = 5 * 60_000;
+const STABLE_PATHS = ["/features", "/plans", "/certificate-templates", "/subscription", "/directory"];
+const ttlFor = (url: string) => (STABLE_PATHS.some((p) => url.includes("/api/v1" + p)) ? STABLE_TTL_MS : CACHE_TTL_MS);
 
 function cacheGet(url: string): any | null {
   if (typeof window === "undefined") return null;
@@ -69,7 +73,7 @@ function cacheGet(url: string): any | null {
     const raw = window.sessionStorage.getItem(CACHE_PREFIX + url);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (!parsed || Date.now() - parsed.at > CACHE_TTL_MS) return null;
+    if (!parsed || Date.now() - parsed.at > ttlFor(url)) return null;
     return parsed.data;
   } catch { return null; }
 }
