@@ -22,11 +22,13 @@ import {
   Textarea,
 } from "@/components/ui";
 import { Guard } from "@/components/Guard";
+import { useT } from "@/lib/i18n/provider";
 
 type Tab = "wallet" | "coupons" | "invoices";
 
 export default function MoneyPage() {
   const { ready, authed, denied } = useRequireAuth(["teacher"]);
+  const { locale } = useT();
   const [tab, setTab] = useState<Tab>("wallet");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<any>(null);
@@ -111,6 +113,60 @@ export default function MoneyPage() {
       setNotice({ tone: "error", text: errorMessage(err) });
     } finally {
       setPayoutBusy(false);
+    }
+  };
+
+  const [couponRowBusy, setCouponRowBusy] = useState("");
+  const [couponRowError, setCouponRowError] = useState<any>(null);
+
+  /** حالة الكوبون من الـAPI نفسه (usable / statusLabel) مش من active لوحده */
+  const couponState = (c: any) => {
+    const usable = c.usable !== undefined ? !!c.usable : c.active !== false;
+    let label: string;
+    if (locale === "ar") label = c.statusLabel || (usable ? "مفعّل" : "موقوف");
+    else if (c.active === false) label = "Paused";
+    else if (usable) label = "Active";
+    else if (String(c.statusLabel || "").includes("منتهي")) label = "Expired";
+    else if (String(c.statusLabel || "").includes("حدّه")) label = "Used up";
+    else label = "Not usable";
+    const tone = usable ? "ok" : c.active === false ? "default" : "warn";
+    return { usable, label, tone };
+  };
+
+  const reloadCoupons = async () => {
+    const cp = await api<any>("/coupons");
+    setCoupons(cp.coupons || []);
+  };
+
+  const toggleCoupon = async (c: any) => {
+    const id = String(c._id);
+    setCouponRowBusy(id);
+    setCouponRowError(null);
+    try {
+      await api<any>(`/coupons/${id}`, { method: "PATCH", body: { active: c.active === false } });
+      await reloadCoupons();
+    } catch (e) {
+      setCouponRowError(e);
+    } finally {
+      setCouponRowBusy("");
+    }
+  };
+
+  const removeCoupon = async (c: any) => {
+    const id = String(c._id);
+    const msg = locale === "ar"
+      ? `تحذف كوبون ${c.code}؟ الحذف نهائي — الطلبة مش هيقدروا يستخدموه تاني.`
+      : `Delete coupon ${c.code}? This cannot be undone — students will not be able to use it again.`;
+    if (typeof window !== "undefined" && !window.confirm(msg)) return;
+    setCouponRowBusy(id);
+    setCouponRowError(null);
+    try {
+      await api<any>(`/coupons/${id}`, { method: "DELETE" });
+      await reloadCoupons();
+    } catch (e) {
+      setCouponRowError(e);
+    } finally {
+      setCouponRowBusy("");
     }
   };
 
@@ -431,7 +487,7 @@ export default function MoneyPage() {
               <div className="table-wrap">
                 <table className="table" style={{ minWidth: 620 }}>
                   <thead>
-                    <tr><th>الكود</th><th>الخصم</th><th>النطاق</th><th>الاستخدام</th><th>الانتهاء</th><th>الحالة</th></tr>
+                    <tr><th>الكود</th><th>الخصم</th><th>النطاق</th><th>الاستخدام</th><th>الانتهاء</th><th>الحالة</th><th>إجراءات</th></tr>
                   </thead>
                   <tbody>
                     {coupons.map((c) => (
@@ -449,7 +505,27 @@ export default function MoneyPage() {
                         <td className="tabular small">{num(c.usedCount || 0)} / {num(c.usageLimit || 0)}</td>
                         <td className="small muted">{c.expiresAt ? arDate(c.expiresAt) : "بدون انتهاء"}</td>
                         <td>
-                          <Badge tone={c.active === false ? "default" : "ok"}>{c.active === false ? "موقوف" : "مفعّل"}</Badge>
+                          <Badge tone={couponState(c).tone as any}>{couponState(c).label}</Badge>
+                        </td>
+                        <td>
+                          <div className="row" style={{ gap: ".3rem", flexWrap: "wrap" }}>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              disabled={couponRowBusy === String(c._id)}
+                              onClick={() => toggleCoupon(c)}
+                            >
+                              {c.active === false ? (locale === "ar" ? "تشغيل" : "Enable") : (locale === "ar" ? "إيقاف" : "Pause")}
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              disabled={couponRowBusy === String(c._id)}
+                              onClick={() => removeCoupon(c)}
+                            >
+                              {locale === "ar" ? "حذف" : "Delete"}
+                            </Button>
+                          </div>
                         </td>
                       </tr>
                     ))}
