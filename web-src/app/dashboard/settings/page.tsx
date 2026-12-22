@@ -19,7 +19,7 @@ export default function SettingsPage() {
   const [tenant, setTenant] = useState<any>(null);
   const [sessions, setSessions] = useState<any[]>([]);
   const [sessionLimit, setSessionLimit] = useState<number>(3);
-  const [form, setForm] = useState({ name: "", kind: "teacher", theme: "noor", brandColor: "#0e5c4a", accentColor: "#c8912f" });
+  const [form, setForm] = useState({ name: "", kind: "teacher", theme: "noor", brandColor: "#0e5c4a", accentColor: "#c8912f", meetingDomain: "" });
   const [brand, setBrand] = useState({ logoText: "", logoUrl: "", tagline: "", bio: "" });
   const [brandBusy, setBrandBusy] = useState(false);
   const [brandMsg, setBrandMsg] = useState("");
@@ -51,6 +51,7 @@ export default function SettingsPage() {
           theme: tn.theme || "noor",
           brandColor: tn.brandColor || tn.site?.brandColor || "#0e5c4a",
           accentColor: tn.accentColor || "#c8912f",
+          meetingDomain: tn.meetingDomain || "",
         });
       }
       setSessions(s.sessions || []);
@@ -80,6 +81,7 @@ export default function SettingsPage() {
           theme: form.theme,
           brandColor: form.brandColor,
           accentColor: form.accentColor,
+          meetingDomain: form.meetingDomain.trim(),
         },
       });
       if (res.tenant) setTenant(res.tenant);
@@ -190,6 +192,9 @@ export default function SettingsPage() {
                 </div>
               </Field>
             </div>
+            <Field label="سيرفر الحصص المباشرة" hint="سيبها فاضية لسيرفر منهاج العام (بيفتح من غير تسجيل). لو عندك حساب موديريتور على سيرفر تاني، اكتب اسمه هنا — مثال: meet.jit.si" error={fieldError(formError, "meetingDomain")}>
+              <Input value={form.meetingDomain} onChange={(e) => setForm({ ...form, meetingDomain: e.target.value })} placeholder="ffmuc.net" dir="ltr" />
+            </Field>
             <div className="form-actions">
               <Button type="submit" disabled={saving}>{saving ? "بيحفظ…" : "حفظ الإعدادات"}</Button>
               <Link href="/dashboard/builder/" className="btn btn-ghost btn-sm">باني الموقع</Link>

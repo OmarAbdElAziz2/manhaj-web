@@ -6,7 +6,7 @@ import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Button, Card, Loading } from "@/components/ui";
 
-const DOMAIN = process.env.NEXT_PUBLIC_MEETING_DOMAIN || "meet.jit.si";
+const FALLBACK_DOMAIN = process.env.NEXT_PUBLIC_MEETING_DOMAIN || "ffmuc.net";
 
 export default function MeetingRoomPage() {
   const { auth, ready } = useAuth();
@@ -16,6 +16,9 @@ export default function MeetingRoomPage() {
   const [title, setTitle] = useState("");
   const [provider, setProvider] = useState("jitsi");
   const [id, setId] = useState("");
+  const [domain, setDomain] = useState(FALLBACK_DOMAIN);
+  const [hostJoined, setHostJoined] = useState(true);
+  const [role, setRole] = useState<string>("participant");
   const box = useRef<HTMLDivElement | null>(null);
   const apiRef = useRef<any>(null);
 
@@ -35,6 +38,9 @@ export default function MeetingRoomPage() {
         setRoom(res.room);
         setTitle(res.title || "حصة مباشرة");
         setProvider(res.provider || "jitsi");
+        setDomain(res.domain || FALLBACK_DOMAIN);
+        setRole(res.role || "participant");
+        setHostJoined(res.hostJoined !== false);
         setState("ready");
       } catch (e: any) {
         setErr(errorMessage(e));
@@ -50,7 +56,7 @@ export default function MeetingRoomPage() {
     const boot = () => {
       const Jitsi = (window as any).JitsiMeetExternalAPI;
       if (!Jitsi || !box.current || disposed) return;
-      apiRef.current = new Jitsi(DOMAIN, {
+      apiRef.current = new Jitsi(domain, {
         roomName: room,
         parentNode: box.current,
         width: "100%",
@@ -73,7 +79,7 @@ export default function MeetingRoomPage() {
       boot();
     } else {
       const s = document.createElement("script");
-      s.src = `https://${DOMAIN}/external_api.js`;
+      s.src = `https://${domain}/external_api.js`;
       s.async = true;
       s.onload = boot;
       s.onerror = () => { setErr("مقدرناش نحمّل غرفة الفيديو. جرّب تفتح الغرفة في تاب جديد."); setState("error"); };
@@ -85,7 +91,7 @@ export default function MeetingRoomPage() {
       try { apiRef.current?.dispose?.(); } catch {}
       apiRef.current = null;
     };
-  }, [state, provider, room, auth]);
+  }, [state, provider, room, auth, domain]);
 
   if (!ready || state === "loading") return <Loading text="بنجهّز الغرفة…" />;
 
@@ -94,7 +100,7 @@ export default function MeetingRoomPage() {
       <Card style={{ maxWidth: 520, margin: "2rem auto" }}>
         <h2>الغرفة مش متاحة</h2>
         <p className="muted small">{err}</p>
-        {room && <p className="small">لينك الغرفة: <a href={`https://${DOMAIN}/${room}`} target="_blank" rel="noreferrer" style={{ color: "var(--brand)" }}>افتح في تاب جديد</a></p>}
+        {room && <p className="small">لينك الغرفة: <a href={`https://${domain}/${room}`} target="_blank" rel="noreferrer" style={{ color: "var(--brand)" }}>افتح في تاب جديد</a></p>}
         <Link className="btn btn-ghost btn-sm" href="/dashboard/meetings">رجوع للحصص</Link>
       </Card>
     );
@@ -108,10 +114,15 @@ export default function MeetingRoomPage() {
           <span className="tiny muted">غرفة منهاج المباشرة</span>
         </div>
         <div className="row" style={{ gap: ".4rem" }}>
-          <Button size="sm" variant="ghost" onClick={() => window.open(`https://${DOMAIN}/${room}`, "_blank")}>تاب جديد</Button>
+          <Button size="sm" variant="ghost" onClick={() => window.open(`https://${domain}/${room}`, "_blank")}>تاب جديد</Button>
           <Link className="btn btn-ghost btn-sm" href={auth?.role === "teacher" ? "/dashboard/meetings" : "/learn/meetings"}>خروج</Link>
         </div>
       </div>
+      {role !== "moderator" && !hostJoined && (
+        <div className="notice" style={{ marginBottom: ".6rem" }}>
+          المدرس لسه ما دخلش الغرفة. استنى شوية — لو دخلت قبله ممكن متلاقيش حد في الغرفة.
+        </div>
+      )}
       <div ref={box} className="room-frame" id="jitsi-box" />
       <p className="tiny muted">
         لو الغرفة مطلعتش، اضغط «تاب جديد». بعض إعدادات المتصفح بتمنع الكاميرا جوه الإطار — اسمح بالكاميرا والمايك.
