@@ -136,7 +136,7 @@ export default function CoursesPage() {
                     <Badge tone={c.published ? "ok" : "default"}>{c.published ? L("منشور", "Published") : L("مسودة", "Draft")}</Badge>
                     <Badge>{c.grade || L("بدون صف", "No grade")}</Badge>
                   </div>
-                  <h3 className="card-title">{c.title}</h3>
+                  <h3 className="card-title clamp-2" title={c.title}>{c.title}</h3>
                   <p className="small muted">{c.subtitle || L("بدون وصف", "No description")}</p>
                 </div>
                 <div className="bold tabular" style={{ whiteSpace: "nowrap", color: "var(--brand)" }}>{money(c.price)} {L("ج", "EGP")}</div>
