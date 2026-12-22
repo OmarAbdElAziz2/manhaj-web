@@ -35,7 +35,7 @@ export default function AdminPlansPage() {
     setSaving(slug); setNotice(null);
     try {
       await api(`/admin/plans/${slug}`, { method: "PATCH", body });
-      setNotice({ tone: "ok", text: "اتحفظ." });
+      setNotice({ tone: "ok", text: `اتحفظ — ${body.available !== undefined ? "حالة العرض اتغيرت" : "الأسعار اتحدثت"} وظهرت على صفحة الباقات.` });
       await load();
     } catch (e: any) {
       setNotice({ tone: "error", text: errorMessage(e) });
@@ -77,10 +77,10 @@ export default function AdminPlansPage() {
               </Field>
               <div className="grid-2">
                 <Field label="السعر الشهري (ج.م)">
-                  <Input dir="ltr" type="number" value={p.priceMonthly ?? 0} onChange={(e) => edit(p, "priceMonthly", e.target.value)} />
+                  <Input dir="ltr" type="number" min={p.isDefault ? 0 : 1} step={1} value={p.priceMonthly ?? 0} onChange={(e) => edit(p, "priceMonthly", e.target.value)} />
                 </Field>
                 <Field label="السعر السنوي (ج.م)">
-                  <Input dir="ltr" type="number" value={p.priceYearly ?? 0} onChange={(e) => edit(p, "priceYearly", e.target.value)} />
+                  <Input dir="ltr" type="number" min={p.isDefault ? 0 : 1} step={1} value={p.priceYearly ?? 0} onChange={(e) => edit(p, "priceYearly", e.target.value)} />
                 </Field>
               </div>
               <div className="tiny muted">

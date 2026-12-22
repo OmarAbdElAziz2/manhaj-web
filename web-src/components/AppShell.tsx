@@ -1,10 +1,11 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { useT } from "@/lib/i18n/provider";
+import { subscribeFeatureBlock, type FeatureBlock } from "@/lib/api";
 import { api, go } from "@/lib/api";
 import { ROLE_LABEL } from "@/lib/format";
 import { Logo, Loading } from "./ui";
@@ -253,6 +254,8 @@ function SubscriptionStrip() {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { auth, ready, logout } = useAuth();
   const { t, locale, setLocale } = useT();
+  const [featureBlock, setFeatureBlock] = useState<FeatureBlock | null>(null);
+  useEffect(() => subscribeFeatureBlock(setFeatureBlock), []);
   const router = useRouter();
   const pathname = usePathname();
   const role = auth?.role;
@@ -399,7 +402,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 كلّم إدارة المنصة لو محتاج تفعّلها، أو بص على صفحة الباقة.
               </p>
               <div className="row" style={{ gap: ".5rem", justifyContent: "center" }}>
-                <Link href="/dashboard/subscription/" className="btn btn-primary">الباقة والاشتراك</Link>
+                <Link href="/plans/" className="btn btn-primary">ترقّي الباقة</Link>
+                <Link href="/dashboard/subscription/" className="btn btn-ghost">الباقة والاشتراك</Link>
                 <Link href="/dashboard/" className="btn btn-ghost">رجوع للوحة</Link>
               </div>
             </div>

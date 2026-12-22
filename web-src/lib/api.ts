@@ -155,12 +155,34 @@ export async function api<T = any>(path: string, opts: ApiOptions = {}): Promise
   }
   if (!res.ok || data?.ok === false) {
     const code = data?.error || `HTTP_${res.status}`;
+    // ميزة مقفولة: بنسجلها عشان الهيكل يعرض بانر «ترقّي الباقة» فوق أي صفحة
+    if (code === "FEATURE_DISABLED" && typeof window !== "undefined") {
+      notifyFeatureBlock({
+        featureName: data?.featureName || data?.feature || "",
+        plansText: data?.plansText || "",
+        upgradeUrl: data?.upgradeUrl || "/plans/",
+      });
+    }
     throw new ApiError(code, res.status, data, data?.fields);
   }
   if (!cacheable) clearApiCache();
   else cacheSet(url, data);
   return data as T;
 }
+
+export type FeatureBlock = { featureName: string; plansText: string; upgradeUrl: string };
+let featureBlock: FeatureBlock | null = null;
+const featureListeners = new Set<(b: FeatureBlock | null) => void>();
+
+export function notifyFeatureBlock(b: FeatureBlock | null) {
+  featureBlock = b;
+  featureListeners.forEach((fn) => fn(b));
+}
+export function subscribeFeatureBlock(fn: (b: FeatureBlock | null) => void) {
+  featureListeners.add(fn);
+  return () => { featureListeners.delete(fn); };
+}
+export function currentFeatureBlock() { return featureBlock; }
 
 export function errorMessage(e: any): string {
   const code = e?.code || e?.error || "";
