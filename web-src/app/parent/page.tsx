@@ -12,7 +12,9 @@ import { arDate, arDateTime, money, moneyLabel, num } from "@/lib/format";
 type Any = any;
 
 export default function ParentHome() {
-  const { t } = useT();
+  const { t, locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
+  const pct = (v: any) => `${num(v)}${locale === "ar" ? "٪" : "%"}`;
   const { auth, ready } = useRequireAuth(["parent"]);
   const [data, setData] = useState<Any>(null);
   const [loading, setLoading] = useState(true);
@@ -45,7 +47,7 @@ export default function ParentHome() {
       <PageHeader
         title={t("pt.title")}
         subtitle={t("pt.sub")}
-        actions={<Button variant="ghost" size="sm" onClick={load}>تحديث</Button>}
+        actions={<Button variant="ghost" size="sm" onClick={load}>{L("تحديث", "Refresh")}</Button>}
       />
       {err && <ErrorBox message={err} onRetry={load} />}
 
@@ -53,9 +55,10 @@ export default function ParentHome() {
         <Card>
           <EmptyState
             title={t("pt.noChild")}
-            action={<Link className="btn btn-primary" href="/s/">روح لصفحة الأكاديمية</Link>}
+            action={<Link className="btn btn-primary" href="/s/">{L("روح لصفحة الأكاديمية", "Go to the academy page")}</Link>}
           >
-            اطلب من ابنك/بنتك يدخل حسابه ويجيب «كود ولي الأمر» من مساحته، وبعدها اعمل حساب ولي أمر بالكود ده.
+            {L("اطلب من ابنك/بنتك يدخل حسابه ويجيب «كود ولي الأمر» من مساحته، وبعدها اعمل حساب ولي أمر بالكود ده.",
+              "Ask your child to open their account and copy the parent code from their space, then create a parent account with that code.")}
           </EmptyState>
         </Card>
       )}
@@ -64,28 +67,28 @@ export default function ParentHome() {
         <>
           <div className="kpi-grid">
             <div className="kpi brand">
-              <span className="k-label">تقدم الأسبوع</span>
+              <span className="k-label">{L("تقدم الأسبوع", "This week")}</span>
               <span className="k-value tabular">{num(data.week?.lessonsTouched || 0)}</span>
-              <span className="k-hint">دروس اتقدمت فيها</span>
+              <span className="k-hint">{L("دروس اتقدمت فيها", "lessons worked on")}</span>
             </div>
             <div className="kpi">
-              <span className="k-label">متوسط الدرجات</span>
-              <span className="k-value tabular">{data.week?.avg !== null && data.week?.avg !== undefined ? `${num(data.week.avg)}٪` : "—"}</span>
-              <span className="k-hint">{num(data.week?.gradesCount || 0)} امتحان الفترة الأخيرة</span>
+              <span className="k-label">{L("متوسط الدرجات", "Average mark")}</span>
+              <span className="k-value tabular">{data.week?.avg !== null && data.week?.avg !== undefined ? pct(data.week.avg) : "—"}</span>
+              <span className="k-hint">{num(data.week?.gradesCount || 0)} {L("امتحان الفترة الأخيرة", "recent exams")}</span>
             </div>
             <div className="kpi">
-              <span className="k-label">واجبات اتسلّمت</span>
+              <span className="k-label">{L("واجبات اتسلّمت", "Homework handed in")}</span>
               <span className="k-value tabular">{num(data.week?.homeworkDone || 0)}</span>
             </div>
             <div className="kpi">
-              <span className="k-label">حضور حصص</span>
+              <span className="k-label">{L("حضور حصص", "Classes attended")}</span>
               <span className="k-value tabular">{num(data.week?.attendance || 0)}</span>
             </div>
           </div>
 
           {(data.alerts || []).length > 0 && (
             <Card>
-              <h2 className="card-title">محتاج انتباهك</h2>
+              <h2 className="card-title">{L("محتاج انتباهك", "Needs your attention")}</h2>
               <div className="stack-sm">
                 {(data.alerts || []).map((a: Any, i: number) => (
                   <div className="list-item" key={i}>
@@ -110,17 +113,17 @@ export default function ParentHome() {
               <Card>
                 <div className="row-between" style={{ flexWrap: "wrap", gap: ".6rem" }}>
                   <div className="row" style={{ gap: ".7rem" }}>
-                    <span className="avatar avatar-accent">{child.name?.[0] || "ط"}</span>
+                    <span className="avatar avatar-accent">{child.name?.[0] || L("ط", "S")}</span>
                     <div>
                       <strong>{child.name}</strong>
-                      <div className="tiny muted">{child.grade || "—"} • آخر ظهور {child.lastSeenAt ? arDate(child.lastSeenAt) : "—"}</div>
+                      <div className="tiny muted">{child.grade || "—"} • {L("آخر ظهور", "Last seen")} {child.lastSeenAt ? arDate(child.lastSeenAt) : "—"}</div>
                     </div>
                   </div>
                   <div className="row" style={{ gap: ".4rem", flexWrap: "wrap" }}>
-                    <Badge tone="brand">تقدم {num(child.progressAvg)}٪</Badge>
-                    {child.avg !== null && <Badge tone="ok">متوسط {num(child.avg)}٪</Badge>}
-                    {child.homeworkPending > 0 && <Badge tone="warn">{num(child.homeworkPending)} واجب للتصحيح</Badge>}
-                    {child.money.open > 0 && <Badge tone="danger">{num(child.money.open)} فاتورة</Badge>}
+                    <Badge tone="brand">{L("تقدم", "Progress")} {pct(child.progressAvg)}</Badge>
+                    {child.avg !== null && <Badge tone="ok">{L("متوسط", "Average")} {pct(child.avg)}</Badge>}
+                    {child.homeworkPending > 0 && <Badge tone="warn">{num(child.homeworkPending)} {L("واجب للتصحيح", "to mark")}</Badge>}
+                    {child.money.open > 0 && <Badge tone="danger">{num(child.money.open)} {L("فاتورة", "invoices")}</Badge>}
                   </div>
                 </div>
                 <div style={{ marginTop: ".7rem" }}><ProgressBar value={child.progressAvg} /></div>
@@ -141,14 +144,14 @@ export default function ParentHome() {
               {tab === "progress" && (
                 <div className="split">
                   <Card>
-                    <h2 className="card-title">الكورسات</h2>
-                    {child.courses.length === 0 ? <p className="muted small">مشترك في كورس لسه.</p> : (
+                    <h2 className="card-title">{L("الكورسات", "Courses")}</h2>
+                    {child.courses.length === 0 ? <p className="muted small">{L("مشترك في كورس لسه.", "Not enrolled in a course yet.")}</p> : (
                       <div className="stack">
                         {child.courses.map((c: Any) => (
                           <div key={c.courseId}>
-                            <div className="row-between small"><span>{c.title}</span><span className="tabular">{num(c.progress)}٪</span></div>
+                            <div className="row-between small"><span>{c.title}</span><span className="tabular">{pct(c.progress)}</span></div>
                             <ProgressBar value={c.progress} />
-                            <div className="tiny muted">{num(c.lessonsDone)} من {num(c.lessonsTotal)} درس {c.paid ? "• مدفوع" : "• غير مدفوع"}</div>
+                            <div className="tiny muted">{num(c.lessonsDone)} {L("من", "of")} {num(c.lessonsTotal)} {L("درس", "lessons")} {c.paid ? L("• مدفوع", "• paid") : L("• غير مدفوع", "• unpaid")}</div>
                           </div>
                         ))}
                       </div>
@@ -156,8 +159,8 @@ export default function ParentHome() {
                   </Card>
                   <div className="stack">
                     <Card>
-                      <h2 className="card-title">الحضور</h2>
-                      <div className="row-between"><span className="muted small">حصص حضرها</span><b className="tabular">{num(child.attendance.total)}</b></div>
+                      <h2 className="card-title">{L("الحضور", "Attendance")}</h2>
+                      <div className="row-between"><span className="muted small">{L("حصص حضرها", "Classes attended")}</span><b className="tabular">{num(child.attendance.total)}</b></div>
                       <div className="row-between"><span className="muted small">{t("pt.week")}</span><b className="tabular">{num(child.attendance.week)}</b></div>
                       <div className="timeline" style={{ marginTop: ".5rem" }}>
                         {child.attendance.last.map((a: Any, i: number) => (
@@ -166,8 +169,8 @@ export default function ParentHome() {
                       </div>
                     </Card>
                     <Card>
-                      <h2 className="card-title">الشهادات</h2>
-                      {child.certificates.length === 0 ? <p className="muted small">مفيش شهادات لسه.</p> : (
+                      <h2 className="card-title">{L("الشهادات", "Certificates")}</h2>
+                      {child.certificates.length === 0 ? <p className="muted small">{L("مفيش شهادات لسه.", "No certificates yet.")}</p> : (
                         <div className="stack-sm">
                           {child.certificates.map((c: Any, i: number) => (
                             <div className="list-item" key={i}><span className="small">{c.title}</span><span className="tiny muted">{c.serial}</span></div>
@@ -182,21 +185,21 @@ export default function ParentHome() {
               {tab === "grades" && (
                 <Card>
                   <div className="row-between">
-                    <h2 className="card-title">الدرجات</h2>
+                    <h2 className="card-title">{L("الدرجات", "Marks")}</h2>
                     {child.avgWeek !== null && child.avg !== null && child.avgWeek + 10 < child.avg && (
-                      <Badge tone="danger">نزلت {num(child.avg - child.avgWeek)} نقطة</Badge>
+                      <Badge tone="danger">{L("نزلت", "Down")} {num(child.avg - child.avgWeek)} {L("نقطة", "points")}</Badge>
                     )}
                   </div>
-                  {child.grades.length === 0 ? <p className="muted small">مفيش امتحانات مصححة لسه.</p> : (
+                  {child.grades.length === 0 ? <p className="muted small">{L("مفيش امتحانات مصححة لسه.", "No marked exams yet.")}</p> : (
                     <div className="table-wrap">
                       <table className="data-table">
-                        <thead><tr><th>الامتحان</th><th>الدرجة</th><th>النسبة</th><th>التاريخ</th></tr></thead>
+                        <thead><tr><th>{L("الامتحان", "Exam")}</th><th>{L("الدرجة", "Mark")}</th><th>{L("النسبة", "Percentage")}</th><th>{L("التاريخ", "Date")}</th></tr></thead>
                         <tbody>
                           {child.grades.map((g: Any, i: number) => (
                             <tr key={i}>
                               <td>{g.title}</td>
                               <td className="tabular">{num(g.score)} / {num(g.max)}</td>
-                              <td className="tabular"><Badge tone={g.pct >= 75 ? "ok" : g.pct >= 50 ? "warn" : "danger"}>{num(g.pct)}٪</Badge></td>
+                              <td className="tabular"><Badge tone={g.pct >= 75 ? "ok" : g.pct >= 50 ? "warn" : "danger"}>{pct(g.pct)}</Badge></td>
                               <td className="tiny">{arDate(g.at)}</td>
                             </tr>
                           ))}
@@ -209,15 +212,15 @@ export default function ParentHome() {
 
               {tab === "homework" && (
                 <Card>
-                  <h2 className="card-title">الواجبات</h2>
-                  {child.homework.length === 0 ? <p className="muted small">مفيش تسليمات لسه.</p> : (
+                  <h2 className="card-title">{L("الواجبات", "Homework")}</h2>
+                  {child.homework.length === 0 ? <p className="muted small">{L("مفيش تسليمات لسه.", "No submissions yet.")}</p> : (
                     <div className="table-wrap">
                       <table className="data-table">
-                        <thead><tr><th>الواجب</th><th>الحالة</th><th>الدرجة</th><th>تاريخ</th></tr></thead>
+                        <thead><tr><th>{L("الواجب", "Homework")}</th><th>{L("الحالة", "Status")}</th><th>{L("الدرجة", "Mark")}</th><th>{L("التاريخ", "Date")}</th></tr></thead>
                         <tbody>
                           {child.homework.map((h: Any, i: number) => (
                             <tr key={i}>
-                              <td>{h.title}{h.late ? <Badge tone="danger">متأخر</Badge> : null}</td>
+                              <td>{h.title}{h.late ? <Badge tone="danger">{L("متأخر", "Late")}</Badge> : null}</td>
                               <td><Badge tone={h.status === "graded" ? "ok" : "warn"}>{h.status === "graded" ? t("pt.graded") : t("pt.pending")}</Badge></td>
                               <td className="tabular">{h.status === "graded" ? `${num(h.mark)}/${num(h.max)}` : "—"}</td>
                               <td className="tiny">{arDate(h.at)}</td>
@@ -232,15 +235,15 @@ export default function ParentHome() {
 
               {tab === "money" && (
                 <Card>
-                  <h2 className="card-title">الاشتراكات والمدفوعات</h2>
+                  <h2 className="card-title">{L("الاشتراكات والمدفوعات", "Subscriptions and payments")}</h2>
                   <div className="kpi-grid">
                     <div className="kpi"><span className="k-label">{t("pt.totalPaid")}</span><span className="k-value tabular">{moneyLabel(child.money.paidTotal)}</span></div>
-                    <div className="kpi"><span className="k-label">فواتير مفتوحة</span><span className="k-value tabular">{num(child.money.open)}</span></div>
+                    <div className="kpi"><span className="k-label">{L("فواتير مفتوحة", "Open invoices")}</span><span className="k-value tabular">{num(child.money.open)}</span></div>
                   </div>
-                  {child.money.invoices.length === 0 ? <p className="muted small" style={{ marginTop: ".6rem" }}>مفيش فواتير.</p> : (
+                  {child.money.invoices.length === 0 ? <p className="muted small" style={{ marginTop: ".6rem" }}>{L("مفيش فواتير.", "No invoices.")}</p> : (
                     <div className="table-wrap" style={{ marginTop: ".6rem" }}>
                       <table className="data-table">
-                        <thead><tr><th>الفاتورة</th><th>المبلغ</th><th>الحالة</th><th>التاريخ</th></tr></thead>
+                        <thead><tr><th>{L("الفاتورة", "Invoice")}</th><th>{L("المبلغ", "Amount")}</th><th>{L("الحالة", "Status")}</th><th>{L("التاريخ", "Date")}</th></tr></thead>
                         <tbody>
                           {child.money.invoices.map((v: Any, i: number) => (
                             <tr key={i}>
@@ -259,8 +262,8 @@ export default function ParentHome() {
 
               {tab === "notes" && (
                 <Card>
-                  <h2 className="card-title">ملاحظات المدرس</h2>
-                  {child.notes.length === 0 ? <p className="muted small">مفيش ملاحظات لسه.</p> : (
+                  <h2 className="card-title">{L("ملاحظات المدرس", "Teacher notes")}</h2>
+                  {child.notes.length === 0 ? <p className="muted small">{L("مفيش ملاحظات لسه.", "No notes yet.")}</p> : (
                     <div className="qa-list">
                       {child.notes.map((n: Any, i: number) => (
                         <div className="qa-item" key={i}>
@@ -275,12 +278,13 @@ export default function ParentHome() {
 
               <Card>
                 <div className="row-between">
-                  <h2 className="card-title">تقرير الأسبوع</h2>
-                  <Button size="sm" variant="ghost" onClick={() => window.print()}>طباعة / PDF</Button>
+                  <h2 className="card-title">{L("تقرير الأسبوع", "Weekly report")}</h2>
+                  <Button size="sm" variant="ghost" onClick={() => window.print()}>{L("طباعة / PDF", "Print / PDF")}</Button>
                 </div>
                 <p className="small muted">
-                  {child.name} — {child.courses.length} كورس، تقدم {num(child.progressAvg)}٪، {child.homework.length} تسليم، {child.attendance.week} حصة الأسبوع ده.
-                  {child.avg !== null ? ` متوسط الدرجات ${num(child.avg)}٪.` : ""}
+                  {locale === "ar"
+                    ? `${child.name} — ${child.courses.length} كورس، تقدم ${num(child.progressAvg)}٪، ${child.homework.length} تسليم، ${child.attendance.week} حصة الأسبوع ده.${child.avg !== null ? ` متوسط الدرجات ${num(child.avg)}٪.` : ""}`
+                    : `${child.name} — ${child.courses.length} courses, ${num(child.progressAvg)}% progress, ${child.homework.length} submissions, ${child.attendance.week} classes this week.${child.avg !== null ? ` Average mark ${num(child.avg)}%.` : ""}`}
                 </p>
               </Card>
 
@@ -291,28 +295,28 @@ export default function ParentHome() {
                 return (
                   <>
                     <Card>
-                      <h2 className="card-title">التقرير التعليمي للأسبوع</h2>
+                      <h2 className="card-title">{L("التقرير التعليمي للأسبوع", "This week\u2019s learning report")}</h2>
                       <div className="grid-3" style={{ marginTop: ".6rem" }}>
-                        <Stat label="دروس أكملها" value={w.lessonsCompleted ?? 0} />
-                        <Stat label="الالتزام بالخطة" value={w.planCommitment != null ? `${w.planCommitment}٪` : "—"} />
-                        <Stat label="واجبات سلّمها" value={w.homeworkSubmitted ?? 0} hint={w.homeworkOverdue ? `${w.homeworkOverdue} متأخر` : undefined} />
-                        <Stat label="امتحانات دخلها" value={w.examsTaken ?? 0} hint={w.avgScore != null ? `متوسط ${w.avgScore}٪` : undefined} />
-                        <Stat label="أيام نشاط" value={`${w.activeDays ?? 0} / ٧`} hint={w.inactiveDays != null && w.inactiveDays >= 3 ? `بقاله ${w.inactiveDays} يوم مش نشط` : undefined} />
-                        <Stat label="حصص مباشرة" value={w.meetingsAttended ?? 0} />
+                        <Stat label={L("دروس أكملها", "Lessons completed")} value={w.lessonsCompleted ?? 0} />
+                        <Stat label={L("الالتزام بالخطة", "Plan commitment")} value={w.planCommitment != null ? pct(w.planCommitment) : "—"} />
+                        <Stat label={L("واجبات سلّمها", "Homework handed in")} value={w.homeworkSubmitted ?? 0} hint={w.homeworkOverdue ? `${w.homeworkOverdue} ${L("متأخر", "late")}` : undefined} />
+                        <Stat label={L("امتحانات دخلها", "Exams taken")} value={w.examsTaken ?? 0} hint={w.avgScore != null ? `${L("متوسط", "Average")} ${pct(w.avgScore)}` : undefined} />
+                        <Stat label={L("أيام نشاط", "Active days")} value={`${w.activeDays ?? 0} / ${locale === "ar" ? "٧" : "7"}`} hint={w.inactiveDays != null && w.inactiveDays >= 3 ? `${L("بقاله", "Inactive for")} ${w.inactiveDays} ${L("يوم مش نشط", "days")}` : undefined} />
+                        <Stat label={L("حصص مباشرة", "Live classes")} value={w.meetingsAttended ?? 0} />
                       </div>
                     </Card>
 
                     {(r.comparison || []).length > 0 && (
                       <Card>
-                        <h2 className="card-title">مقارنة بأدائه هو (مش بالطلاب التانيين)</h2>
+                        <h2 className="card-title">{L("مقارنة بأدائه هو (مش بالطلاب التانيين)", "Compared with his own past (not with other students)")}</h2>
                         <div className="stack-sm" style={{ marginTop: ".6rem" }}>
                           {(r.comparison || []).map((c: Any) => (
                             <div key={c.label} className="row-between small">
                               <span>{c.label}</span>
                               <span className="row" style={{ gap: ".4rem" }}>
                                 <strong>{c.now ?? "—"}</strong>
-                                <span className="tiny muted">قبل: {c.before ?? "—"}</span>
-                                {c.change != null && <Badge tone={c.change >= 0 ? "ok" : "warn"}>{c.change >= 0 ? "+" : ""}{c.change}٪</Badge>}
+                                <span className="tiny muted">{L("قبل:", "Before:")} {c.before ?? "—"}</span>
+                                {c.change != null && <Badge tone={c.change >= 0 ? "ok" : "warn"}>{c.change >= 0 ? "+" : ""}{locale === "ar" ? `${c.change}٪` : `${c.change}%`}</Badge>}
                               </span>
                             </div>
                           ))}
@@ -321,21 +325,21 @@ export default function ParentHome() {
                     )}
 
                     <Card>
-                      <h2 className="card-title">ما الذي يمكنني فعله لمساعدة ابني؟</h2>
+                      <h2 className="card-title">{L("ما الذي يمكنني فعله لمساعدة ابني؟", "What can I do to help my child?")}</h2>
                       <div className="stack-sm" style={{ marginTop: ".5rem" }}>
                         {(r.recommendations || []).map((rec: string) => <div key={rec} className="small">• {rec}</div>)}
                       </div>
                     </Card>
 
                     <Card>
-                      <h2 className="card-title">خطة الأسبوع الجاي</h2>
+                      <h2 className="card-title">{L("خطة الأسبوع الجاي", "Next week\u2019s plan")}</h2>
                       <div className="stack-sm" style={{ marginTop: ".5rem" }}>
-                        {(r.nextWeek?.upcomingExams || []).length > 0 && <div className="small"><strong>امتحانات قادمة:</strong> {(r.nextWeek.upcomingExams || []).map((x: Any) => x.title).join(" • ")}</div>}
-                        {(r.nextWeek?.upcomingAssignments || []).length > 0 && <div className="small"><strong>واجبات مطلوبة:</strong> {(r.nextWeek.upcomingAssignments || []).map((x: Any) => x.title).join(" • ")}</div>}
-                        {(r.nextWeek?.nextLessons || []).length > 0 && <div className="small"><strong>دروس مطلوب يكملها:</strong> {(r.nextWeek.nextLessons || []).map((x: Any) => x.title).join(" • ")}</div>}
-                        {(r.mastery?.needReview || []).length > 0 && <div className="small"><strong>موضوعات تحتاج مراجعة:</strong> {(r.mastery.needReview || []).join(" • ")}</div>}
-                        {(r.mastery?.mastered || []).length > 0 && <div className="small"><strong>موضوعات أتقنها:</strong> {(r.mastery.mastered || []).join(" • ")}</div>}
-                        {(r.nextWeek?.teacherNotes || []).length > 0 && <div className="small"><strong>ملاحظات المدرس:</strong> {(r.nextWeek.teacherNotes || []).map((n: Any) => n.body).join(" • ")}</div>}
+                        {(r.nextWeek?.upcomingExams || []).length > 0 && <div className="small"><strong>{L("امتحانات قادمة:", "Upcoming exams:")}</strong> {(r.nextWeek.upcomingExams || []).map((x: Any) => x.title).join(" • ")}</div>}
+                        {(r.nextWeek?.upcomingAssignments || []).length > 0 && <div className="small"><strong>{L("واجبات مطلوبة:", "Homework due:")}</strong> {(r.nextWeek.upcomingAssignments || []).map((x: Any) => x.title).join(" • ")}</div>}
+                        {(r.nextWeek?.nextLessons || []).length > 0 && <div className="small"><strong>{L("دروس مطلوب يكملها:", "Lessons to finish:")}</strong> {(r.nextWeek.nextLessons || []).map((x: Any) => x.title).join(" • ")}</div>}
+                        {(r.mastery?.needReview || []).length > 0 && <div className="small"><strong>{L("موضوعات تحتاج مراجعة:", "Topics to review:")}</strong> {(r.mastery.needReview || []).join(" • ")}</div>}
+                        {(r.mastery?.mastered || []).length > 0 && <div className="small"><strong>{L("موضوعات أتقنها:", "Topics mastered:")}</strong> {(r.mastery.mastered || []).join(" • ")}</div>}
+                        {(r.nextWeek?.teacherNotes || []).length > 0 && <div className="small"><strong>{L("ملاحظات المدرس:", "Teacher notes:")}</strong> {(r.nextWeek.teacherNotes || []).map((n: Any) => n.body).join(" • ")}</div>}
                       </div>
                     </Card>
                   </>

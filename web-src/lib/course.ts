@@ -153,7 +153,8 @@ export function labelEn(ar: string): string {
 export function priceLabel(course: Course, locale = "ar"): string {
   const p = finalPrice(course);
   if (p <= 0) return locale === "ar" ? "مجاني" : "Free";
-  const sym = CURRENCY_SYMBOL[course.currency || "EGP"] || "";
+  const cur = course.currency || "EGP";
+  const sym = cur === "EGP" ? (locale === "ar" ? "ج.م" : "EGP") : (CURRENCY_SYMBOL[cur] || cur);
   return `${new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-GB", { maximumFractionDigits: 2 }).format(p)} ${sym}`;
 }
 

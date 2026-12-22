@@ -206,7 +206,7 @@ export default function MePage() {
             <Stat label={t("me.children")} value={num(children.length)} hint="متابعة كاملة" accent />
             <Stat label="اشتراكاتهم" value={num(enrollments.length)} hint="كل الكورسات" />
             <Stat label={t("me.avg")} value={percent(avg)} hint={`${num(submitted.length)} ${t("me.examsTaken")}`} />
-            <Stat label={t("me.due")} value={`${moneyLabel(openInvoices.reduce((n, i) => n + Number(i.amount || 0), 0))}م`} hint={`${num(openInvoices.length)} ${t("me.openInvoices")}`} />
+            <Stat label={t("me.due")} value={`${moneyLabel(openInvoices.reduce((n, i) => n + Number(i.amount || 0), 0))}`} hint={`${num(openInvoices.length)} ${t("me.openInvoices")}`} />
           </div>
           <Card>
             <div className="row-between" style={{ marginBottom: ".6rem" }}>
@@ -241,7 +241,7 @@ export default function MePage() {
             <Stat label={t("me.level")} value={num(profile?.profile?.level || 1)} hint={`${num(profile?.profile?.xp || 0)} نقطة XP`} accent />
             <Stat label={t("me.avg")} value={percent(profile?.profile?.avgScore ?? avg)} hint={`${num(submitted.length)} ${t("me.examsTaken")}`} />
             <Stat label={t("me.myCourses")} value={num(rows.length)} hint={`${num(rows.filter((r) => r.enr.paid).length)} ${t("me.paid")}`} />
-            <Stat label={t("me.due")} value={`${moneyLabel(openInvoices.reduce((n, i) => n + Number(i.amount || 0), 0))}م`} hint={`${num(openInvoices.length)} ${t("me.openInvoices")}`} />
+            <Stat label={t("me.due")} value={`${moneyLabel(openInvoices.reduce((n, i) => n + Number(i.amount || 0), 0))}`} hint={`${num(openInvoices.length)} ${t("me.openInvoices")}`} />
           </div>
 
           <Tabs<Tab>
@@ -454,7 +454,7 @@ export default function MePage() {
               )}
               {paidInvoices.length > 0 && (
                 <p className="tiny muted" style={{ marginTop: ".6rem" }}>
-                  إجمالي المدفوع: {moneyLabel(paidInvoices.reduce((n, i) => n + Number(i.amount || 0), 0))}م
+                  {L("إجمالي المدفوع:", "Total paid:")} {moneyLabel(paidInvoices.reduce((n, i) => n + Number(i.amount || 0), 0))}
                 </p>
               )}
             </Card>

@@ -50,7 +50,8 @@ export function arDateTime(value: any): string {
 }
 
 export function percent(n: any): string {
-  return `${num(Math.round(Number(n || 0)))}٪`;
+  const sign = currentLocale() === "en-GB" ? "%" : "٪";
+  return `${num(Math.round(Number(n || 0)))}${sign}`;
 }
 
 export function minutesLabel(sec: any): string {

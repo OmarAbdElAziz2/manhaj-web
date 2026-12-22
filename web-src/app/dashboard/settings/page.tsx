@@ -223,7 +223,7 @@ export default function SettingsPage() {
               <Input value={form.meetingDomain} onChange={(e) => setForm({ ...form, meetingDomain: e.target.value })} placeholder="meet.ffmuc.net" dir="ltr" />
             </Field>
             <div className="form-actions">
-              <Button type="submit" disabled={saving}>{saving ? "بيحفظ…" : "حفظ الإعدادات"}</Button>
+              <Button type="submit" disabled={saving}>{saving ? L("بيحفظ…", "Saving…") : L("حفظ الإعدادات", "Save the settings")}</Button>
               <Link href="/dashboard/builder/" className="btn btn-ghost btn-sm">{L("باني الموقع", "Site builder")}</Link>
             </div>
           </form>
@@ -256,7 +256,7 @@ export default function SettingsPage() {
                 <Input value={brand.tagline} onChange={(e) => setBrand({ ...brand, tagline: e.target.value })} placeholder={L("تعليم يفهمك — شرح مبسّط ومتابعة", "Teaching that gets you — simple explanations and follow-up")} />
               </Field>
               <div className="form-actions">
-                <Button onClick={saveBrand} disabled={brandBusy}>{brandBusy ? "بيحفظ…" : "حفظ الهوية"}</Button>
+                <Button onClick={saveBrand} disabled={brandBusy}>{brandBusy ? L("بيحفظ…", "Saving…") : L("حفظ الهوية", "Save the branding")}</Button>
                 <Link href="/dashboard/site/" className="btn btn-ghost btn-sm">{L("محرر الموقع", "Site editor")}</Link>
               </div>
             </div>
@@ -287,7 +287,7 @@ export default function SettingsPage() {
                         <td>
                           {!s.revoked && (
                             <Button size="sm" variant="danger" disabled={revoking === String(s.id)} onClick={() => revoke(String(s.id))}>
-                              {revoking === String(s.id) ? "…" : "إنهاء"}
+                              {revoking === String(s.id) ? "…" : L("إنهاء", "End")}
                             </Button>
                           )}
                         </td>
