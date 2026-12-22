@@ -265,7 +265,7 @@ function ContestsInner() {
           <Card style={{ marginBottom: ".8rem" }}>
             <h2 className="card-title">اكتب كود الأكاديمية</h2>
             <p className="card-sub" style={{ marginBottom: ".6rem" }}>
-              المسابقات العامة بتتعرض بكود الأكاديمية. لو عندك حساب، سجّل دخولك وهتلاقي مسابقات أكاديميتك تلقائيًا.
+              {L("المسابقات العامة بتتعرض بكود الأكاديمية. لو عندك حساب، سجّل دخولك وهتلاقي مسابقات أكاديميتك تلقائيًا.", "Public contests are shown by academy code. If you have an account, sign in and your academy\u2019s contests appear automatically.")}
             </p>
             <form
               className="row"
