@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { api, errorMessage, getStoredAuth } from "@/lib/api";
+import { api, errorMessage, getStoredAuth, BASE_PATH } from "@/lib/api";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notice } from "@/components/ui";
 import { num } from "@/lib/format";
 import { CURRENCY_SYMBOL, KIND_ICON, KIND_LABEL, Lesson, lessonDuration } from "@/lib/course";
@@ -55,38 +55,39 @@ export default function CoursePage() {
   const lessonCount = treeCount || flatLessons.length;
   const freeCount = treeCount ? treeFree : flatLessons.filter((l) => l?.free).length;
 
+  const COUPON_ERRORS: Record<string, string> = {
+    COUPON_INVALID: "الكوبون مش صحيح.",
+    COUPON_EXPIRED: "الكوبون انتهت مدته.",
+    COUPON_LIMIT_REACHED: "الكوبون خلص عدد مرات استخدامه.",
+    COUPON_WRONG_COURSE: "الكوبون مش متاح للكورس ده.",
+  };
+
   const enroll = async () => {
     setBusy(true);
     setErr("");
     setMsg("");
     try {
-      const res = await api<Any>("/enrollments", { method: "POST", body: { courseId: id } });
       const price = Number(course?.price || 0);
-      if (price > 0) {
-        await api("/payments/intent", { method: "POST", body: { courseId: id, method: "instapay" } });
-        setMsg("تم إنشاء طلب الدفع — الأكاديمية هتأكد التحويل وتفتح الكورس. الدروس المجانية مفتوحة حالًا.");
-      } else {
+      if (price <= 0) {
+        await api("/enrollments", { method: "POST", body: { courseId: id } });
         setMsg("اتسجلت في الكورس ✓ — تقدر تبدأ فورًا.");
+        setEnrolled(true);
+        await load();
+        return;
       }
-      setEnrolled(true);
-      await load();
+      // مفتاح تكرار لكل محاولة: نفس الضغطة مايعملش عمليتين
+      const key = `course:${id}:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
+      const res = await api<Any>("/payments/intent", {
+        method: "POST",
+        body: { kind: "course", courseId: id, couponCode: coupon.trim() || undefined, idempotencyKey: key },
+      });
+      if (res?.checkoutUrl) { window.location.href = res.checkoutUrl; return; }
+      const intentId = res?.intent?._id || res?.intent?.id;
+      if (intentId) { window.location.href = `${BASE_PATH}/pay/?i=${intentId}`; return; }
+      setMsg("اتعمل طلب الدفع — كمّله من صفحة الدفع.");
     } catch (e: any) {
-      setErr(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const redeem = async () => {
-    if (!coupon.trim()) return;
-    setBusy(true);
-    try {
-      await api("/coupons/redeem", { method: "POST", body: { code: coupon.trim(), courseId: id } });
-      setMsg("الكوبون اتقبل ✓ — الكورس مفتوح.");
-      setCoupon("");
-      await load();
-    } catch (e: any) {
-      setErr(errorMessage(e));
+      const code = String(e?.message || "");
+      setErr(COUPON_ERRORS[code] || errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -153,12 +154,9 @@ export default function CoursePage() {
                   {busy ? "لحظة…" : price > 0 ? "اطلب الاشتراك" : "اشترك مجانًا"}
                 </Button>
                 {price > 0 && (
-                  <>
-                    <Field label="عندك كوبون؟">
-                      <Input value={coupon} onChange={(e) => setCoupon(e.target.value)} placeholder="كود الخصم" />
-                    </Field>
-                    <Button variant="ghost" size="sm" className="btn-block" onClick={redeem} disabled={busy || !coupon.trim()}>استخدم الكوبون</Button>
-                  </>
+                  <Field label="عندك كوبون؟" hint="بيتخصم من المبلغ على صفحة الدفع">
+                    <Input value={coupon} onChange={(e) => setCoupon(e.target.value)} placeholder="كود الخصم" />
+                  </Field>
                 )}
               </>
             )}
