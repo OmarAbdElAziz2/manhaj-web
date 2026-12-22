@@ -112,7 +112,7 @@ export default function LearnHome() {
               <div className="stack">
                 {enrolled.map(({ course, enrollment }) => {
                   const nl = nextLesson(course, enrollment);
-                  const refunded = !!enrollment.refundedAt;
+                  const refunded = !!enrollment.refunded || !!enrollment.refundedAt;
                   const paid = !refunded && (enrollment.paid === true || (enrollment.paidTotal ?? 0) > 0);
                   return (
                     <div className="list-item" key={course._id}>
