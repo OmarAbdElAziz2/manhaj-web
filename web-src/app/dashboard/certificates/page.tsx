@@ -356,28 +356,28 @@ export default function CertificatesPage() {
 
       <Card>
         <div className="row-between" style={{ marginBottom: ".5rem" }}>
-          <h3 style={{ margin: 0 }}>الشهادات الصادرة ({num(certs.length)})</h3>
+          <h3 style={{ margin: 0 }}>{L("الشهادات الصادرة", "Issued certificates")} ({num(certs.length)})</h3>
           {certs.length > 0 && (
             <Button size="sm" onClick={() => downloadPdf("/certificates/pdf", `شهادات-${new Date().toISOString().slice(0, 10)}.pdf`, setBusy)} disabled={busy === "pdf"}>
-              {busy === "pdf" ? "بينزّل…" : "نزّل الكل PDF"}
+              {busy === "pdf" ? L("بينزّل…", "Downloading…") : L("نزّل الكل PDF", "Download all as PDF")}
             </Button>
           )}
         </div>
-        {certs.length === 0 ? <EmptyState title="مفيش شهادات لسه" /> : (
+        {certs.length === 0 ? <EmptyState title={L("مفيش شهادات لسه", "No certificates yet")} /> : (
           <div className="table-wrap">
             <table className="table">
-              <thead><tr><th>الطالب</th><th>الشهادة</th><th>الكورس</th><th>الرقم</th><th>التاريخ</th><th></th></tr></thead>
+              <thead><tr><th>{L("الطالب", "Student")}</th><th>{L("الشهادة", "Certificate")}</th><th>{L("الكورس", "Course")}</th><th>{L("الرقم", "Serial")}</th><th>{L("التاريخ", "Date")}</th><th></th></tr></thead>
               <tbody>
                 {certs.map((c) => (
                   <tr key={c.id}>
                     <td className="small bold">{c.studentName}</td>
-                    <td className="small">{c.title}<div className="tiny muted">{c.template?.name || "—"}</div></td>
+                    <td className="small">{c.title}<div className="tiny muted">{c.template?.name ? L(c.template.name, c.template.nameEn || c.template.name) : "—"}</div></td>
                     <td className="small">{c.courseTitle || "—"}</td>
                     <td className="tiny" dir="ltr">{c.serial}</td>
                     <td className="tiny muted">{c.issuedAt ? arDate(c.issuedAt) : "—"}</td>
                     <td>
                       <div className="row" style={{ gap: ".3rem" }}>
-                        <Button size="sm" variant="ghost" onClick={() => openPreview(c.id)}>عرض</Button>
+                        <Button size="sm" variant="ghost" onClick={() => openPreview(c.id)}>{L("عرض", "View")}</Button>
                         <Button size="sm" onClick={() => downloadPdf(`/certificates/${c.id}/pdf`, `شهادة-${c.serial}.pdf`, setBusy)} disabled={busy === "pdf"}>
                           {busy === "pdf" ? "بينزّل…" : "PDF"}
                         </Button>
@@ -404,10 +404,10 @@ export default function CertificatesPage() {
             <div className="row-between" style={{ marginBottom: ".6rem" }}>
               <div className="row" style={{ gap: ".4rem" }}>
                 <Button onClick={() => preview?.id && downloadPdf(`/certificates/${preview.id}/pdf`, `شهادة-${preview.serial}.pdf`, setBusy)} disabled={busy === "pdf"}>
-                  {busy === "pdf" ? "بينزّل…" : "نزّل PDF"}
+                  {busy === "pdf" ? L("بينزّل…", "Downloading…") : L("نزّل PDF", "Download PDF")}
                 </Button>
-                <Button variant="ghost" onClick={() => window.print()}>طباعة</Button>
-                <Button variant="ghost" onClick={() => setPreview(null)}>إغلاق</Button>
+                <Button variant="ghost" onClick={() => window.print()}>{L("طباعة", "Print")}</Button>
+                <Button variant="ghost" onClick={() => setPreview(null)}>{L("إغلاق", "Close")}</Button>
               </div>
               <span className="small" style={{ color: "#fff" }} dir="ltr">{preview.serial}</span>
             </div>

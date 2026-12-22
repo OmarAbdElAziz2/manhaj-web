@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage, fieldError, newIdempotencyKey } from "@/lib/api";
-import { LEDGER_TYPE_LABEL, PAYMENT_STATUS_LABEL, PAYOUT_STATUS_LABEL, arDate, arDateTime, money, moneyLabel, num } from "@/lib/format";
+import { LEDGER_TYPE_LABEL, LEDGER_TYPE_LABEL_EN, PAYMENT_STATUS_LABEL, PAYOUT_STATUS_LABEL, arDate, arDateTime, money, moneyLabel, num } from "@/lib/format";
 import {
   Badge,
   Button,
@@ -395,7 +395,7 @@ export default function MoneyPage() {
                       {entries.map((en) => (
                         <tr key={String(en._id)}>
                           <td className="small muted">{arDateTime(en.at || en.createdAt)}</td>
-                          <td><Badge tone={en.type === "sale" ? "ok" : en.type === "commission" || en.type === "payout" ? "warn" : "default"}>{LEDGER_TYPE_LABEL[en.type] || en.type}</Badge></td>
+                          <td><Badge tone={en.type === "sale" ? "ok" : en.type === "commission" || en.type === "payout" ? "warn" : "default"}>{(locale === "ar" ? LEDGER_TYPE_LABEL[en.type] : LEDGER_TYPE_LABEL_EN[en.type]) || en.type}</Badge></td>
                           <td className={`tabular bold ${Number(en.amountEgp) < 0 ? "muted" : "ok"}`} style={Number(en.amountEgp) < 0 ? undefined : { color: "var(--ok)" }}>
                             {Number(en.amountEgp) < 0 ? "−" : "+"}{moneyLabel(Math.abs(Number(en.amountEgp || 0)))}م
                           </td>

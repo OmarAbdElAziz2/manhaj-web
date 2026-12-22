@@ -114,6 +114,13 @@ export const LEDGER_TYPE_LABEL: Record<string, string> = {
   refund: "مرتجع",
   adjustment: "تسوية",
 };
+export const LEDGER_TYPE_LABEL_EN: Record<string, string> = {
+  sale: "Sale",
+  commission: "Commission",
+  payout: "Transfer",
+  refund: "Refund",
+  adjustment: "Adjustment",
+};
 
 export const ENROLLMENT_STATUS_LABEL: Record<string, string> = {
   due: "مستحق",
