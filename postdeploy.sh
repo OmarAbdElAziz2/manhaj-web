@@ -1,7 +1,8 @@
 #!/bin/sh
 # 404 fallback: /s/<slug>/... -> /s/?t=<slug>  (static export can't prerender every tenant)
 set -e
-f=/tmp/manhaj-web/docs/404.html
+# مسار docs نسبة للسكريبت (يشتغل محليًا وعلى GitHub Actions)
+f="${1:-$(dirname "$0")/docs/404.html}"
 python3 - "$f" <<'PY'
 import sys
 p=sys.argv[1]
