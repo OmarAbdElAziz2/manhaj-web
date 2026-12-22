@@ -6,6 +6,7 @@ import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage, fieldError } from "@/lib/api";
 import { arDateTime, num, THEMES } from "@/lib/format";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notice, PageHeader, Select, Stat } from "@/components/ui";
+import { useT } from "@/lib/i18n/provider";
 import { Guard } from "@/components/Guard";
 
 const KINDS = [
@@ -15,6 +16,8 @@ const KINDS = [
 ];
 
 export default function SettingsPage() {
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
   const { ready, authed, denied } = useRequireAuth(["teacher"]);
   const [tenant, setTenant] = useState<any>(null);
   const [sessions, setSessions] = useState<any[]>([]);
@@ -161,7 +164,7 @@ export default function SettingsPage() {
   if (loading) return <Loading text="بجيب الإعدادات…" />;
   if (error) return <ErrorBox message={errorMessage(error)} onRetry={load} />;
   if (!tenant) {
-    return <EmptyState title="مفيش أكاديمية مرتبطة بالحساب" action={<Link href="/auth/" className="btn btn-primary btn-sm">تسجيل الدخول</Link>}>الإعدادات دي متاحة لحساب مدرس تابع لأكاديمية.</EmptyState>;
+    return <EmptyState title={L("مفيش أكاديمية مرتبطة بالحساب", "No academy is linked to this account")} action={<Link href="/auth/" className="btn btn-primary btn-sm">{L("تسجيل الدخول", "Sign in")}</Link>}>{L("الإعدادات دي متاحة لحساب مدرس تابع لأكاديمية.", "These settings are for a teacher account that belongs to an academy.")}</EmptyState>;
   }
 
   const activeSessions = sessions.filter((s) => !s.revoked).length;
@@ -169,69 +172,69 @@ export default function SettingsPage() {
   return (
     <div className="stack">
       <PageHeader
-        title="الإعدادات"
+        title={L("الإعدادات", "Settings")}
         subtitle={`${tenant.name || "أكاديمية"} · ${tenant.slug || ""}.minhaj.app`}
-        actions={<Button variant="ghost" onClick={load}>تحديث</Button>}
+        actions={<Button variant="ghost" onClick={load}>{L("تحديث", "Refresh")}</Button>}
       />
 
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
 
       <div className="stat-grid">
-        <Stat label="الباقة" value={<Badge tone="brand">{tenant.plan || "trial"}</Badge>} hint={tenant.status || "trial"} accent />
-        <Stat label="حد الطلاب" value={num(tenant.limits?.students ?? 0)} hint="حسب الباقة" />
-        <Stat label="حد الكورسات" value={num(tenant.limits?.courses ?? 0)} hint="كورسات منشورة ومسودات" />
-        <Stat label="الجلسات النشطة" value={`${num(activeSessions)} / ${num(sessionLimit)}`} hint="أجهزة مسجلة لحسابك" />
+        <Stat label={L("الباقة", "Plan")} value={<Badge tone="brand">{tenant.plan || "trial"}</Badge>} hint={tenant.status || "trial"} accent />
+        <Stat label={L("حد الطلاب", "Student limit")} value={num(tenant.limits?.students ?? 0)} hint={L("حسب الباقة", "according to the plan")} />
+        <Stat label={L("حد الكورسات", "Course limit")} value={num(tenant.limits?.courses ?? 0)} hint={L("كورسات منشورة ومسودات", "published courses and drafts")} />
+        <Stat label={L("الجلسات النشطة", "Active sessions")} value={`${num(activeSessions)} / ${num(sessionLimit)}`} hint={L("أجهزة مسجلة لحسابك", "devices signed in to your account")} />
       </div>
 
       <div className="grid-2" style={{ alignItems: "start" }}>
         <Card>
-          <h2 className="card-title">بيانات الأكاديمية</h2>
-          <p className="card-sub" style={{ marginBottom: ".8rem" }}>الاسم والقوالب والألوان بتتحفظ على السيرفر وتظهر في كل الصفحات.</p>
+          <h2 className="card-title">{L("بيانات الأكاديمية", "Academy details")}</h2>
+          <p className="card-sub" style={{ marginBottom: ".8rem" }}>{L("الاسم والقوالب والألوان بتتحفظ على السيرفر وتظهر في كل الصفحات.", "The name, the templates and the colours are saved on the server and show on every page.")}</p>
           <form onSubmit={save} className="stack-sm">
-            <Field label="اسم الأكاديمية" error={fieldError(formError, "name")}>
-              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="أكاديمية النور" required />
+            <Field label={L("اسم الأكاديمية", "Academy name")} error={fieldError(formError, "name")}>
+              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={L("أكاديمية النور", "Al-Nour academy")} required />
             </Field>
             <div className="form-grid">
-              <Field label="نوع الأكاديمية" error={fieldError(formError, "kind")}>
+              <Field label={L("نوع الأكاديمية", "Academy type")} error={fieldError(formError, "kind")}>
                 <Select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}>
                   {KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
                 </Select>
               </Field>
-              <Field label="القالب" error={fieldError(formError, "theme")}>
+              <Field label={L("القالب", "Template")} error={fieldError(formError, "theme")}>
                 <Select value={form.theme} onChange={(e) => setForm({ ...form, theme: e.target.value })}>
                   {THEMES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                 </Select>
               </Field>
-              <Field label="لون الهوية" error={fieldError(formError, "brandColor")}>
+              <Field label={L("لون الهوية", "Brand colour")} error={fieldError(formError, "brandColor")}>
                 <div className="row">
-                  <input type="color" value={form.brandColor} onChange={(e) => setForm({ ...form, brandColor: e.target.value })} style={{ width: 46, height: 38, border: "1px solid var(--line)", borderRadius: 10 }} aria-label="لون الهوية" />
+                  <input type="color" value={form.brandColor} onChange={(e) => setForm({ ...form, brandColor: e.target.value })} style={{ width: 46, height: 38, border: "1px solid var(--line)", borderRadius: 10 }} aria-label={L("لون الهوية", "Brand colour")} />
                   <Input value={form.brandColor} onChange={(e) => setForm({ ...form, brandColor: e.target.value })} dir="ltr" style={{ flex: 1 }} />
                 </div>
               </Field>
-              <Field label="لون التمييز" error={fieldError(formError, "accentColor")}>
+              <Field label={L("لون التمييز", "Accent colour")} error={fieldError(formError, "accentColor")}>
                 <div className="row">
-                  <input type="color" value={form.accentColor} onChange={(e) => setForm({ ...form, accentColor: e.target.value })} style={{ width: 46, height: 38, border: "1px solid var(--line)", borderRadius: 10 }} aria-label="لون التمييز" />
+                  <input type="color" value={form.accentColor} onChange={(e) => setForm({ ...form, accentColor: e.target.value })} style={{ width: 46, height: 38, border: "1px solid var(--line)", borderRadius: 10 }} aria-label={L("لون التمييز", "Accent colour")} />
                   <Input value={form.accentColor} onChange={(e) => setForm({ ...form, accentColor: e.target.value })} dir="ltr" style={{ flex: 1 }} />
                 </div>
               </Field>
             </div>
-            <Field label="سيرفر الحصص المباشرة" hint="سيبها فاضية لسيرفر منهاج العام (بيفتح من غير تسجيل). لو عندك حساب موديريتور على سيرفر تاني، اكتب اسمه هنا — مثال: meet.jit.si" error={fieldError(formError, "meetingDomain")}>
+            <Field label={L("سيرفر الحصص المباشرة", "Live classes server")} hint={L("سيبها فاضية لسيرفر منهاج العام (بيفتح من غير تسجيل). لو عندك حساب موديريتور على سيرفر تاني، اكتب اسمه هنا — مثال: meet.jit.si", "Leave it empty for the shared Manhaj server (it opens with no sign-in). If you have a moderator account on another server, write its name here — for example meet.jit.si")} error={fieldError(formError, "meetingDomain")}>
               <Input value={form.meetingDomain} onChange={(e) => setForm({ ...form, meetingDomain: e.target.value })} placeholder="meet.ffmuc.net" dir="ltr" />
             </Field>
             <div className="form-actions">
               <Button type="submit" disabled={saving}>{saving ? "بيحفظ…" : "حفظ الإعدادات"}</Button>
-              <Link href="/dashboard/builder/" className="btn btn-ghost btn-sm">باني الموقع</Link>
+              <Link href="/dashboard/builder/" className="btn btn-ghost btn-sm">{L("باني الموقع", "Site builder")}</Link>
             </div>
           </form>
         </Card>
 
         <div className="stack">
           <Card>
-            <h2 className="card-title">هوية المنصة</h2>
-            <p className="card-sub" style={{ marginBottom: ".8rem" }}>اللوجو والاسم والشعار اللي بيظهروا في موقعك وصفحات طلابك.</p>
+            <h2 className="card-title">{L("هوية المنصة", "Platform identity")}</h2>
+            <p className="card-sub" style={{ marginBottom: ".8rem" }}>{L("اللوجو والاسم والشعار اللي بيظهروا في موقعك وصفحات طلابك.", "The logo, the name and the slogan that show on your site and your students\u2019 pages.")}</p>
             {brandMsg && <Notice>{brandMsg}</Notice>}
             <div className="stack-sm">
-              <Field label="اللوجو" hint="صورة مربعة أو أفقية، أقل من ٣٠٠ كيلوبايت">
+              <Field label={L("اللوجو", "Logo")} hint={L("صورة مربعة أو أفقية، أقل من ٣٠٠ كيلوبايت", "a square or wide image, under 300 KB")}>
                 <div className="row" style={{ gap: ".5rem", alignItems: "center" }}>
                   {brand.logoUrl ? (
                     <img src={brand.logoUrl} alt="اللوجو" style={{ height: 44, width: "auto", borderRadius: 10, border: "1px solid var(--line)" }} />
@@ -242,37 +245,37 @@ export default function SettingsPage() {
                     اختار صورة
                     <input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" style={{ display: "none" }} onChange={(e) => pickLogo(e.target.files?.[0] || null)} />
                   </label>
-                  {brand.logoUrl && <Button size="sm" variant="ghost" onClick={() => setBrand({ ...brand, logoUrl: "" })}>شيل اللوجو</Button>}
+                  {brand.logoUrl && <Button size="sm" variant="ghost" onClick={() => setBrand({ ...brand, logoUrl: "" })}>{L("شيل اللوجو", "Remove the logo")}</Button>}
                 </div>
               </Field>
-              <Field label="حرف/رمز اللوجو" hint="بيظهر لو مفيش صورة">
+              <Field label={L("حرف/رمز اللوجو", "Logo letter or symbol")} hint={L("بيظهر لو مفيش صورة", "it shows when there is no image")}>
                 <Input value={brand.logoText} onChange={(e) => setBrand({ ...brand, logoText: e.target.value.slice(0, 3) })} placeholder="م" />
               </Field>
-              <Field label="شعار المنصة (جملة قصيرة)">
-                <Input value={brand.tagline} onChange={(e) => setBrand({ ...brand, tagline: e.target.value })} placeholder="تعليم يفهمك — شرح مبسّط ومتابعة" />
+              <Field label={L("شعار المنصة (جملة قصيرة)", "The slogan (a short line)")}>
+                <Input value={brand.tagline} onChange={(e) => setBrand({ ...brand, tagline: e.target.value })} placeholder={L("تعليم يفهمك — شرح مبسّط ومتابعة", "Teaching that gets you — simple explanations and follow-up")} />
               </Field>
               <div className="form-actions">
                 <Button onClick={saveBrand} disabled={brandBusy}>{brandBusy ? "بيحفظ…" : "حفظ الهوية"}</Button>
-                <Link href="/dashboard/site/" className="btn btn-ghost btn-sm">محرر الموقع</Link>
+                <Link href="/dashboard/site/" className="btn btn-ghost btn-sm">{L("محرر الموقع", "Site editor")}</Link>
               </div>
             </div>
           </Card>
 
           <Card>
             <div className="row-between" style={{ marginBottom: ".6rem" }}>
-              <h2 className="section-title">الأجهزة والجلسات</h2>
+              <h2 className="section-title">{L("الأجهزة والجلسات", "Devices and sessions")}</h2>
               <Badge>{num(activeSessions)} نشطة</Badge>
             </div>
             <p className="small muted" style={{ marginBottom: ".6rem" }}>
               حسابك بيسمح بـ {num(sessionLimit)} جلسات متزامنة. لو دخلت من جهاز زيادة، الأقدم بيخرج تلقائيًا.
             </p>
             {sessions.length === 0 ? (
-              <EmptyState title="مفيش جلسات مسجلة">الجلسات هتظهر هنا بعد أول دخول من المتصفح.</EmptyState>
+              <EmptyState title={L("مفيش جلسات مسجلة", "No sessions recorded")}>{L("الجلسات هتظهر هنا بعد أول دخول من المتصفح.", "Sessions show here after the first sign-in from a browser.")}</EmptyState>
             ) : (
               <div className="table-wrap">
                 <table className="table" style={{ minWidth: 420 }}>
                   <thead>
-                    <tr><th>التاريخ</th><th>المتصفح</th><th>الحالة</th><th></th></tr>
+                    <tr><th>{L("التاريخ", "Date")}</th><th>{L("المتصفح", "Browser")}</th><th>{L("الحالة", "Status")}</th><th></th></tr>
                   </thead>
                   <tbody>
                     {sessions.map((s) => (
@@ -296,15 +299,15 @@ export default function SettingsPage() {
           </Card>
 
           <Card>
-            <h2 className="section-title">إنهاء جلسات مستخدم</h2>
+            <h2 className="section-title">{L("إنهاء جلسات مستخدم", "End a user\u2019s sessions")}</h2>
             <p className="small muted" style={{ marginBottom: ".6rem" }}>
               لو جهاز طالب ضاع أو حسابه اتسرّب، اختاره هنا وأنهِ كل جلساته النشطة. الخروج العادي بيلغي الجلسة الحالية بس؛
               الزرار ده بيلغي كل الأجهزة مرة واحدة، ومش رجوع فيه.
             </p>
             <div className="row" style={{ gap: ".5rem", flexWrap: "wrap", alignItems: "flex-end" }}>
-              <Field label="المستخدم">
+              <Field label={L("المستخدم", "User")}>
                 <Select value={targetUser} onChange={(e) => { setTargetUser(e.target.value); setConfirmAll(false); setAllMsg(null); }}>
-                  <option value="">اختار طالب…</option>
+                  <option value="">{L("اختار طالب…", "Pick a student…")}</option>
                   {students.map((st) => (
                     <option key={String(st._id)} value={String(st.userId || st.id || st._id)}>{st.name}</option>
                   ))}
@@ -322,7 +325,7 @@ export default function SettingsPage() {
                   <Button variant="danger" disabled={allBusy} onClick={revokeAll}>
                     {allBusy ? "…" : "أيوه، أنهِ الكل"}
                   </Button>
-                  <Button variant="ghost" onClick={() => setConfirmAll(false)}>إلغاء</Button>
+                  <Button variant="ghost" onClick={() => setConfirmAll(false)}>{L("إلغاء", "Cancel")}</Button>
                 </div>
               )}
             </div>
@@ -330,12 +333,12 @@ export default function SettingsPage() {
           </Card>
 
           <Card>
-            <h2 className="card-title">بيانات ثابتة</h2>
+            <h2 className="card-title">{L("بيانات ثابتة", "Fixed details")}</h2>
             <dl className="kv" style={{ marginTop: ".6rem" }}>
-              <dt>كود الأكاديمية</dt><dd><span className="code-inline">{tenant.slug}</span></dd>
-              <dt>الباقة</dt><dd>{tenant.plan || "trial"}</dd>
-              <dt>حالة الحساب</dt><dd>{tenant.status || "trial"}</dd>
-              <dt>القوالب</dt><dd><Link href="/dashboard/themes/" className="bold" style={{ color: "var(--brand)" }}>إدارة القوالب</Link></dd>
+              <dt>{L("كود الأكاديمية", "Academy code")}</dt><dd><span className="code-inline">{tenant.slug}</span></dd>
+              <dt>{L("الباقة", "Plan")}</dt><dd>{tenant.plan || "trial"}</dd>
+              <dt>{L("حالة الحساب", "Account status")}</dt><dd>{tenant.status || "trial"}</dd>
+              <dt>{L("القوالب", "Templates")}</dt><dd><Link href="/dashboard/themes/" className="bold" style={{ color: "var(--brand)" }}>{L("إدارة القوالب", "Manage the templates")}</Link></dd>
             </dl>
           </Card>
         </div>
