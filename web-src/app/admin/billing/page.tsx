@@ -7,9 +7,12 @@ import { api, errorMessage } from "@/lib/api";
 import { PAYMENT_STATUS_LABEL, PAYOUT_STATUS_LABEL, arDate, arDateTime, money, moneyLabel, num } from "@/lib/format";
 import { Badge, Button, Card, EmptyState, ErrorBox, Loading, Notice, PageHeader, Stat } from "@/components/ui";
 import { Guard } from "@/components/Guard";
+import { useT } from "@/lib/i18n/provider";
 
 export default function AdminBillingPage() {
   const { ready, authed, denied } = useRequireAuth(["platform_admin"]);
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
   const [moneyData, setMoneyData] = useState<any>(null);
   const [payouts, setPayouts] = useState<any[]>([]);
   const [invoices, setInvoices] = useState<any[]>([]);
@@ -48,7 +51,7 @@ export default function AdminBillingPage() {
       await api<any>(`/payouts/${id}/decide`, { method: "POST", body: { status } });
       setNotice({
         tone: "ok",
-        text: status === "paid" ? "التحويل اتسجل كمدفوع (بدون ربط بوابة — تسجيل فقط)." : status === "approved" ? "طلب التحويل اتوافق عليه." : "طلب التحويل اترفض.",
+        text: status === "paid" ? L("التحويل اتسجل كمدفوع (بدون ربط بوابة — تسجيل فقط).", "The transfer was recorded as paid (no gateway connected, recording only).") : status === "approved" ? L("طلب التحويل اتوافق عليه.", "The transfer request was approved.") : L("طلب التحويل اترفض.", "The transfer request was rejected."),
       });
       await load();
     } catch (e) {
@@ -63,45 +66,44 @@ export default function AdminBillingPage() {
   const openInvoices = invoices.filter((i) => ["open", "pending"].includes(String(i.status || "open")));
 
   if (!ready || !authed || denied) {
-    return <Guard ready={ready} authed={authed} denied={denied} roleLabel="أدمن المنصة">{null}</Guard>;
+    return <Guard ready={ready} authed={authed} denied={denied} roleLabel={L("أدمن المنصة", "Platform admin")}>{null}</Guard>;
   }
-  if (loading) return <Loading text="بجيب الاشتراكات والفواتير…" />;
+  if (loading) return <Loading text={L("بجيب الاشتراكات والفواتير…", "Loading the subscriptions and invoices…")} />;
   if (error) return <ErrorBox message={errorMessage(error)} onRetry={load} />;
 
   return (
     <div className="stack">
       <PageHeader
-        title="الاشتراكات والفواتير"
-        subtitle="خطط، تجديدات، وعمولة المنصة — من دفتر الحركات مش من حقل قابل للتعديل."
-        actions={<Button variant="ghost" onClick={load}>تحديث</Button>}
+        title={L("الاشتراكات والفواتير", "Subscriptions and invoices")}
+        subtitle={L("خطط، تجديدات، وعمولة المنصة — من دفتر الحركات مش من حقل قابل للتعديل.", "Plans, renewals and the platform commission, taken from the ledger rather than an editable field.")}
+        actions={<Button variant="ghost" onClick={load}>{L("تحديث", "Refresh")}</Button>}
       />
 
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
 
       <div className="stat-grid">
-        <Stat label="إجمالي التحصيل" value={`${moneyLabel(moneyData?.totals?.gross)}`} hint="كل المستأجرين" accent />
-        <Stat label="عمولة المنصة" value={`${moneyLabel(moneyData?.totals?.commission)}`} hint="مسجلة في الدفتر" />
-        <Stat label="مستحق للمدرسين" value={`${moneyLabel(moneyData?.totals?.owed)}`} hint="أرصدة المحافظ" />
-        <Stat label="تحويلات معلقة" value={num(pending.length)} hint={`${num(payouts.length)} طلب إجمالي`} />
+        <Stat label={L("إجمالي التحصيل", "Total collected")} value={`${moneyLabel(moneyData?.totals?.gross)}`} hint={L("كل المستأجرين", "all tenants")} accent />
+        <Stat label={L("عمولة المنصة", "Platform commission")} value={`${moneyLabel(moneyData?.totals?.commission)}`} hint={L("مسجلة في الدفتر", "recorded in the ledger")} />
+        <Stat label={L("مستحق للمدرسين", "Owed to teachers")} value={`${moneyLabel(moneyData?.totals?.owed)}`} hint={L("أرصدة المحافظ", "wallet balances")} />
+        <Stat label={L("تحويلات معلقة", "Pending transfers")} value={num(pending.length)} hint={L(`${num(payouts.length)} طلب إجمالي`, `${num(payouts.length)} requests in total`)} />
       </div>
 
       <Notice tone="warn">
-        تحويل الأموال غير موصول ببوابة دفع. الموافقة أو التسجيل هنا بيغيّر حالة الطلب ويسجل الحركة في
-        الدفتر — التحويل البنكي الفعلي بيتم يدويًا خارج المنصة.
+        {L("تحويل الأموال غير موصول ببوابة دفع. الموافقة أو التسجيل هنا بيغيّر حالة الطلب ويسجل الحركة في الدفتر — التحويل البنكي الفعلي بيتم يدويًا خارج المنصة.", "Moving money isn't connected to a payment gateway. Approving or recording here changes the request's state and writes the entry to the ledger; the actual bank transfer happens by hand outside the platform.")}
       </Notice>
 
       <Card>
         <div className="row-between" style={{ marginBottom: ".6rem" }}>
-          <h2 className="section-title">تحصيل وعمولة كل مستأجر</h2>
-          <Badge>{(moneyData?.tenants || []).length} مستأجر</Badge>
+          <h2 className="section-title">{L("تحصيل وعمولة كل مستأجر", "Each tenant's collection and commission")}</h2>
+          <Badge>{(moneyData?.tenants || []).length} {L("مستأجر", "tenants")}</Badge>
         </div>
         {(moneyData?.tenants || []).length === 0 ? (
-          <EmptyState title="مفيش حركات مالية لسه">الحركات بتتسجل أول ما طالب يدفع في كورس.</EmptyState>
+          <EmptyState title={L("مفيش حركات مالية لسه", "No money movements yet")}>{L("الحركات بتتسجل أول ما طالب يدفع في كورس.", "Entries are recorded as soon as a student pays for a course.")}</EmptyState>
         ) : (
           <div className="table-wrap">
             <table className="table" style={{ minWidth: 560 }}>
               <thead>
-                <tr><th>المستأجر</th><th>الباقة</th><th>التحصيل</th><th>العمولة</th><th>الرصيد</th></tr>
+                <tr><th>{L("المستأجر", "Tenant")}</th><th>{L("الباقة", "Plan")}</th><th>{L("التحصيل", "Collected")}</th><th>{L("العمولة", "Commission")}</th><th>{L("الرصيد", "Balance")}</th></tr>
               </thead>
               <tbody>
                 {(moneyData?.tenants || []).map((r: any, i: number) => (
@@ -121,16 +123,16 @@ export default function AdminBillingPage() {
 
       <Card>
         <div className="row-between" style={{ marginBottom: ".6rem" }}>
-          <h2 className="section-title">طلبات التحويل</h2>
-          <Badge tone={pending.length ? "warn" : "ok"}>{num(pending.length)} معلّق</Badge>
+          <h2 className="section-title">{L("طلبات التحويل", "Transfer requests")}</h2>
+          <Badge tone={pending.length ? "warn" : "ok"}>{num(pending.length)} {L("معلّق", "pending")}</Badge>
         </div>
         {payouts.length === 0 ? (
-          <EmptyState title="مفيش طلبات تحويل">أول ما مدرس يطلب تحويل، الطلب هيظهر هنا للمراجعة.</EmptyState>
+          <EmptyState title={L("مفيش طلبات تحويل", "No transfer requests")}>{L("أول ما مدرس يطلب تحويل، الطلب هيظهر هنا للمراجعة.", "As soon as a teacher requests a transfer, it appears here for review.")}</EmptyState>
         ) : (
           <div className="table-wrap">
             <table className="table" style={{ minWidth: 680 }}>
               <thead>
-                <tr><th>التاريخ</th><th>المستأجر</th><th>المبلغ</th><th>الحالة</th><th>ملاحظة</th><th>إجراء</th></tr>
+                <tr><th>{L("التاريخ", "Date")}</th><th>{L("المستأجر", "Tenant")}</th><th>{L("المبلغ", "Amount")}</th><th>{L("الحالة", "Status")}</th><th>{L("ملاحظة", "Note")}</th><th>{L("إجراء", "Action")}</th></tr>
               </thead>
               <tbody>
                 {payouts.map((p) => {
@@ -151,18 +153,18 @@ export default function AdminBillingPage() {
                           <div className="row" style={{ gap: ".3rem" }}>
                             {p.status === "requested" && (
                               <Button size="sm" variant="soft" onClick={() => decide(String(p._id), "approved")} disabled={busy === `${p._id}:approved`}>
-                                موافقة
+                                {L("موافقة", "Approve")}
                               </Button>
                             )}
                             <Button size="sm" onClick={() => decide(String(p._id), "paid")} disabled={busy === `${p._id}:paid`}>
-                              {busy === `${p._id}:paid` ? "…" : "تم التحويل"}
+                              {busy === `${p._id}:paid` ? "…" : L("تم التحويل", "Transferred")}
                             </Button>
                             <Button size="sm" variant="danger" onClick={() => decide(String(p._id), "rejected")} disabled={busy === `${p._id}:rejected`}>
-                              رفض
+                              {L("رفض", "Reject")}
                             </Button>
                           </div>
                         ) : (
-                          <span className="tiny muted">محسوم</span>
+                          <span className="tiny muted">{L("محسوم", "Settled")}</span>
                         )}
                       </td>
                     </tr>
@@ -177,27 +179,27 @@ export default function AdminBillingPage() {
       <div className="grid-2" style={{ alignItems: "start" }}>
         <Card>
           <div className="row-between" style={{ marginBottom: ".6rem" }}>
-            <h2 className="section-title">فواتير المنصة</h2>
-            <Badge>{num(invoices.length)} فاتورة</Badge>
+            <h2 className="section-title">{L("فواتير المنصة", "Platform invoices")}</h2>
+            <Badge>{num(invoices.length)} {L("فاتورة", "invoices")}</Badge>
           </div>
           <div className="row small muted" style={{ gap: "1rem", marginBottom: ".5rem" }}>
-            <span>{num(paidInvoices.length)} مدفوعة</span>
-            <span>{num(openInvoices.length)} مفتوحة</span>
-            <span>الإجمالي: {moneyLabel(invoices.reduce((n, i) => n + Number(i.amount || 0), 0))}م</span>
+            <span>{num(paidInvoices.length)} {L("مدفوعة", "paid")}</span>
+            <span>{num(openInvoices.length)} {L("مفتوحة", "open")}</span>
+            <span>{L("الإجمالي:", "Total:")} {moneyLabel(invoices.reduce((n, i) => n + Number(i.amount || 0), 0))}</span>
           </div>
           {invoices.length === 0 ? (
-            <EmptyState title="مفيش فواتير">الفواتير بتتسجل تلقائيًا مع كل عملية دفع.</EmptyState>
+            <EmptyState title={L("مفيش فواتير", "No invoices")}>{L("الفواتير بتتسجل تلقائيًا مع كل عملية دفع.", "Invoices are recorded automatically with every payment.")}</EmptyState>
           ) : (
             <div className="table-wrap">
               <table className="table" style={{ minWidth: 440 }}>
                 <thead>
-                  <tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th><th>الحالة</th></tr>
+                  <tr><th>{L("التاريخ", "Date")}</th><th>{L("البيان", "Description")}</th><th>{L("المبلغ", "Amount")}</th><th>{L("الحالة", "Status")}</th></tr>
                 </thead>
                 <tbody>
                   {invoices.slice(0, 12).map((inv) => (
                     <tr key={String(inv._id)}>
                       <td className="small muted">{arDate(inv.createdAt || inv.issuedAt)}</td>
-                      <td>{inv.title || "اشتراك"}</td>
+                      <td>{inv.title || L("اشتراك", "Subscription")}</td>
                       <td className="tabular">{moneyLabel(inv.amount)}</td>
                       <td><Badge tone={inv.status === "paid" ? "ok" : "warn"}>{PAYMENT_STATUS_LABEL[inv.status] || inv.status || "—"}</Badge></td>
                     </tr>
@@ -209,16 +211,16 @@ export default function AdminBillingPage() {
         </Card>
 
         <Card>
-          <h2 className="card-title">إزاي الاشتراكات بتشتغل فعليًا</h2>
+          <h2 className="card-title">{L("إزاي الاشتراكات بتشتغل فعليًا", "How subscriptions actually work")}</h2>
           <ul className="stack-sm small muted" style={{ marginTop: ".6rem", lineHeight: 1.9 }}>
-            <li>• التجديد التلقائي مش متفعّل في النسخة دي — مفيش cron ولا بوابة دفع.</li>
-            <li>• العمولة بتتحسب على كل عملية تحصيل ناجحة، وتتسجل في دفتر الحركات (ledger).</li>
-            <li>• كل مبلغ في النظام بيتسجل في الدفتر مش في حقل قابل للتعديل، عشان المطابقة.</li>
-            <li>• تحويل المدرس بيتم يدويًا خارج المنصة لحد ما تتوصل بوابة دفع وحساب تاجر.</li>
+            <li>• {L("التجديد التلقائي مش متفعّل في النسخة دي — مفيش cron ولا بوابة دفع.", "Automatic renewal isn't enabled in this version: no cron and no payment gateway.")}</li>
+            <li>• {L("العمولة بتتحسب على كل عملية تحصيل ناجحة، وتتسجل في دفتر الحركات (ledger).", "The commission is worked out on every successful collection and written to the ledger.")}</li>
+            <li>• {L("كل مبلغ في النظام بيتسجل في الدفتر مش في حقل قابل للتعديل، عشان المطابقة.", "Every amount in the system is written to the ledger rather than an editable field, so it reconciles.")}</li>
+            <li>• {L("تحويل المدرس بيتم يدويًا خارج المنصة لحد ما تتوصل بوابة دفع وحساب تاجر.", "The teacher's transfer happens by hand outside the platform until a payment gateway and merchant account are connected.")}</li>
           </ul>
           <div className="row" style={{ marginTop: ".8rem" }}>
-            <Link href="/admin/tenants/" className="btn btn-ghost btn-sm">المستأجرين</Link>
-            <Link href="/plans/" className="btn btn-soft btn-sm">الباقات</Link>
+            <Link href="/admin/tenants/" className="btn btn-ghost btn-sm">{L("المستأجرين", "Tenants")}</Link>
+            <Link href="/plans/" className="btn btn-soft btn-sm">{L("الباقات", "Plans")}</Link>
           </div>
         </Card>
       </div>
