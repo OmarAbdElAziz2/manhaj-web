@@ -29,12 +29,35 @@ export default function SettingsPage() {
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [formError, setFormError] = useState<any>(null);
   const [revoking, setRevoking] = useState("");
+  const [students, setStudents] = useState<any[]>([]);
+  const [targetUser, setTargetUser] = useState("");
+  const [confirmAll, setConfirmAll] = useState(false);
+  const [allBusy, setAllBusy] = useState(false);
+  const [allMsg, setAllMsg] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+
+  const revokeAll = async () => {
+    if (!targetUser) return;
+    setAllBusy(true);
+    setAllMsg(null);
+    try {
+      const res = await api<any>("/sessions/revoke-all", { method: "POST", body: { userId: targetUser } });
+      setAllMsg({ tone: "ok", text: `اتلغت ${num(res?.revoked || 0)} جلسة. المستخدم هيدخل من جديد.` });
+      setConfirmAll(false);
+      setTargetUser("");
+      await load();
+    } catch (e) {
+      setAllMsg({ tone: "error", text: errorMessage(e) });
+    } finally {
+      setAllBusy(false);
+    }
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [t, s] = await Promise.all([api<any>("/tenant"), api<any>("/sessions")]);
+      const [t, s, st] = await Promise.all([api<any>("/tenant"), api<any>("/sessions"), api<any>("/students?per=100").catch(() => ({ students: [] }))]);
+      setStudents((st as any)?.students || []);
       const tn = t.tenant;
       setTenant(tn || null);
       const siteCfg = (tn as any)?.site || {};
@@ -270,6 +293,40 @@ export default function SettingsPage() {
                 </table>
               </div>
             )}
+          </Card>
+
+          <Card>
+            <h2 className="section-title">إنهاء جلسات مستخدم</h2>
+            <p className="small muted" style={{ marginBottom: ".6rem" }}>
+              لو جهاز طالب ضاع أو حسابه اتسرّب، اختاره هنا وأنهِ كل جلساته النشطة. الخروج العادي بيلغي الجلسة الحالية بس؛
+              الزرار ده بيلغي كل الأجهزة مرة واحدة، ومش رجوع فيه.
+            </p>
+            <div className="row" style={{ gap: ".5rem", flexWrap: "wrap", alignItems: "flex-end" }}>
+              <Field label="المستخدم">
+                <Select value={targetUser} onChange={(e) => { setTargetUser(e.target.value); setConfirmAll(false); setAllMsg(null); }}>
+                  <option value="">اختار طالب…</option>
+                  {students.filter((st) => st.userId).map((st) => (
+                    <option key={String(st._id)} value={String(st.userId)}>{st.name}</option>
+                  ))}
+                </Select>
+              </Field>
+              {!confirmAll ? (
+                <Button variant="danger" disabled={!targetUser} onClick={() => { setConfirmAll(true); setAllMsg(null); }}>
+                  أنهِ كل الجلسات
+                </Button>
+              ) : (
+                <div className="row" style={{ gap: ".5rem" }}>
+                  <span className="small" style={{ color: "#8c2b2b" }}>
+                    متأكد؟ كل أجهزة {students.find((x) => String(x.userId || x._id) === targetUser)?.name || "المستخدم"} هتخرج.
+                  </span>
+                  <Button variant="danger" disabled={allBusy} onClick={revokeAll}>
+                    {allBusy ? "…" : "أيوه، أنهِ الكل"}
+                  </Button>
+                  <Button variant="ghost" onClick={() => setConfirmAll(false)}>إلغاء</Button>
+                </div>
+              )}
+            </div>
+            {allMsg && <Notice tone={allMsg.tone}>{allMsg.text}</Notice>}
           </Card>
 
           <Card>
