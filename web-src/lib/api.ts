@@ -61,6 +61,8 @@ export function getToken(): string | null {
 
 /* ===== كاش القراءات: نفس البيانات تظهر فورًا لو رجعنا لنفس الصفحة ===== */
 const CACHE_PREFIX = "mhc:";
+/** طلبات GET الشغالة دلوقتي — لمنع تكرار نفس الطلب من أكتر من مكوّن */
+const INFLIGHT = new Map<string, Promise<any>>();
 const CACHE_TTL_MS = 30_000;
 /** قراءات شبه ثابتة: صلاحية أطول + تحديث في الخلفية (stale-while-revalidate) */
 const STABLE_TTL_MS = 5 * 60_000;
@@ -126,6 +128,12 @@ export async function api<T = any>(path: string, opts: ApiOptions = {}): Promise
     const hit = cacheGet(url);
     if (hit) return hit as T;
   }
+  // منع تكرار نفس الطلب: لو نفس الـGET شغال دلوقتي، نرجّع نفس الـPromise
+  if (method === "GET") {
+    const inflight = INFLIGHT.get(url);
+    if (inflight) return inflight as Promise<T>;
+  }
+  const run = (async () => {
   let res: Response;
   try {
     res = await fetch(url, {
@@ -168,6 +176,15 @@ export async function api<T = any>(path: string, opts: ApiOptions = {}): Promise
   if (!cacheable) clearApiCache();
   else cacheSet(url, data);
   return data as T;
+  })();
+
+  if (method !== "GET") return run;
+  INFLIGHT.set(url, run);
+  try {
+    return await run;
+  } finally {
+    INFLIGHT.delete(url);
+  }
 }
 
 export type FeatureBlock = { featureName: string; plansText: string; upgradeUrl: string };
