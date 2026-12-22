@@ -284,16 +284,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     });
   };
   const offHref = Object.entries(FEATURE_BY_HREF).find(([href, f]) => (pathname || "").startsWith(href) && off.includes(f));
-  // مسارات اللوحة ماينفعش تعرض شريط الزائر قبل ما نعرف مين داخل
-  const isPrivateRoute = /^\/(dashboard|admin|learn|teacher|me)\b/.test(pathname || "");
-  if (!ready && isPrivateRoute) {
-    return (
-      <div className="app-shell">
-        <aside className="sidebar"><div className="side-brand"><Logo /></div></aside>
-        <main className="app-main"><Loading text="بنجهّز حسابك…" /></main>
-      </div>
-    );
-  }
   const tenantName = auth?.tenantName || auth?.tenantSlug || (role === "platform_admin" ? "منهاج · تحكم المنصّة" : role ? "أكاديميتي" : "منهاج");
 
   const onLogout = () => {
