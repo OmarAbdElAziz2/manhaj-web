@@ -5,11 +5,17 @@ import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage } from "@/lib/api";
 import { num } from "@/lib/format";
 import { Avatar, Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notice, PageHeader, Select, Stat } from "@/components/ui";
+import { useT } from "@/lib/i18n/provider";
 
 type Any = any;
 
 export default function ParentsPage() {
   const { ready, authed } = useRequireAuth(["teacher"]);
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
+  const DAYS = locale === "ar"
+    ? ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"]
+    : ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const [data, setData] = useState<Any>(null);
   const [students, setStudents] = useState<Any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,7 +52,7 @@ export default function ParentsPage() {
     try {
       const r = await api<Any>("/parents/report-settings", { method: "PATCH", body: patch });
       setRep(r.settings);
-      setMsg("إعدادات التقرير اتحفظت.");
+      setMsg(L("إعدادات التقرير اتحفظت.", "Report settings saved."));
     } catch (e) { setError(e); } finally { setRepBusy(""); }
   };
 
@@ -60,7 +66,7 @@ export default function ParentsPage() {
     setBusy(parentId); setMsg("");
     try {
       const res = await api<Any>(`/parent-records/${parentId}`, { method: "POST", body: { studentId: linkStudent } });
-      setMsg(`الطالب اتربط بولي الأمر — كود الدخول ${res.code}`);
+      setMsg(L(`الطالب اتربط بولي الأمر — كود الدخول ${res.code}`, `Student linked to the parent — access code ${res.code}`));
       setLinkFor(""); setLinkStudent(""); await load();
     } catch (e) { setError(e); } finally { setBusy(""); }
   };
@@ -78,15 +84,15 @@ export default function ParentsPage() {
   return (
     <div className="stack">
       <PageHeader
-        title="أولياء الأمور"
-        subtitle={loading ? "…" : `${num(counts.all)} ولي أمر · ${num(counts.linked)} مربوط بطالب`}
-        actions={<Button variant="ghost" onClick={load}>تحديث</Button>}
+        title={L("أولياء الأمور", "Parents")}
+        subtitle={loading ? "…" : L(`${num(counts.all)} ولي أمر · ${num(counts.linked)} مربوط بطالب`, `${num(counts.all)} parents · ${num(counts.linked)} linked to a student`)}
+        actions={<Button variant="ghost" onClick={load}>{L("تحديث", "Refresh")}</Button>}
       />
 
       <div className="stat-grid">
-        <Stat label="أولياء أمور" value={num(counts.all)} hint="سجلات على السيرفر" accent />
-        <Stat label="مربوطين بطلاب" value={num(counts.linked)} hint="بيشوفوا ابنهم بس" />
-        <Stat label="من غير ربط" value={num(counts.all - counts.linked)} hint="لسه محتاجين طالب" />
+        <Stat label={L("أولياء أمور", "Parents")} value={num(counts.all)} hint={L("سجلات على السيرفر", "Records on the server")} accent />
+        <Stat label={L("مربوطين بطلاب", "Linked to students")} value={num(counts.linked)} hint={L("بيشوفوا ابنهم بس", "See only their own child")} />
+        <Stat label={L("من غير ربط", "Not linked")} value={num(counts.all - counts.linked)} hint={L("لسه محتاجين طالب", "Still need a student")} />
       </div>
 
       {msg && <Notice>{msg}</Notice>}
@@ -94,13 +100,13 @@ export default function ParentsPage() {
 
       <Card>
         <div className="row-between" style={{ marginBottom: ".7rem" }}>
-          <Input value={typing} onChange={(e) => setTyping(e.target.value)} placeholder="دور بالاسم أو الموبايل أو الإيميل…" style={{ maxWidth: 320 }} />
-          <span className="small muted">{parents.length} نتيجة</span>
+          <Input value={typing} onChange={(e) => setTyping(e.target.value)} placeholder={L("دور بالاسم أو الموبايل أو الإيميل…", "Search by name, mobile or email…")} style={{ maxWidth: 320 }} />
+          <span className="small muted">{L(`${parents.length} نتيجة`, `${parents.length} results`)}</span>
         </div>
 
-        {loading ? <Loading text="بجيب أولياء الأمور…" /> : parents.length === 0 ? (
-          <EmptyState title="مفيش أولياء أمور لسه">
-            اربط ولي أمر من ملف الطالب (تبويب «ولي الأمر») وهيظهر هنا.
+        {loading ? <Loading text={L("بجيب أولياء الأمور…", "Loading parents…")} /> : parents.length === 0 ? (
+          <EmptyState title={L("مفيش أولياء أمور لسه", "No parents yet")}>
+            {L("اربط ولي أمر من ملف الطالب (تبويب «ولي الأمر») وهيظهر هنا.", "Link a parent from the student's file (the «Parent» tab) and they show up here.")}
           </EmptyState>
         ) : (
           <div className="stack" style={{ gap: ".6rem" }}>
@@ -115,17 +121,17 @@ export default function ParentsPage() {
                     </div>
                   </div>
                   <div className="row" style={{ gap: ".4rem" }}>
-                    <Badge tone={p.digestEnabled ? "ok" : "default"}>{p.digestEnabled ? "بياخد تقرير أسبوعي" : "التقرير مقفول"}</Badge>
-                    <Button variant="ghost" onClick={() => toggleDigest(p)} disabled={busy === p.id}>تبديل التقرير</Button>
+                    <Badge tone={p.digestEnabled ? "ok" : "default"}>{p.digestEnabled ? L("بياخد تقرير أسبوعي", "Gets a weekly report") : L("التقرير مقفول", "Report off")}</Badge>
+                    <Button variant="ghost" onClick={() => toggleDigest(p)} disabled={busy === p.id}>{L("تبديل التقرير", "Toggle report")}</Button>
                   </div>
                 </div>
 
                 <div className="row" style={{ gap: ".35rem", flexWrap: "wrap", marginTop: ".45rem" }}>
                   {p.children.length === 0 ? (
-                    <span className="tiny muted">مش مربوط بأي طالب.</span>
+                    <span className="tiny muted">{L("مش مربوط بأي طالب.", "Not linked to any student.")}</span>
                   ) : p.children.map((c: Any) => (
                     <span key={c.id} className="badge" style={{ padding: ".2rem .5rem" }}>
-                      {c.name} · {c.grade || "—"} · كود <strong dir="ltr">{c.code}</strong>
+                      {c.name} · {c.grade || "—"} · {L("كود", "code")} <strong dir="ltr">{c.code}</strong>
                     </span>
                   ))}
                 </div>
@@ -133,15 +139,15 @@ export default function ParentsPage() {
                 {linkFor === p.id ? (
                   <div className="row" style={{ gap: ".4rem", marginTop: ".5rem" }}>
                     <Select value={linkStudent} onChange={(e) => setLinkStudent(e.target.value)}>
-                      <option value="">اختار طالب</option>
+                      <option value="">{L("اختار طالب", "Pick a student")}</option>
                       {students.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                     </Select>
-                    <Button onClick={() => attach(p.id)} disabled={!linkStudent || busy === p.id}>ربط</Button>
-                    <Button variant="ghost" onClick={() => setLinkFor("")}>إلغاء</Button>
+                    <Button onClick={() => attach(p.id)} disabled={!linkStudent || busy === p.id}>{L("ربط", "Link")}</Button>
+                    <Button variant="ghost" onClick={() => setLinkFor("")}>{L("إلغاء", "Cancel")}</Button>
                   </div>
                 ) : (
                   <div className="row" style={{ gap: ".4rem", marginTop: ".5rem" }}>
-                    <Button variant="ghost" onClick={() => setLinkFor(p.id)}>اربط طالب تاني</Button>
+                    <Button variant="ghost" onClick={() => setLinkFor(p.id)}>{L("اربط طالب تاني", "Link another student")}</Button>
                   </div>
                 )}
               </div>
@@ -152,45 +158,45 @@ export default function ParentsPage() {
 
       {rep && (
         <Card>
-          <h2 className="card-title">تقرير ولي الأمر الأسبوعي</h2>
-          <p className="small muted" style={{ marginTop: ".3rem" }}>بيوصل لولي الأمر تقرير فيه نشاط ابنه، مقارنة بأدائه هو، توصيات عملية، وخطة الأسبوع الجاي.</p>
+          <h2 className="card-title">{L("تقرير ولي الأمر الأسبوعي", "The parent's weekly report")}</h2>
+          <p className="small muted" style={{ marginTop: ".3rem" }}>{L("بيوصل لولي الأمر تقرير فيه نشاط ابنه، مقارنة بأدائه هو، توصيات عملية، وخطة الأسبوع الجاي.", "The parent gets a report with their child's activity, compared with their own past performance, practical recommendations, and next week's plan.")}</p>
           <div className="grid-3" style={{ marginTop: ".7rem" }}>
-            <Field label="التقرير">
+            <Field label={L("التقرير", "Report")}>
               <Select value={rep.enabled ? "1" : "0"} onChange={(e) => saveReport({ enabled: e.target.value === "1" })}>
-                <option value="1">مفعّل</option>
-                <option value="0">مقفول</option>
+                <option value="1">{L("مفعّل", "On")}</option>
+                <option value="0">{L("مقفول", "Off")}</option>
               </Select>
             </Field>
-            <Field label="يوم الإصدار">
+            <Field label={L("يوم الإصدار", "Send day")}>
               <Select value={String(rep.weekday)} onChange={(e) => saveReport({ weekday: Number(e.target.value) })}>
-                {["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"].map((d, i) => (
+                {DAYS.map((d, i) => (
                   <option key={d} value={i}>{d}</option>
                 ))}
               </Select>
             </Field>
-            <Field label="ميعاد الإصدار">
+            <Field label={L("ميعاد الإصدار", "Send time")}>
               <Input type="time" defaultValue={rep.time} onBlur={(e) => e.target.value !== rep.time && saveReport({ time: e.target.value })} />
             </Field>
-            <Field label="طريقة الإرسال">
+            <Field label={L("طريقة الإرسال", "Delivery")}>
               <Select value={rep.channel} onChange={(e) => saveReport({ channel: e.target.value })}>
-                <option value="inapp">داخل المنصة</option>
-                <option value="email">إيميل</option>
-                <option value="whatsapp">واتساب</option>
+                <option value="inapp">{L("داخل المنصة", "In the platform")}</option>
+                <option value="email">{L("إيميل", "Email")}</option>
+                <option value="whatsapp">{L("واتساب", "WhatsApp")}</option>
               </Select>
             </Field>
           </div>
 
-          <h3 className="small" style={{ marginTop: ".9rem" }}>الأقسام اللي ولي الأمر يشوفها</h3>
+          <h3 className="small" style={{ marginTop: ".9rem" }}>{L("الأقسام اللي ولي الأمر يشوفها", "Sections the parent sees")}</h3>
           <div className="grid-3" style={{ marginTop: ".4rem" }}>
             {[
-              { k: "lessons", label: "الدروس والالتزام" },
-              { k: "homework", label: "الواجبات" },
-              { k: "exams", label: "الامتحانات والدرجات" },
-              { k: "mastery", label: "الإتقان والموضوعات" },
-              { k: "activity", label: "مستوى النشاط" },
-              { k: "recommendations", label: "توصيات لولي الأمر" },
-              { k: "nextWeek", label: "خطة الأسبوع الجاي" },
-              { k: "teacherNotes", label: "ملاحظات المدرس" },
+              { k: "lessons", label: L("الدروس والالتزام", "Lessons and consistency") },
+              { k: "homework", label: L("الواجبات", "Assignments") },
+              { k: "exams", label: L("الامتحانات والدرجات", "Exams and marks") },
+              { k: "mastery", label: L("الإتقان والموضوعات", "Mastery and topics") },
+              { k: "activity", label: L("مستوى النشاط", "Activity level") },
+              { k: "recommendations", label: L("توصيات لولي الأمر", "Recommendations for the parent") },
+              { k: "nextWeek", label: L("خطة الأسبوع الجاي", "Next week's plan") },
+              { k: "teacherNotes", label: L("ملاحظات المدرس", "Teacher notes") },
             ].map((sec) => (
               <label key={sec.k} className="small row" style={{ gap: ".35rem" }}>
                 <input
@@ -202,10 +208,10 @@ export default function ParentsPage() {
               </label>
             ))}
           </div>
-          <Field label="ملاحظة بتظهر في التقرير (اختياري)">
-            <Input defaultValue={rep.note || ""} onBlur={(e) => e.target.value !== (rep.note || "") && saveReport({ note: e.target.value })} placeholder="مثال: التقرير بيوصل كل جمعة ٦ المغرب." />
+          <Field label={L("ملاحظة بتظهر في التقرير (اختياري)", "A note shown in the report (optional)")}>
+            <Input defaultValue={rep.note || ""} onBlur={(e) => e.target.value !== (rep.note || "") && saveReport({ note: e.target.value })} placeholder={L("مثال: التقرير بيوصل كل جمعة ٦ المغرب.", "e.g. The report arrives every Friday at 6pm.")} />
           </Field>
-          {repBusy === "save" && <div className="tiny muted">بيحفظ…</div>}
+          {repBusy === "save" && <div className="tiny muted">{L("بيحفظ…", "Saving…")}</div>}
         </Card>
       )}
     </div>
