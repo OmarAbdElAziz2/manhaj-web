@@ -140,6 +140,7 @@ function ToolBody({ id, students, courses }: { id: string; students: Any[]; cour
   if (id === "tool_roadmap") return <RoadmapTool courses={courses} />;
   if (id === "tool_cards") return <CardsTool courses={courses} />;
   if (id === "tool_charts") return <ChartsTool students={students} />;
+  if (id === "tool_questions") return <QuestionsTool />;
   return (
     <div className="stack-sm">
       <p className="small muted" style={{ marginTop: 0 }}>الأداة دي جاهزة في الكتالوج وواجهتها بتتبني في الخطوة الجاية.</p>
@@ -591,6 +592,73 @@ function ChartsTool({ students }: { students: Any[] }) {
               <span className="tiny tabular">{g.score}/{g.max}</span>
             </div>
           ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const STOP = new Set(["من", "في", "على", "عن", "إلى", "الى", "هو", "هي", "هم", "التي", "الذي", "كان", "كانت", "مع", "هذا", "هذه", "ذلك", "كل", "بعد", "قبل", "بين", "عند", "لأن", "لان", "ثم", "قد", "ما", "لا", "أن", "ان", "أو", "او", "و"]);
+
+function QuestionsTool() {
+  const [text, setText] = useState("");
+  const [count, setCount] = useState(5);
+  const [out, setOut] = useState<Any[]>([]);
+  const [msg, setMsg] = useState("");
+
+  const build = () => {
+    const sentences = text.replace(/\s+/g, " ").split(/[.!؟?\n]+/).map((x) => x.trim()).filter((x) => x.split(" ").length >= 6);
+    if (sentences.length < 2) { setMsg("اكتب فقرة من ٢ جمل على الأقل (٦ كلمات أو أكتر لكل جملة)."); return; }
+    setMsg("");
+    const terms = Array.from(new Set(
+      text.replace(/[^\u0600-\u06FFa-zA-Z0-9\s]/g, " ").split(/\s+/)
+        .filter((w) => w.length > 3 && !STOP.has(w))
+    ));
+    const picked = sentences.slice(0, count).map((sentence, i) => {
+      const words = sentence.split(" ");
+      const target = words.filter((w) => terms.includes(w)).sort((a, b) => b.length - a.length)[0] || words[words.length - 1];
+      const distractors = terms.filter((t) => t !== target).sort(() => Math.random() - 0.5).slice(0, 3);
+      const options = [target, ...distractors].sort(() => Math.random() - 0.5);
+      return {
+        q: sentence.replace(target, "______"),
+        options,
+        correct: options.indexOf(target),
+        answer: target,
+        points: 1,
+      };
+    });
+    setOut(picked);
+  };
+
+  const asText = out.map((q, i) => `${i + 1}) ${q.q}\n${q.options.map((o: string, j: number) => `   ${j === q.correct ? "✔" : "-"} ${o}`).join("\n")}`).join("\n\n");
+
+  return (
+    <div className="stack-sm">
+      <Field label="النص أو الدرس" hint="الصق نص الدرس — الأداة تطلع أسئلة اختيار من متعدد بالكلمات المفتاحية">
+        <textarea className="field" rows={7} value={text} onChange={(e) => setText(e.target.value)} placeholder="الصق هنا نص الدرس…" style={{ fontFamily: "inherit" }} />
+      </Field>
+      <div className="row" style={{ gap: ".4rem" }}>
+        <Input type="number" value={count} onChange={(e) => setCount(Math.min(20, Math.max(1, Number(e.target.value) || 5)))} style={{ maxWidth: 90 }} />
+        <span className="small muted">سؤال</span>
+        <Button onClick={build}>ولّد الأسئلة</Button>
+        {out.length > 0 && <Button variant="ghost" onClick={() => navigator.clipboard?.writeText(asText)}>انسخ الكل</Button>}
+      </div>
+      {msg && <Notice tone="warn">{msg}</Notice>}
+      {out.length > 0 && (
+        <div className="stack" style={{ gap: ".5rem" }}>
+          {out.map((q, i) => (
+            <div key={i} style={{ border: "1px solid var(--line)", borderRadius: 10, padding: ".5rem .6rem" }}>
+              <div className="small bold">{i + 1}) {q.q}</div>
+              <div className="stack" style={{ gap: ".15rem", marginTop: ".3rem" }}>
+                {q.options.map((o: string, j: number) => (
+                  <div key={j} className="small" style={{ color: j === q.correct ? "var(--brand)" : "inherit", fontWeight: j === q.correct ? 700 : 400 }}>
+                    {j === q.correct ? "✔" : "•"} {o}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+          <p className="tiny muted" style={{ margin: 0 }}>راجع الأسئلة قبل ما تحطها في امتحان — التوليد آلي من نص الدرس.</p>
         </div>
       )}
     </div>
