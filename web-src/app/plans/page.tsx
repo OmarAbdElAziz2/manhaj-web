@@ -6,7 +6,7 @@ import { PublicFooter, PublicHeader } from "@/components/PublicHeader";
 import { Badge, Button, Card, EmptyState, ErrorBox, Loading, Notice } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { PAYMENT_STATUS_LABEL, arDate, currencyLabel, money, moneyLabel, num } from "@/lib/format";
+import { PAYMENT_STATUS_LABEL, arDate, currencyLabel, money, moneyLabel, num, systemTextLabel } from "@/lib/format";
 import { useT } from "@/lib/i18n/provider";
 
 export default function PlansPage() {
@@ -76,7 +76,7 @@ export default function PlansPage() {
       const id = res?.intent?._id || res?.intent?.id;
       if (res?.checkoutUrl && /^https?:\/\//.test(String(res.checkoutUrl))) { window.location.href = res.checkoutUrl; return; }
       if (id) { window.location.href = `${"/manhaj-web"}/pay/?i=${id}`; return; }
-      setNotice(`اتعمل طلب اشتراك ${name} — كمّله من صفحة الدفع.`);
+      setNotice(locale === "ar" ? `اتعمل طلب اشتراك ${name} — كمّله من صفحة الدفع.` : `The ${name} subscription request was created — finish it on the payment page.`);
     } catch (e: any) {
       setNotice(errorMessage(e));
     } finally {
@@ -217,18 +217,18 @@ export default function PlansPage() {
                     {L("الفواتير مرتبطة بحساب الأستاذ والأكاديمية.", "Invoices belong to the teacher account and the academy.")}
                   </EmptyState>
                 ) : invoices.length === 0 ? (
-                  <EmptyState title="مفيش فواتير لسه">أول ما يبقى فيه اشتراك أو ترقية، الفاتورة هتظهر هنا.</EmptyState>
+                  <EmptyState title={L("مفيش فواتير لسه", "No invoices yet")}>{L("أول ما يبقى فيه اشتراك أو ترقية، الفاتورة هتظهر هنا.", "As soon as there is a subscription or an upgrade, the invoice appears here.")}</EmptyState>
                 ) : (
                   <div className="table-wrap">
                     <table className="table" style={{ minWidth: 420 }}>
                       <thead>
-                        <tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th><th>الحالة</th></tr>
+                        <tr><th>{L("التاريخ", "Date")}</th><th>{L("البيان", "Description")}</th><th>{L("المبلغ", "Amount")}</th><th>{L("الحالة", "Status")}</th></tr>
                       </thead>
                       <tbody>
                         {invoices.map((inv) => (
                           <tr key={String(inv._id)}>
                             <td className="small muted">{arDate(inv.createdAt || inv.issuedAt)}</td>
-                            <td>{inv.title || "اشتراك"}</td>
+                            <td>{systemTextLabel(inv.title, locale) || L("اشتراك", "Subscription")}</td>
                             <td className="tabular bold">{moneyLabel(inv.amount)}</td>
                             <td>
                               <Badge tone={inv.status === "paid" ? "ok" : "warn"}>
@@ -244,14 +244,14 @@ export default function PlansPage() {
               </Card>
 
               <Card>
-                <h2 className="card-title">الدفع والترقية</h2>
+                <h2 className="card-title">{L("الدفع والترقية", "Payment and upgrade")}</h2>
                 <p className="small muted" style={{ marginTop: ".4rem", lineHeight: 1.9 }}>
-                  الاشتراك بيدخل صفحة دفع فيها المبلغ والخصم، وبعد تأكيد الدفع الباقة بتتفعّل والمدة بتتسجّل.
-                  في وضع التجربة (test) مفيش فلوس بتتحصل، والتحصيل الحقيقي بيتفعّل بمفاتيح التاجر من إعدادات الدفع.
+                  {L("الاشتراك بيدخل صفحة دفع فيها المبلغ والخصم، وبعد تأكيد الدفع الباقة بتتفعّل والمدة بتتسجّل. في وضع التجربة (test) مفيش فلوس بتتحصل، والتحصيل الحقيقي بيتفعّل بمفاتيح التاجر من إعدادات الدفع.",
+                  "The subscription opens a payment page with the amount and the discount; once the payment is confirmed the plan is activated and its term is recorded. In test mode no money is collected, and real collection is switched on with the merchant keys in the payment settings.")}
                 </p>
                 <div className="row" style={{ marginTop: ".8rem" }}>
-                  <Link href="/status/" className="btn btn-ghost btn-sm">إيه اللي شغال دلوقتي؟</Link>
-                  <Link href="/start/" className="btn btn-soft btn-sm">أنشئ أكاديمية</Link>
+                  <Link href="/status/" className="btn btn-ghost btn-sm">{L("إيه اللي شغال دلوقتي؟", "What works right now?")}</Link>
+                  <Link href="/start/" className="btn btn-soft btn-sm">{L("أنشئ أكاديمية", "Create an academy")}</Link>
                 </div>
               </Card>
             </div>
