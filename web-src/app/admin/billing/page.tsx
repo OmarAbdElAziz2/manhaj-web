@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage } from "@/lib/api";
-import { PAYMENT_STATUS_LABEL, PAYOUT_STATUS_LABEL, arDate, arDateTime, money, moneyLabel, num } from "@/lib/format";
+import { PAYMENT_STATUS_LABEL, PAYMENT_STATUS_LABEL_EN, PAYOUT_STATUS_LABEL, arDate, arDateTime, money, moneyLabel, num, systemTextLabel } from "@/lib/format";
 import { Badge, Button, Card, EmptyState, ErrorBox, Loading, Notice, PageHeader, Stat } from "@/components/ui";
 import { Guard } from "@/components/Guard";
 import { useT } from "@/lib/i18n/provider";
@@ -147,7 +147,7 @@ export default function AdminBillingPage() {
                           {PAYOUT_STATUS_LABEL[p.status] || p.status}
                         </Badge>
                       </td>
-                      <td className="small muted">{p.note || "—"}</td>
+                      <td className="small muted">{systemTextLabel(p.note, locale) || "—"}</td>
                       <td>
                         {actionable ? (
                           <div className="row" style={{ gap: ".3rem" }}>
@@ -201,7 +201,7 @@ export default function AdminBillingPage() {
                       <td className="small muted">{arDate(inv.createdAt || inv.issuedAt)}</td>
                       <td>{inv.title || L("اشتراك", "Subscription")}</td>
                       <td className="tabular">{moneyLabel(inv.amount)}</td>
-                      <td><Badge tone={inv.status === "paid" ? "ok" : "warn"}>{PAYMENT_STATUS_LABEL[inv.status] || inv.status || "—"}</Badge></td>
+                      <td><Badge tone={inv.status === "paid" ? "ok" : "warn"}>{(locale === "ar" ? PAYMENT_STATUS_LABEL[inv.status] : PAYMENT_STATUS_LABEL_EN[inv.status]) || inv.status || "—"}</Badge></td>
                     </tr>
                   ))}
                 </tbody>

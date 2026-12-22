@@ -108,7 +108,7 @@ export default function PaymentSettingsPage() {
           <Badge tone={connected ? "ok" : "warn"}>{connected ? L("متصل", "Connected") : L("مش متصل", "Not connected")}</Badge>
         </div>
         <div className="row" style={{ gap: ".5rem", flexWrap: "wrap" }}>
-          <Badge>{data?.modeLabel || (data?.mode === "live" ? L("وضع حقيقي", "Live mode") : L("وضع تجريبي", "Test mode"))}</Badge>
+          <Badge>{L(data?.modeLabel || "", data?.modeLabelEn || "") || (data?.mode === "live" ? L("وضع حقيقي", "Live mode") : L("وضع تجريبي", "Test mode"))}</Badge>
           <Badge tone="brand">{PROVIDERS.find((p) => p.id === data?.provider)?.label || data?.provider}</Badge>
           <Badge>{data?.hasApiKey ? `API key: ${data?.apiKeyMask}` : L("مفيش API key", "No API key")}</Badge>
           <Badge>{data?.hasHmac ? `HMAC: ${data?.hmacMask}` : L("مفيش HMAC", "No HMAC")}</Badge>

@@ -120,7 +120,7 @@ export default function AdminToolPricingPage() {
             <tbody>
               {tools.map((t) => (
                 <tr key={t.id}>
-                  <td className="small bold">{t.name}<div className="tiny muted">{t.desc}</div></td>
+                  <td className="small bold">{L(t.name, t.nameEn || t.name)}<div className="tiny muted">{L(t.desc, t.descEn || t.desc)}</div></td>
                   <td className="tiny">{PACK_LABEL[t.pack] ? L(PACK_LABEL[t.pack].ar, PACK_LABEL[t.pack].en) : t.pack}</td>
                   <td className="tiny">{(t.inPlans || []).join(" · ") || "—"}</td>
                   <td style={{ maxWidth: 100 }}><Input value={draft[t.id]?.price ?? ""} onChange={(e) => setDraft({ ...draft, [t.id]: { ...draft[t.id], price: e.target.value } })} placeholder="0" /></td>

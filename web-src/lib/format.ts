@@ -74,6 +74,10 @@ export function systemTextLabel(text: any, locale?: string): string {
   if (m) return `Purchase — ${m[1]}`;
   m = raw.match(/^اشتراك شهري — (.+)$/);
   if (m) return `Monthly subscription — ${m[1]}`;
+  m = raw.match(/^اشتراك (.+) — شهري$/);
+  if (m) return `Subscription ${m[1]} — monthly`;
+  m = raw.match(/^اشتراك (.+) — سنوي$/);
+  if (m) return `Subscription ${m[1]} — yearly`;
   m = raw.match(/^شراء أداة — (.+)$/);
   if (m) return `Tool purchase — ${m[1]}`;
   m = raw.match(/^قسط (\d+) من (\d+)$/);
@@ -133,6 +137,13 @@ export const PAYMENT_STATUS_LABEL: Record<string, string> = {
   failed: "فشل",
   refunded: "تم استرجاع المبلغ",
   open: "مفتوحة",
+};
+export const PAYMENT_STATUS_LABEL_EN: Record<string, string> = {
+  pending: "Pending",
+  paid: "Paid",
+  failed: "Failed",
+  refunded: "Refunded",
+  open: "Open",
 };
 
 export const PAYOUT_STATUS_LABEL: Record<string, string> = {

@@ -77,7 +77,7 @@ export default function AdminFeaturesPage() {
               <tr>
                 <th>{L("الميزة", "Feature")}</th>
                 <th>{L("المنصة كلها", "Whole platform")}</th>
-                {(data?.plans || []).map((p: Any) => <th key={p.slug}>{p.name}</th>)}
+                {(data?.plans || []).map((p: Any) => <th key={p.slug}>{L(p.name, p.nameEn || p.name)}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -89,7 +89,7 @@ export default function AdminFeaturesPage() {
                     return (
                       <tr key={f.id}>
                         <td>
-                          <strong className="small">{f.name}</strong>
+                          <strong className="small">{L(f.name, f.nameEn || f.name)}</strong>
                           <div className="tiny muted">{f.desc}</div>
                         </td>
                         <td>
@@ -143,7 +143,7 @@ export default function AdminFeaturesPage() {
                 return (
                   <div key={f.id} className="item-edit">
                     <div className="row-between">
-                      <strong className="small">{f.name}</strong>
+                      <strong className="small">{L(f.name, f.nameEn || f.name)}</strong>
                       <Badge tone={ov === true ? "ok" : ov === false ? "danger" : "default"}>
                         {ov === true ? L("مفتوحة له", "Open for them") : ov === false ? L("مقفولة له", "Closed for them") : L("بالباقة", "By plan")}
                       </Badge>

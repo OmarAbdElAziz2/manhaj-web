@@ -65,7 +65,7 @@ export default function AdminPlansPage() {
           <Card key={p.slug}>
             <div className="row-between">
               <div>
-                <h2 className="card-title" style={{ margin: 0 }}>{p.name}</h2>
+                <h2 className="card-title" style={{ margin: 0 }}>{L(p.name, p.nameEn || p.name)}</h2>
                 <div className="tiny muted">{p.slug}</div>
               </div>
               <Badge tone={p.available ? "ok" : "warn"}>{p.available ? L("معروضة", "Shown") : L("مخفية", "Hidden")}</Badge>
