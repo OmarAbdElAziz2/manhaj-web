@@ -104,7 +104,7 @@ export default function CoursePage() {
 
   const price = Number(course.price || 0);
   const finalPrice = Math.round((price - (price * Number(course.discountPercent || 0)) / 100) * 100) / 100;
-  const sym = CURRENCY_SYMBOL[course.currency || "EGP"] || L("ج.م", "EGP");
+  const sym = (course.currency || "EGP") === "EGP" ? L("ج.م", "EGP") : (CURRENCY_SYMBOL[course.currency || "EGP"] || L("ج.م", "EGP"));
 
   return (
     <div className="pub-shell">

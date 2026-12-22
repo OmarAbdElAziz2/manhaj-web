@@ -244,7 +244,7 @@ export default function StoreClient() {
                   <div className="row-between">
                     <Badge>{c.grade || L("عام", "General")}</Badge>
                     <strong className="tabular">
-                      {c.price > 0 ? `${num(c.price)} ${CURRENCY_SYMBOL.EGP}` : L("مجاني", "Free")}
+                      {c.price > 0 ? `${num(c.price)} ${L("ج.م", "EGP")}` : L("مجاني", "Free")}
                     </strong>
                   </div>
                   <strong>{c.title}</strong>

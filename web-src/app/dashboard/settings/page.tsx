@@ -8,11 +8,12 @@ import { arDateTime, num, THEMES } from "@/lib/format";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notice, PageHeader, Select, Stat } from "@/components/ui";
 import { useT } from "@/lib/i18n/provider";
 import { Guard } from "@/components/Guard";
+import { siteLabelEn } from "@/lib/site-templates";
 
 const KINDS = [
-  { id: "teacher", label: "مدرس فردي" },
-  { id: "centre", label: "سنتر / مركز" },
-  { id: "academy", label: "أكاديمية" },
+  { id: "teacher", label: "مدرس فردي", labelEn: "Individual teacher" },
+  { id: "centre", label: "سنتر / مركز", labelEn: "Centre" },
+  { id: "academy", label: "أكاديمية", labelEn: "Academy" },
 ];
 
 export default function SettingsPage() {
@@ -197,7 +198,7 @@ export default function SettingsPage() {
             <div className="form-grid">
               <Field label={L("نوع الأكاديمية", "Academy type")} error={fieldError(formError, "kind")}>
                 <Select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}>
-                  {KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
+                  {KINDS.map((k) => <option key={k.id} value={k.id}>{L(k.label, k.labelEn)}</option>)}
                 </Select>
               </Field>
               <Field label={L("القالب", "Template")} error={fieldError(formError, "theme")}>
@@ -242,14 +243,14 @@ export default function SettingsPage() {
                     <span className="logo-mark">{brand.logoText || (form.name || "م").charAt(0)}</span>
                   )}
                   <label className="btn btn-ghost btn-sm" style={{ cursor: "pointer" }}>
-                    اختار صورة
+                    {L("اختار صورة", "Choose an image")}
                     <input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" style={{ display: "none" }} onChange={(e) => pickLogo(e.target.files?.[0] || null)} />
                   </label>
                   {brand.logoUrl && <Button size="sm" variant="ghost" onClick={() => setBrand({ ...brand, logoUrl: "" })}>{L("شيل اللوجو", "Remove the logo")}</Button>}
                 </div>
               </Field>
               <Field label={L("حرف/رمز اللوجو", "Logo letter or symbol")} hint={L("بيظهر لو مفيش صورة", "it shows when there is no image")}>
-                <Input value={brand.logoText} onChange={(e) => setBrand({ ...brand, logoText: e.target.value.slice(0, 3) })} placeholder="م" />
+                <Input value={brand.logoText} onChange={(e) => setBrand({ ...brand, logoText: e.target.value.slice(0, 3) })} placeholder={L("م", "M")} />
               </Field>
               <Field label={L("شعار المنصة (جملة قصيرة)", "The slogan (a short line)")}>
                 <Input value={brand.tagline} onChange={(e) => setBrand({ ...brand, tagline: e.target.value })} placeholder={L("تعليم يفهمك — شرح مبسّط ومتابعة", "Teaching that gets you — simple explanations and follow-up")} />

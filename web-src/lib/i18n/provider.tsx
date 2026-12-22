@@ -33,6 +33,10 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
     if (typeof document === "undefined") return;
     document.documentElement.lang = locale;
     document.documentElement.dir = isRTL(locale) ? "rtl" : "ltr";
+    try {
+      const base = document.title.replace(/\s+—\s+(أكاديمية المدرس|Teacher academy)$/, "");
+      document.title = locale === "ar" ? `${base || "منهاج"} — أكاديمية المدرس` : `${base && base !== "منهاج" && base !== "Manhaj" ? base : "Manhaj"} — Teacher academy`;
+    } catch {}
   }, [locale]);
 
   const value = useMemo<Ctx>(() => ({

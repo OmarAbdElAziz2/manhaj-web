@@ -18,6 +18,7 @@ const GROUP_KEYS: Record<string, string> = {
 };
 
 type NavItem = { href: string; label: string; labelEn?: string; icon: string; exact?: boolean; key?: string };
+type NavGroup = { group?: string; groupEn?: string; items: NavItem[] };
 
 /** كل صفحة مربوطة بميزة — لو الميزة مقفولة في الباقة، اللينك بيختفي */
 const FEATURE_BY_HREF: Record<string, string> = {
@@ -65,7 +66,7 @@ export function Icon({ name }: { name: string }) {
   );
 }
 
-function navFor(role?: string, tenantSlug?: string): { group?: string; items: NavItem[] }[] {
+function navFor(role?: string, tenantSlug?: string): NavGroup[] {
   const storeHref = tenantSlug ? `/s/?t=${tenantSlug}` : "/plans";
   if (role === "teacher") {
     return [
@@ -146,24 +147,26 @@ function navFor(role?: string, tenantSlug?: string): { group?: string; items: Na
   if (role === "platform_admin") {
     return [{
       group: "المنصة",
+      groupEn: "Platform",
       items: [
-        { href: "/admin", label: "مركز التحكم", icon: "home", exact: true },
-        { href: "/admin/stats", label: "إحصائيات المنصة", icon: "grid" },
-        { href: "/admin/teachers", label: "المدرسون والأكاديميات", icon: "users" },
-        { href: "/admin/students", label: "كل الطلاب", icon: "child" },
-        { href: "/admin/tenants", label: "المستأجرين", icon: "users" },
-        { href: "/admin/billing", label: "الاشتراكات والفواتير", icon: "money" },
-        { href: "/admin/plans", label: "الباقات والميزات", icon: "grid" },
-        { href: "/admin/features", label: "مصفوفة الميزات", icon: "shield" },
-        { href: "/admin/payments", label: "إعدادات الدفع", icon: "money" },
-        { href: "/admin/plans", label: "الباقات والأسعار", icon: "money" },
-        { href: "/admin/tool-pricing", label: "أسعار الأدوات", icon: "trophy" },
-        { href: "/status", label: "حالة المنصة", icon: "shield" },
+        { href: "/admin", label: "مركز التحكم", labelEn: "Control centre", icon: "home", exact: true },
+        { href: "/admin/stats", label: "إحصائيات المنصة", labelEn: "Platform statistics", icon: "grid" },
+        { href: "/admin/teachers", label: "المدرسون والأكاديميات", labelEn: "Teachers and academies", icon: "users" },
+        { href: "/admin/students", label: "كل الطلاب", labelEn: "All students", icon: "child" },
+        { href: "/admin/tenants", label: "المستأجرين", labelEn: "Tenants", icon: "users" },
+        { href: "/admin/billing", label: "الاشتراكات والفواتير", labelEn: "Subscriptions and invoices", icon: "money" },
+        { href: "/admin/plans", label: "الباقات والميزات", labelEn: "Plans and features", icon: "grid" },
+        { href: "/admin/features", label: "مصفوفة الميزات", labelEn: "Feature matrix", icon: "shield" },
+        { href: "/admin/payments", label: "إعدادات الدفع", labelEn: "Payment settings", icon: "money" },
+        { href: "/admin/plans", label: "الباقات والأسعار", labelEn: "Plans and prices", icon: "money" },
+        { href: "/admin/tool-pricing", label: "أسعار الأدوات", labelEn: "Tool prices", icon: "trophy" },
+        { href: "/status", label: "حالة المنصة", labelEn: "Platform status", icon: "shield" },
       ],
     }];
   }
   return [{
     group: "منهاج",
+    groupEn: "Manhaj",
     items: [
       { href: "/", label: "الرئيسية", icon: "home", exact: true },
       { href: "/plans", label: "الباقات", icon: "shield" },
@@ -339,7 +342,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     });
   };
   const offHref = Object.entries(FEATURE_BY_HREF).find(([href, f]) => (pathname || "").startsWith(href) && off.includes(f));
-  const tenantName = auth?.tenantName || auth?.tenantSlug || (role === "platform_admin" ? "منهاج · تحكم المنصّة" : role ? "أكاديميتي" : "منهاج");
+  const tenantName = auth?.tenantName || auth?.tenantSlug || (role === "platform_admin" ? (locale === "ar" ? "منهاج · تحكم المنصّة" : "Manhaj · Platform admin") : role ? (locale === "ar" ? "أكاديميتي" : "My academy") : "Manhaj");
 
   const onLogout = () => {
     // بنقفل الجلسة محليًا فورًا وبعدين ننتقل نقلة كاملة —
@@ -362,7 +365,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <React.Fragment key={i}>
                 {g.group && (
                   <button type="button" className={`nav-title nav-toggle ${isClosed ? "closed" : ""}`} onClick={() => toggleGroup(g.group!)} aria-expanded={!isClosed}>
-                    <span>{t(GROUP_KEYS[g.group] || g.group)}</span>
+                    <span>{GROUP_KEYS[g.group] ? t(GROUP_KEYS[g.group]) : (locale !== "ar" && (g as any).groupEn ? (g as any).groupEn : g.group)}</span>
                     <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
                       <path d="m6 9 6 6 6-6" />
                     </svg>

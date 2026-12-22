@@ -730,7 +730,7 @@ function CourseSettings({ course, busy, onPatch }: { course: Course; busy: boole
         <div className="price-preview">
           <span className="muted small">{L("الطالب بيدفع", "The student pays")}</span>
           <strong className="tabular">
-            {net <= 0 ? "مجاني" : `${new Intl.NumberFormat("ar-EG").format(net)} ${CURRENCY_SYMBOL[f.currency] || ""}`}
+            {net <= 0 ? L("مجاني", "Free") : `${new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-GB").format(net)} ${(f.currency || "EGP") === "EGP" ? L("ج.م", "EGP") : (CURRENCY_SYMBOL[f.currency] || "")}`}
           </strong>
           {Number(f.discountPercent) > 0 && <span className="tiny muted">بدل {new Intl.NumberFormat("ar-EG").format(Number(f.price) || 0)}</span>}
         </div>
