@@ -43,7 +43,7 @@ export function arDateTime(value: any): string {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return "—";
   try {
-    return new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium", timeStyle: "short" }).format(d);
+    return new Intl.DateTimeFormat(currentLocale(), { dateStyle: "medium", timeStyle: "short" }).format(d);
   } catch {
     return d.toISOString();
   }
