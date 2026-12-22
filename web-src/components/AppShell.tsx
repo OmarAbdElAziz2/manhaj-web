@@ -315,9 +315,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </button>
                 )}
                 {!isClosed && g.items.map((item) => (
-                  <Link key={item.href} href={item.href} className={`nav-item ${isActive(pathname, item) ? "active" : ""}`} title={item.label}>
+                  <Link key={item.href} href={item.href} className={`nav-item ${isActive(pathname, item) ? "active" : ""}`} title={t(item.key || item.label)}>
                     <Icon name={item.icon} />
-                    <span>{item.label}</span>
+                    <span>{t(item.key || item.label)}</span>
                   </Link>
                 ))}
               </React.Fragment>
@@ -402,7 +402,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {mobile.map((item) => (
             <Link key={item.href} href={item.href} className={isActive(pathname, item) ? "active" : ""}>
               <Icon name={item.icon} />
-              <span>{item.label}</span>
+              <span>{t(item.key || item.label)}</span>
             </Link>
           ))}
         </nav>

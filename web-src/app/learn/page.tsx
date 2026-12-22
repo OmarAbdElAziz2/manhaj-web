@@ -112,19 +112,24 @@ export default function LearnHome() {
               <div className="stack">
                 {enrolled.map(({ course, enrollment }) => {
                   const nl = nextLesson(course, enrollment);
-                  const paid = enrollment.paid === true || (enrollment.paidTotal ?? 0) > 0;
+                  const refunded = !!enrollment.refundedAt;
+                  const paid = !refunded && (enrollment.paid === true || (enrollment.paidTotal ?? 0) > 0);
                   return (
                     <div className="list-item" key={course._id}>
                       <div style={{ flex: 1 }}>
                         <strong className="small">{course.title}</strong>
                         <div style={{ margin: ".35rem 0" }}><ProgressBar value={paid ? enrollment.progressPct || 0 : 0} /></div>
                         <div className="tiny muted">
-                          {paid
-                            ? `${Math.round(enrollment.progressPct || 0)}٪ خلصت`
-                            : "الدروس بتفتح أول ما المدرس يأكد دفعتك"}
+                          {refunded
+                            ? "تم استرجاع المبلغ — اشترك تاني عشان تكمل."
+                            : paid
+                              ? `${Math.round(enrollment.progressPct || 0)}٪ خلصت`
+                              : "الدروس بتفتح أول ما المدرس يأكد دفعتك"}
                         </div>
                       </div>
-                      {!paid ? (
+                      {refunded ? (
+                        <Link className="btn btn-primary btn-sm" href={`/s/?t=${auth?.tenantSlug || ""}#courses`}>اشترك تاني</Link>
+                      ) : !paid ? (
                         <Badge tone="warn">بانتظار تأكيد الدفع</Badge>
                       ) : nl ? (
                         <Link className="btn btn-primary btn-sm" href={`/learn/lesson/?id=${nl._id}`}>كمّل: {nl.title}</Link>
