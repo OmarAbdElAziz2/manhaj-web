@@ -265,13 +265,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const role = auth?.role;
   React.useEffect(() => {
-    // تصحية الـAPI بدري عشان أول طلب حقيقي ميلاقيش cold start
-    api<any>("/health").catch(() => {});
+    // تصحية الـAPI بدري عشان أول طلب حقيقي ميلاقيش cold start — بس بعد ما الطلبات الحقيقية تطلع الأول
+    const warm = window.setTimeout(() => { api<any>("/health").catch(() => {}); }, 1800);
     // نبضة كل ٤ دقايق طول ما فيه تاب مفتوح: الـAPI ماينامش (بديل مجاني لـcron خارجي)
     const beat = () => { if (document.visibilityState === "visible") api<any>("/health").catch(() => {}); };
     const timer = window.setInterval(beat, 4 * 60 * 1000);
     document.addEventListener("visibilitychange", beat);
-    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", beat); };
+    return () => { window.clearTimeout(warm); window.clearInterval(timer); document.removeEventListener("visibilitychange", beat); };
   }, []);
   const [off, setOff] = React.useState<string[]>([]);
   const [offMeta, setOffMeta] = React.useState<Record<string, { name: string; plans: string[] }>>({});

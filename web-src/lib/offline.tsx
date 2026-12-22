@@ -60,7 +60,10 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
       document.documentElement.setAttribute("data-lowbw", lb ? "1" : "0");
     } catch {}
     setPending(readQueue());
-    api<any>("/me/prefs").then((r) => {
+    // لو الإعداد محفوظ محليًا، مفيش داعي نطلب الـAPI في كل تحميل
+    let haveLocal = false;
+    try { haveLocal = localStorage.getItem(LB_KEY) !== null; } catch {}
+    if (!haveLocal) api<any>("/me/prefs").then((r) => {
       if (r?.prefs?.lowBandwidth !== undefined) {
         setLowBandwidthState(!!r.prefs.lowBandwidth);
         document.documentElement.setAttribute("data-lowbw", r.prefs.lowBandwidth ? "1" : "0");
