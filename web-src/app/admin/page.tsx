@@ -48,6 +48,14 @@ export default function AdminConsole() {
     if (!isAdmin) return;
     setLoading(true);
     setErr("");
+    // طلب واحد للوحة كلها
+    let home: Any = null;
+    try { home = await api<Any>("/admin/home"); } catch { home = null; }
+    if (home) {
+      setData({ teachers: home.teachers, students: home.students, revenue: home.revenue, money: home.money, payouts: home.payouts });
+      setLoading(false);
+      return;
+    }
     const get = async (p: string) => { try { return await api<Any>(p); } catch { return null; } };
     const [teachers, students, revenue, money, payouts] = await Promise.all([
       get("/admin/teachers"), get("/admin/students"), get("/admin/revenue"), get("/admin/money"), get("/admin/payouts"),

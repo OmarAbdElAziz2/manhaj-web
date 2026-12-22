@@ -22,6 +22,25 @@ export default function TeacherHome() {
   useEffect(() => {
     if (!ready || !auth) return;
     (async () => {
+      // طلب واحد بيجيب كل حاجة — بدل ١٠ طلبات
+      let home: Any = null;
+      try { home = await api<Any>("/home"); } catch { home = null; }
+      if (home) {
+        setData({
+          courses: home.courses || [],
+          students: home.students || [],
+          wallet: home.wallet || {},
+          exams: home.exams || [],
+          tenant: home.tenant || null,
+          invoices: home.invoices || [],
+          contests: home.contests || [],
+          insights: home.insights || null,
+          meetings: home.meetings || [],
+          assignments: home.assignments || null,
+        });
+        setLoading(false);
+        return;
+      }
       const get = async (path: string) => {
         try { return await api<Any>(path); } catch { return null; }
       };

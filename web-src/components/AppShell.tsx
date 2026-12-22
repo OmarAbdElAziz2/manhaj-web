@@ -246,6 +246,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const role = auth?.role;
+  React.useEffect(() => {
+    // تصحية الـAPI بدري عشان أول طلب حقيقي ميلاقيش cold start
+    api<any>("/health").catch(() => {});
+  }, []);
   const [off, setOff] = React.useState<string[]>([]);
   React.useEffect(() => {
     if (!ready || !auth || (role !== "teacher" && role !== "team")) return;
