@@ -135,6 +135,7 @@ function ToolBody({ id, students, courses }: { id: string; students: Any[]; cour
   if (id === "tool_groups") return <GroupsTool students={students} />;
   if (id === "tool_attendance") return <AttendanceTool students={students} courses={courses} />;
   if (id === "tool_gradecalc") return <GradeCalcTool />;
+  if (id === "tool_qr") return <QrTool courses={courses} />;
   return (
     <div className="stack-sm">
       <p className="small muted" style={{ marginTop: 0 }}>الأداة دي جاهزة في الكتالوج وواجهتها بتتبني في الخطوة الجاية.</p>
@@ -332,6 +333,44 @@ function GradeCalcTool() {
         <Badge tone={final >= 60 ? "ok" : "danger"}>{grade}</Badge>
         <span className="tiny muted">مجموع الأوزان {num(totalWeight)}</span>
       </div>
+    </div>
+  );
+}
+
+function QrTool({ courses }: { courses: Any[] }) {
+  const [text, setText] = useState("");
+  const [img, setImg] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const make = async (value: string) => {
+    if (!value.trim()) return;
+    setBusy(true);
+    try {
+      const QR = (await import("qrcode")).default;
+      setImg(await QR.toDataURL(value.trim(), { width: 320, margin: 1 }));
+    } finally { setBusy(false); }
+  };
+
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+
+  return (
+    <div className="stack-sm">
+      <Field label="اللينك أو النص">
+        <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="https://…" dir="ltr" />
+      </Field>
+      <div className="row" style={{ gap: ".4rem", flexWrap: "wrap" }}>
+        <Button onClick={() => make(text)} disabled={busy || !text.trim()}>{busy ? "بيولّد…" : "اعمل QR"}</Button>
+        {courses.slice(0, 3).map((c) => (
+          <Button key={c.id} size="sm" variant="ghost" onClick={() => { const u = `${origin}/manhaj-web/s/`; setText(u); make(u); }}>كورس: {c.title}</Button>
+        ))}
+      </div>
+      {img && (
+        <div className="stack-sm" style={{ alignItems: "center" }}>
+          <img src={img} alt="QR" style={{ width: 220, height: 220 }} />
+          <a className="btn btn-ghost btn-sm" href={img} download="qr.png">نزّل الصورة</a>
+        </div>
+      )}
+      <p className="tiny muted" style={{ margin: 0 }}>ينفع للحصة، أو لينك الكورس، أو صفحة المسابقة — اطبع الكود وحطه على السبورة.</p>
     </div>
   );
 }

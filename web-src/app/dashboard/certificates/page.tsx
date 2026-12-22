@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage } from "@/lib/api";
@@ -34,6 +34,7 @@ export default function CertificatesPage() {
   const [issueStudents, setIssueStudents] = useState<string[]>([]);
   const [preview, setPreview] = useState<Any>(null);
   const [qr, setQr] = useState("");
+  const [signOpen, setSignOpen] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true); setError(null);
@@ -214,11 +215,12 @@ export default function CertificatesPage() {
                   </label>
                 </div>
               </Field>
-              <Field label="صورة التوقيع" hint="ارسم توقيعك على ورق وصوّره، أو ارفع صورة توقيعك">
-                <div className="row" style={{ gap: ".4rem", alignItems: "center" }}>
-                  {edit.signatureUrl && <img src={edit.signatureUrl} alt="" style={{ height: 38, background: "#fff", borderRadius: 6 }} />}
+              <Field label="التوقيع" hint="وقّع بإصبعك على الموبايل أو بالماوس، أو ارفع صورة توقيعك">
+                <div className="row" style={{ gap: ".4rem", alignItems: "center", flexWrap: "wrap" }}>
+                  {edit.signatureUrl && <img src={edit.signatureUrl} alt="" style={{ height: 38, background: "#fff", borderRadius: 6, border: "1px solid var(--line)" }} />}
+                  <Button size="sm" onClick={() => setSignOpen(true)}>وقّع دلوقتي</Button>
                   <label className="btn btn-ghost btn-sm" style={{ cursor: "pointer" }}>
-                    ارفع التوقيع
+                    ارفع صورة
                     <input type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => pickSignature(e.target.files?.[0] || null)} />
                   </label>
                   {edit.signatureUrl && <Button size="sm" variant="ghost" onClick={() => setEdit({ ...edit, signatureUrl: "" })}>شيل</Button>}
@@ -321,6 +323,13 @@ export default function CertificatesPage() {
         )}
       </Card>
 
+      {signOpen && (
+        <SignaturePad
+          onClose={() => setSignOpen(false)}
+          onSave={(dataUrl) => { setEdit((e: Any) => ({ ...e, signatureUrl: dataUrl })); setSignOpen(false); }}
+        />
+      )}
+
       {preview && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,.6)", zIndex: 60, overflow: "auto", padding: "1.5rem" }}>
           <div style={{ maxWidth: 900, margin: "0 auto" }}>
@@ -376,6 +385,74 @@ export default function CertificatesPage() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function SignaturePad({ onClose, onSave }: { onClose: () => void; onSave: (dataUrl: string) => void }) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const drawing = useRef(false);
+  const last = useRef<{ x: number; y: number } | null>(null);
+
+  const setup = (el: HTMLCanvasElement | null) => {
+    canvasRef.current = el;
+    if (!el) return;
+    el.width = el.offsetWidth * 2;
+    el.height = el.offsetHeight * 2;
+    const ctx = el.getContext("2d");
+    if (!ctx) return;
+    ctx.scale(2, 2);
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "#111";
+  };
+
+  const pos = (e: Any) => {
+    const r = canvasRef.current.getBoundingClientRect();
+    const p = e.touches ? e.touches[0] : e;
+    return { x: p.clientX - r.left, y: p.clientY - r.top };
+  };
+
+  const start = (e: Any) => { drawing.current = true; last.current = pos(e); };
+  const move = (e: Any) => {
+    if (!drawing.current) return;
+    e.preventDefault();
+    const ctx = canvasRef.current?.getContext("2d");
+    const p = pos(e);
+    if (ctx && last.current) {
+      ctx.beginPath();
+      ctx.moveTo(last.current.x, last.current.y);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    }
+    last.current = p;
+  };
+  const end = () => { drawing.current = false; last.current = null; };
+
+  const clear = () => {
+    const el = canvasRef.current;
+    const ctx = el?.getContext("2d");
+    if (el && ctx) ctx.clearRect(0, 0, el.width, el.height);
+  };
+
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,.6)", zIndex: 70, display: "grid", placeItems: "center", padding: "1rem" }}>
+      <div className="card" style={{ width: "min(560px, 100%)", background: "#fff" }}>
+        <h3 style={{ marginTop: 0 }}>وقّع هنا</h3>
+        <p className="tiny muted" style={{ marginTop: 0 }}>ارسم توقيعك بإصبعك على الشاشة أو بالماوس — بيتحفظ كصورة في القالب.</p>
+        <canvas
+          ref={setup}
+          onMouseDown={start} onMouseMove={move} onMouseUp={end} onMouseLeave={end}
+          onTouchStart={start} onTouchMove={move} onTouchEnd={end}
+          style={{ width: "100%", height: 180, border: "1px dashed var(--line)", borderRadius: 12, touchAction: "none", background: "#fff" }}
+        />
+        <div className="row" style={{ gap: ".4rem", marginTop: ".6rem" }}>
+          <Button onClick={() => onSave(canvasRef.current?.toDataURL("image/png") || "")}>استخدم التوقيع</Button>
+          <Button variant="ghost" onClick={clear}>مسح</Button>
+          <Button variant="ghost" onClick={onClose}>إلغاء</Button>
+        </div>
+      </div>
     </div>
   );
 }
