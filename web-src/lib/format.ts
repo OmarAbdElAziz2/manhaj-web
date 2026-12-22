@@ -60,6 +60,7 @@ export function systemTextLabel(text: any, locale?: string): string {
     "شحن محفظة": "Wallet top-up",
     "شحن المحفظة": "Wallet top-up",
     "رصيد إحالة": "Referral credit",
+    "مستخدم": "User",
     "مرتجع شحن": "Top-up refund",
     "شراء كورس": "Course purchase",
     "بيع": "Sale",
