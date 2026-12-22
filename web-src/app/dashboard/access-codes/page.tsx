@@ -5,11 +5,14 @@ import { api, errorMessage } from "@/lib/api";
 import { useRequireAuth } from "@/lib/auth";
 import { Guard } from "@/components/Guard";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, PageHeader, Notice, Select } from "@/components/ui";
+import { useT } from "@/lib/i18n/provider";
 import { arDate, num } from "@/lib/format";
 
 type Any = any;
 
 export default function AccessCodesPage() {
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
   const { auth, ready, authed, denied } = useRequireAuth(["teacher"]);
   const [codes, setCodes] = useState<Any[]>([]);
   const [courses, setCourses] = useState<Any[]>([]);
@@ -101,32 +104,32 @@ export default function AccessCodesPage() {
   return (
     <div className="stack">
       <PageHeader
-        title="أكواد الدخول"
-        subtitle="كود بيخلّي الطالب يدخل المحتوى من غير ما يعمل حساب. انت اللي بتقرر يفتح إيه، ولك امتى، وكام مرة."
-        actions={<Button variant="ghost" size="sm" onClick={load}>تحديث</Button>}
+        title={L("أكواد الدخول", "Access codes")}
+        subtitle={L("كود بيخلّي الطالب يدخل المحتوى من غير ما يعمل حساب. انت اللي بتقرر يفتح إيه، ولك امتى، وكام مرة.", "A code that lets a student into the content without making an account. You decide what it opens, for whom, until when, and how many times.")}
+        actions={<Button variant="ghost" size="sm" onClick={load}>{L("تحديث", "Refresh")}</Button>}
       />
       {err && <ErrorBox message={err} onRetry={load} />}
       {msg && <Notice>{msg}</Notice>}
 
       <div className="split">
         <Card>
-          <h2 className="card-title">كود جديد</h2>
-          <Field label="اسم الكود (لتنظيمك)" hint="مش بيظهر للطالب">
-            <Input value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="كود فيزيا الترم الأول" />
+          <h2 className="card-title">{L("كود جديد", "A new code")}</h2>
+          <Field label={L("اسم الكود (لتنظيمك)", "Code name (for you)")} hint={L("مش بيظهر للطالب", "it does not show to the student")}>
+            <Input value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder={L("كود فيزيا الترم الأول", "physics first term")} />
           </Field>
-          <Field label="الكود" hint="سيبه فاضي ونجيبه لك، أو اكتب اللي تحبه (حروف وأرقام إنجليزي)">
-            <Input dir="ltr" value={form.custom} onChange={(e) => setForm({ ...form, custom: e.target.value.toUpperCase() })} placeholder="تلقائي" />
+          <Field label={L("الكود", "The code")} hint={L("سيبه فاضي ونجيبه لك، أو اكتب اللي تحبه (حروف وأرقام إنجليزي)", "leave it empty and we generate one, or write your own (English letters and numbers)")}>
+            <Input dir="ltr" value={form.custom} onChange={(e) => setForm({ ...form, custom: e.target.value.toUpperCase() })} placeholder={L("تلقائي", "automatic")} />
           </Field>
-          <Field label="يفتح إيه؟">
+          <Field label={L("يفتح إيه؟", "What does it open?")}>
             <Select value={form.scope} onChange={(e) => setForm({ ...form, scope: e.target.value })}>
-              <option value="all">كل كورسات الأكاديمية</option>
-              <option value="courses">كورسات محددة</option>
+              <option value="all">{L("كل كورسات الأكاديمية", "Every course in the academy")}</option>
+              <option value="courses">{L("كورسات محددة", "Chosen courses")}</option>
             </Select>
           </Field>
           {form.scope === "courses" && (
-            <Field label="اختار الكورسات" hint={`${form.courseIds.length} مختار`}>
+            <Field label={L("اختار الكورسات", "Pick the courses")} hint={`${form.courseIds.length} ${L("مختار", "selected")}`}>
               <div className="student-picker">
-                {courses.length === 0 && <span className="tiny muted">مفيش كورسات لسه.</span>}
+                {courses.length === 0 && <span className="tiny muted">{L("مفيش كورسات لسه.", "No courses yet.")}</span>}
                 {courses.map((c) => (
                   <label key={c._id} className="toggle">
                     <input
@@ -144,8 +147,8 @@ export default function AccessCodesPage() {
             </Field>
           )}
           <div className="form-grid">
-            <Field label="ينتهي في (اختياري)"><Input type="date" value={form.expiresAt} onChange={(e) => setForm({ ...form, expiresAt: e.target.value })} /></Field>
-            <Field label="أقصى عدد استخدامات" hint="سيبه فاضي = بلا حد"><Input inputMode="numeric" value={form.usageCap} onChange={(e) => setForm({ ...form, usageCap: e.target.value })} placeholder="بلا حد" /></Field>
+            <Field label={L("ينتهي في (اختياري)", "Ends on (optional)")}><Input type="date" value={form.expiresAt} onChange={(e) => setForm({ ...form, expiresAt: e.target.value })} /></Field>
+            <Field label={L("أقصى عدد استخدامات", "Maximum uses")} hint={L("سيبه فاضي = بلا حد", "leave it empty = no limit")}><Input inputMode="numeric" value={form.usageCap} onChange={(e) => setForm({ ...form, usageCap: e.target.value })} placeholder={L("بلا حد", "no limit")} /></Field>
           </div>
           <Button onClick={create} disabled={creating || (form.scope === "courses" && form.courseIds.length === 0)}>
             {creating ? "بيتعمل…" : "اعمل الكود"}
@@ -158,10 +161,10 @@ export default function AccessCodesPage() {
         <div className="stack">
           <Card>
             <div className="row-between">
-              <h2 className="card-title">الأكواد الشغالة</h2>
+              <h2 className="card-title">{L("الأكواد الشغالة", "Working codes")}</h2>
               <Badge tone="ok">{num(active.length)}</Badge>
             </div>
-            {active.length === 0 && <p className="muted small">مفيش أكواد شغالة. اعمل واحد من الشمال.</p>}
+            {active.length === 0 && <p className="muted small">{L("مفيش أكواد شغالة. اعمل واحد من الشمال.", "No working codes. Create one on the left.")}</p>}
             {active.map((c) => (
               <div className="code-row" key={c._id}>
                 <div>
@@ -175,9 +178,9 @@ export default function AccessCodesPage() {
                   </div>
                 </div>
                 <div className="row" style={{ gap: ".3rem" }}>
-                  <Button size="sm" variant="soft" onClick={() => copy(c.code)}>لينك</Button>
-                  <Button size="sm" variant="ghost" onClick={() => patch(c._id, { active: false })}>إيقاف</Button>
-                  <Button size="sm" variant="danger" onClick={() => remove(c._id)}>حذف</Button>
+                  <Button size="sm" variant="soft" onClick={() => copy(c.code)}>{L("لينك", "Link")}</Button>
+                  <Button size="sm" variant="ghost" onClick={() => patch(c._id, { active: false })}>{L("إيقاف", "Pause")}</Button>
+                  <Button size="sm" variant="danger" onClick={() => remove(c._id)}>{L("حذف", "Delete")}</Button>
                 </div>
               </div>
             ))}
@@ -185,7 +188,7 @@ export default function AccessCodesPage() {
 
           {codes.length > active.length && (
             <Card>
-              <h2 className="card-title">موقوفة / منتهية</h2>
+              <h2 className="card-title">{L("موقوفة / منتهية", "Paused / ended")}</h2>
               {codes.filter((c) => !c.active || c.expired || c.full).map((c) => (
                 <div className="code-row muted" key={c._id}>
                   <div>
@@ -206,7 +209,7 @@ export default function AccessCodesPage() {
       </div>
 
       {codes.length === 0 && (
-        <Card><EmptyState title="إزاي بيشتغل؟">اعمل كود → ابعت اللينك أو الكود لطلابك → يكتبوه في صفحة الأكاديمية ويدخلوا المحتوى على طول.</EmptyState></Card>
+        <Card><EmptyState title={L("إزاي بيشتغل؟", "How does it work?")}>{L("اعمل كود → ابعت اللينك أو الكود لطلابك → يكتبوه في صفحة الأكاديمية ويدخلوا المحتوى على طول.", "Create a code → send the link or the code to your students → they enter it on the academy page and get straight into the content.")}</EmptyState></Card>
       )}
     </div>
   );
