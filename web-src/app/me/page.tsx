@@ -68,7 +68,7 @@ export default function MePage() {
         }
       } catch {}
       try {
-        const o = await api<any>("/me/overview", { noCache: true });
+        const o = await api<any>("/me/overview?parts=profile,courses", { noCache: true });
         setProfile(o.profile || null);
         setCourses(o.courses || []);
         setEnrollments(o.enrollments || []);
