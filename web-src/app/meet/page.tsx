@@ -6,7 +6,7 @@ import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Button, Card, Loading } from "@/components/ui";
 
-const FALLBACK_DOMAIN = process.env.NEXT_PUBLIC_MEETING_DOMAIN || "framatalk.org";
+const FALLBACK_DOMAIN = process.env.NEXT_PUBLIC_MEETING_DOMAIN || "meet.ffmuc.net";
 
 export default function MeetingRoomPage() {
   const { auth, ready } = useAuth();
@@ -115,7 +115,7 @@ export default function MeetingRoomPage() {
           <span className="tiny muted">غرفة منهاج المباشرة</span>
         </div>
         <div className="row" style={{ gap: ".4rem" }}>
-          <Button size="sm" variant="ghost" onClick={() => window.open(`https://${domain}/${room}`, "_blank")}>تاب جديد</Button>
+          <Button size="sm" onClick={() => window.open(`https://${domain}/${room}`, "_blank")}>افتح الغرفة في تاب جديد</Button>
           <Link className="btn btn-ghost btn-sm" href={auth?.role === "teacher" ? "/dashboard/meetings" : "/learn/meetings"}>خروج</Link>
         </div>
       </div>
