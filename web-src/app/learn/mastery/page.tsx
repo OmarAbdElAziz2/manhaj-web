@@ -10,6 +10,8 @@ type Any = any;
 
 const TONE: Record<string, any> = { excellent: "ok", good: "brand", review: "warn", weak: "danger", none: "default" };
 const LEVEL_EN: Record<string, string> = { none: "No data", excellent: "Excellent", good: "Good", review: "Needs review", weak: "Weak" };
+// لو السيرفر لسه بيرجّع الليبل العربي بس، بنترجمه من المفتاح على الواجهة
+const CONF_EN: Record<string, string> = { low: "Low confidence — few attempts", medium: "Medium confidence", high: "High confidence" };
 
 export default function MyMasteryPage() {
   const { auth, ready } = useRequireAuth(["student"]);
@@ -60,7 +62,7 @@ export default function MyMasteryPage() {
                       <span>{s.name} <span className="tiny muted">({s.kindLabel})</span></span>
                       <span className="row" style={{ gap: ".4rem" }}>
                         <Badge tone={TONE[s.level?.key] || "default"}>{s.mastery != null ? `${P(s.mastery)} — ${levelLabel(s.level)}` : L("مفيش بيانات", "No data")}</Badge>
-                        <span className="tiny muted">{locale === "ar" ? s.confidence?.label : (s.confidence?.labelEn || s.confidence?.label)}</span>
+                        <span className="tiny muted">{locale === "ar" ? s.confidence?.label : (s.confidence?.labelEn || CONF_EN[s.confidence?.key] || s.confidence?.label)}</span>
                       </span>
                     </div>
                     <ProgressBar value={s.mastery ?? 0} />
@@ -97,7 +99,7 @@ export default function MyMasteryPage() {
                       <strong className="small">{r.name}</strong>
                       <Badge tone={TONE[r.level?.key] || "default"}>{P(r.mastery)}</Badge>
                     </div>
-                    {r.advice && <div className="tiny muted" style={{ marginTop: ".25rem" }}>{locale === "ar" ? r.advice : (r.adviceEn || r.advice)}</div>}
+                    {r.advice && <div className="tiny muted" style={{ marginTop: ".25rem" }}>{locale === "ar" ? r.advice : (r.adviceEn || (r.mastery != null && r.mastery < 50 ? "Start by revising this lesson from the beginning, then redo the questions." : "Quick revision, then redo the questions you got wrong."))}</div>}
                     {(r.lessons || []).length > 0 && (
                       <div className="tiny" style={{ marginTop: ".3rem" }}>{L("راجع:", "Review:")} {(r.lessons || []).map((l: Any) => l.title).join(" • ")}</div>
                     )}
