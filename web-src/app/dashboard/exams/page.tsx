@@ -6,12 +6,15 @@ import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage, fieldError } from "@/lib/api";
 import { arDate, num } from "@/lib/format";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notice, PageHeader, Select } from "@/components/ui";
+import { useT } from "@/lib/i18n/provider";
 
 type QDraft = { type: "mcq" | "tf" | "essay"; text: string; choices: string[]; answer: number; points: number };
 
 const emptyQ = (): QDraft => ({ type: "mcq", text: "", choices: ["", "", "", ""], answer: 0, points: 1 });
 
 export default function ExamsPage() {
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
   const { ready, authed } = useRequireAuth(["teacher"]);
   const [exams, setExams] = useState<any[]>([]);
   const [attempts, setAttempts] = useState<any[]>([]);
@@ -164,12 +167,12 @@ export default function ExamsPage() {
   return (
     <div className="stack">
       <PageHeader
-        title="الامتحانات"
-        subtitle={`${num(exams.length)} امتحان · ${num(attempts.length)} تسليم`}
+        title={L("الامتحانات", "Exams")}
+        subtitle={L(`${num(exams.length)} امتحان · ${num(attempts.length)} تسليم`, `${num(exams.length)} exams · ${num(attempts.length)} submissions`)}
         actions={
           <>
-            <Button variant="ghost" onClick={load}>تحديث</Button>
-            <Button onClick={() => setShowForm((v) => !v)}>{showForm ? "إغلاق" : "امتحان جديد"}</Button>
+            <Button variant="ghost" onClick={load}>{L("تحديث", "Refresh")}</Button>
+            <Button onClick={() => setShowForm((v) => !v)}>{showForm ? L("إغلاق", "Close") : L("امتحان جديد", "New exam")}</Button>
           </>
         }
       />
@@ -178,38 +181,38 @@ export default function ExamsPage() {
 
       {showForm && (
         <Card>
-          <h2 className="card-title">امتحان جديد</h2>
-          <p className="card-sub">الامتحان بيتصحح على السيرفر وبيثبت المدة والتسليم.</p>
+          <h2 className="card-title">{L("امتحان جديد", "A new exam")}</h2>
+          <p className="card-sub">{L("الامتحان بيتصحح على السيرفر وبيثبت المدة والتسليم.", "The exam is graded on the server, and the duration and the submission are fixed.")}</p>
           {formError && <div style={{ margin: "0.7rem 0" }}><ErrorBox message={errorMessage(formError)} /></div>}
           {courses.length === 0 ? (
-            <EmptyState title="محتاج كورس الأول" action={<Link href="/dashboard/courses/" className="btn btn-primary btn-sm">إنشاء كورس</Link>}>
+            <EmptyState title={L("محتاج كورس الأول", "You need a course first")} action={<Link href="/dashboard/courses/" className="btn btn-primary btn-sm">{L("إنشاء كورس", "Create a course")}</Link>}>
               ضيف كورس ووحدات ودروس عشان تقدر تعمل امتحان عليها.
             </EmptyState>
           ) : (
             <form onSubmit={submit} className="stack" style={{ marginTop: ".8rem" }}>
               <div className="form-grid">
-                <Field label="عنوان الامتحان" error={fieldError(formError, "title")}>
-                  <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="مثال: امتحان الوحدة الثانية" required />
+                <Field label={L("عنوان الامتحان", "Exam title")} error={fieldError(formError, "title")}>
+                  <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder={L("مثال: امتحان الوحدة الثانية", "For example: the second unit exam")} required />
                 </Field>
-                <Field label="الكورس" error={fieldError(formError, "courseId")}>
+                <Field label={L("الكورس", "Course")} error={fieldError(formError, "courseId")}>
                   <Select value={form.courseId} onChange={(e) => onCourseChange(e.target.value)}>
                     {courses.map((c) => <option key={c._id} value={c._id}>{c.title}</option>)}
                   </Select>
                 </Field>
-                <Field label="نطاق الامتحان">
+                <Field label={L("نطاق الامتحان", "Exam scope")}>
                   <Select value={form.scope} onChange={(e) => onScopeChange(e.target.value)}>
-                    <option value="lesson">درس</option>
-                    <option value="unit">وحدة</option>
-                    <option value="chapter">باب</option>
+                    <option value="lesson">{L("درس", "Lesson")}</option>
+                    <option value="unit">{L("وحدة", "Unit")}</option>
+                    <option value="chapter">{L("باب", "Chapter")}</option>
                   </Select>
                 </Field>
-                <Field label="اختر العنصر" error={fieldError(formError, "scopeId")}>
+                <Field label={L("اختر العنصر", "Pick the item")} error={fieldError(formError, "scopeId")}>
                   <Select value={form.scopeId} onChange={(e) => setForm({ ...form, scopeId: e.target.value })}>
-                    {scopeOptions.length === 0 && <option value="">— مفيش عناصر —</option>}
+                    {scopeOptions.length === 0 && <option value="">{L("— مفيش عناصر —", "— nothing here —")}</option>}
                     {scopeOptions.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
                   </Select>
                 </Field>
-                <Field label="المدة (دقيقة)" error={fieldError(formError, "durationMin")}>
+                <Field label={L("المدة (دقيقة)", "Duration (minutes)")} error={fieldError(formError, "durationMin")}>
                   <Input type="number" min="1" max="600" value={form.durationMin} onChange={(e) => setForm({ ...form, durationMin: e.target.value })} />
                 </Field>
               </div>
@@ -228,36 +231,36 @@ export default function ExamsPage() {
               <div className="stack-sm">
                 <div className="row-between">
                   <h3 className="bold">الأسئلة ({questions.length})</h3>
-                  <Button type="button" variant="soft" size="sm" onClick={() => setQuestions((q) => [...q, emptyQ()])}>+ سؤال</Button>
+                  <Button type="button" variant="soft" size="sm" onClick={() => setQuestions((q) => [...q, emptyQ()])}>+ {L("سؤال", "question")}</Button>
                 </div>
                 {questions.map((q, i) => (
                   <div key={i} className="card card-flat" style={{ background: "var(--surface-2)", padding: ".85rem" }}>
                     <div className="row-between" style={{ marginBottom: ".5rem" }}>
                       <strong className="small">سؤال {i + 1}</strong>
                       {questions.length > 1 && (
-                        <Button type="button" variant="danger" size="sm" onClick={() => setQuestions((list) => list.filter((_, k) => k !== i))}>حذف</Button>
+                        <Button type="button" variant="danger" size="sm" onClick={() => setQuestions((list) => list.filter((_, k) => k !== i))}>{L("حذف", "Delete")}</Button>
                       )}
                     </div>
                     <div className="form-grid">
-                      <Field label="نوع السؤال">
+                      <Field label={L("نوع السؤال", "Question type")}>
                         <Select value={q.type} onChange={(e) => updateQ(i, { type: e.target.value as any, answer: 0 })}>
-                          <option value="mcq">اختيار متعدد</option>
-                          <option value="tf">صح / خطأ</option>
-                          <option value="essay">مقالي</option>
+                          <option value="mcq">{L("اختيار متعدد", "Multiple choice")}</option>
+                          <option value="tf">{L("صح / خطأ", "True / false")}</option>
+                          <option value="essay">{L("مقالي", "Essay")}</option>
                         </Select>
                       </Field>
-                      <Field label="الدرجة">
+                      <Field label={L("الدرجة", "Points")}>
                         <Input type="number" min="1" value={q.points} onChange={(e) => updateQ(i, { points: Number(e.target.value) || 1 })} />
                       </Field>
                     </div>
                     <div style={{ marginTop: ".5rem" }}>
-                      <Field label="نص السؤال">
-                        <Input value={q.text} onChange={(e) => updateQ(i, { text: e.target.value })} placeholder="اكتب السؤال..." />
+                      <Field label={L("نص السؤال", "The question")}>
+                        <Input value={q.text} onChange={(e) => updateQ(i, { text: e.target.value })} placeholder={L("اكتب السؤال...", "Write the question…")} />
                       </Field>
                     </div>
                     {q.type === "mcq" && (
                       <div style={{ marginTop: ".5rem" }}>
-                        <span className="field-label">الاختيارات (حدد الصحيح)</span>
+                        <span className="field-label">{L("الاختيارات (حدد الصحيح)", "The choices (mark the right one)")}</span>
                         {q.choices.map((c, ci) => (
                           <div key={ci} className="row" style={{ marginBottom: ".35rem" }}>
                             <input type="radio" name={`answer-${i}`} checked={q.answer === ci} onChange={() => updateQ(i, { answer: ci })} />
@@ -269,7 +272,7 @@ export default function ExamsPage() {
                             />
                           </div>
                         ))}
-                        <Button type="button" variant="ghost" size="sm" onClick={() => updateQ(i, { choices: [...q.choices, ""] })}>+ اختيار</Button>
+                        <Button type="button" variant="ghost" size="sm" onClick={() => updateQ(i, { choices: [...q.choices, ""] })}>+ {L("اختيار", "choice")}</Button>
                       </div>
                     )}
                     {q.type === "tf" && (
@@ -282,14 +285,14 @@ export default function ExamsPage() {
                         </label>
                       </div>
                     )}
-                    {q.type === "essay" && <p className="tiny muted" style={{ marginTop: ".4rem" }}>المقالي بيتصحح يدويًا من المدرس بعد التسليم.</p>}
+                    {q.type === "essay" && <p className="tiny muted" style={{ marginTop: ".4rem" }}>{L("المقالي بيتصحح يدويًا من المدرس بعد التسليم.", "An essay is graded by hand by the teacher after submission.")}</p>}
                   </div>
                 ))}
               </div>
 
               <div className="form-actions">
                 <Button type="submit" disabled={saving || !form.scopeId}>{saving ? "بيحفظ…" : "إنشاء الامتحان"}</Button>
-                <Button type="button" variant="ghost" onClick={() => setShowForm(false)}>إلغاء</Button>
+                <Button type="button" variant="ghost" onClick={() => setShowForm(false)}>{L("إلغاء", "Cancel")}</Button>
               </div>
             </form>
           )}
@@ -301,7 +304,7 @@ export default function ExamsPage() {
       ) : error ? (
         <ErrorBox message={errorMessage(error)} onRetry={load} />
       ) : exams.length === 0 ? (
-        <EmptyState title="مفيش امتحانات لسه" action={<Button onClick={() => setShowForm(true)}>امتحان جديد</Button>}>
+        <EmptyState title={L("مفيش امتحانات لسه", "No exams yet")} action={<Button onClick={() => setShowForm(true)}>{L("امتحان جديد", "New exam")}</Button>}>
           أنشئ امتحان يدوي، وبعدها تقدر تنشره للطلاب.
         </EmptyState>
       ) : (
@@ -325,19 +328,19 @@ export default function ExamsPage() {
                   </div>
                   <div className="center">
                     <div className="bold tabular">{ex.durationMin || 20}</div>
-                    <div className="tiny muted">دقيقة</div>
+                    <div className="tiny muted">{L("دقيقة", "min")}</div>
                   </div>
                 </div>
                 <div className="row small muted" style={{ margin: ".8rem 0" }}>
-                  <span>{(ex.questions || []).length} سؤال</span><span>·</span>
-                  <span>{num(exAttempts.length)} تسليم</span><span>·</span>
+                  <span>{(ex.questions || []).length} {L("سؤال", "questions")}</span><span>·</span>
+                  <span>{num(exAttempts.length)} {L("تسليم", "submissions")}</span><span>·</span>
                   <span>متوسط {avg}%</span>
                 </div>
                 <div className="row">
-                  <Link href={`/dashboard/exam/?id=${ex._id}`} className="btn btn-primary btn-sm">فتح الباني</Link>
-                  {!ex.published && <Button size="sm" variant="soft" onClick={() => publish(ex._id)}>نشر</Button>}
-                  {ex.published && <Button size="sm" variant="ghost" onClick={() => publish(ex._id, true)}>نسخة جديدة</Button>}
-                  <Button size="sm" variant="ghost" onClick={() => openTagger(ex)}>ربط الأسئلة بالمهارات</Button>
+                  <Link href={`/dashboard/exam/?id=${ex._id}`} className="btn btn-primary btn-sm">{L("فتح الباني", "Open the builder")}</Link>
+                  {!ex.published && <Button size="sm" variant="soft" onClick={() => publish(ex._id)}>{L("نشر", "Publish")}</Button>}
+                  {ex.published && <Button size="sm" variant="ghost" onClick={() => publish(ex._id, true)}>{L("نسخة جديدة", "New version")}</Button>}
+                  <Button size="sm" variant="ghost" onClick={() => openTagger(ex)}>{L("ربط الأسئلة بالمهارات", "Link the questions to skills")}</Button>
                 </div>
               </Card>
             );
@@ -349,15 +352,15 @@ export default function ExamsPage() {
         <Card>
           <div className="row-between">
             <h2 className="card-title">ربط أسئلة «{tagExam.title}» بالمهارات</h2>
-            <Button variant="ghost" onClick={() => setTagExam(null)}>إغلاق</Button>
+            <Button variant="ghost" onClick={() => setTagExam(null)}>{L("إغلاق", "Close")}</Button>
           </div>
-          {allSkills.length === 0 && <p className="small muted" style={{ marginTop: ".4rem" }}>لسه مفيش مهارات — ضيفها من صفحة «خريطة الإتقان» الأول.</p>}
+          {allSkills.length === 0 && <p className="small muted" style={{ marginTop: ".4rem" }}>{L("لسه مفيش مهارات — ضيفها من صفحة «خريطة الإتقان» الأول.", "No skills yet — add them first from the mastery map page.")}</p>}
           <div className="stack-sm" style={{ marginTop: ".6rem" }}>
             {(tagExam.questions || []).map((q: any, i: number) => (
               <div key={i} className="item-edit">
                 <div className="row-between">
                   <strong className="small">سؤال {i + 1}: {String(q.text || "").slice(0, 90)}</strong>
-                  {tagBusy === String(i) && <span className="tiny muted">بيحفظ…</span>}
+                  {tagBusy === String(i) && <span className="tiny muted">{L("بيحفظ…", "Saving…")}</span>}
                 </div>
                 <div className="row" style={{ gap: ".5rem", flexWrap: "wrap", marginTop: ".35rem" }}>
                   {allSkills.map((sk: any) => {
