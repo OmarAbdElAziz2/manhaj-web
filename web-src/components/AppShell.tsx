@@ -407,10 +407,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {role === "teacher" && <SubscriptionStrip key={pathname || "x"} />}
           {offHref ? (
             <div className="card" style={{ maxWidth: 620, margin: "2rem auto", textAlign: "center" }}>
-              <h2 style={{ marginTop: 0 }}>الميزة دي مش مفعّلة في باقتك</h2>
+              <h2 style={{ marginTop: 0 }}>
+                {(() => {
+                  const meta = offMeta[String(offHref?.[1] || "")];
+                  const name = featureBlock?.featureName || meta?.name;
+                  return name ? `«${name}» مش في باقتك الحالية` : "الميزة دي مش مفعّلة في باقتك";
+                })()}
+              </h2>
               <p className="muted" style={{ marginBottom: "1rem" }}>
-                الصفحة اللي بتحاول تفتحها مربوطة بميزة مش ضمن الباقة الحالية لأكاديميتك.
-                كلّم إدارة المنصة لو محتاج تفعّلها، أو بص على صفحة الباقة.
+                {(() => {
+                  const meta = offMeta[String(offHref?.[1] || "")];
+                  const names = (meta?.plans || []).map((p) => planNames[p] || (p === "trial" ? "الباقة التجريبية" : p)).filter(Boolean);
+                  if (names.length) return `متاحة في: ${names.join("، ")}. تقدر ترقّي الباقة وتفتحها فورًا.`;
+                  if (featureBlock?.plansText) return `متاحة في: ${featureBlock.plansText}. تقدر ترقّي الباقة وتفتحها فورًا.`;
+                  return "الصفحة اللي بتحاول تفتحها مربوطة بميزة مش ضمن الباقة الحالية لأكاديميتك.";
+                })()}
               </p>
               <div className="row" style={{ gap: ".5rem", justifyContent: "center" }}>
                 <Link href="/plans/" className="btn btn-primary">ترقّي الباقة</Link>
