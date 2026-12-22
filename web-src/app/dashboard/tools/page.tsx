@@ -141,6 +141,7 @@ function ToolBody({ id, students, courses }: { id: string; students: Any[]; cour
   if (id === "tool_cards") return <CardsTool courses={courses} />;
   if (id === "tool_charts") return <ChartsTool students={students} />;
   if (id === "tool_questions") return <QuestionsTool />;
+  if (id === "tool_board") return <BoardTool />;
   return (
     <div className="stack-sm">
       <p className="small muted" style={{ marginTop: 0 }}>الأداة دي جاهزة في الكتالوج وواجهتها بتتبني في الخطوة الجاية.</p>
@@ -661,6 +662,89 @@ function QuestionsTool() {
           <p className="tiny muted" style={{ margin: 0 }}>راجع الأسئلة قبل ما تحطها في امتحان — التوليد آلي من نص الدرس.</p>
         </div>
       )}
+    </div>
+  );
+}
+
+function BoardTool() {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const drawing = useRef(false);
+  const last = useRef<{ x: number; y: number } | null>(null);
+  const [color, setColor] = useState("#0e5c4a");
+  const [width, setWidth] = useState(3);
+  const [eraser, setEraser] = useState(false);
+
+  const setup = (el: HTMLCanvasElement | null) => {
+    canvasRef.current = el;
+    if (!el) return;
+    const ratio = window.devicePixelRatio || 1;
+    el.width = el.offsetWidth * ratio;
+    el.height = el.offsetHeight * ratio;
+    const ctx = el.getContext("2d");
+    if (!ctx) return;
+    ctx.scale(ratio, ratio);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, el.width, el.height);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+  };
+
+  const pos = (e: Any) => {
+    const r = canvasRef.current!.getBoundingClientRect();
+    const p = e.touches ? e.touches[0] : e;
+    return { x: p.clientX - r.left, y: p.clientY - r.top };
+  };
+
+  const start = (e: Any) => { drawing.current = true; last.current = pos(e); };
+  const move = (e: Any) => {
+    if (!drawing.current) return;
+    e.preventDefault();
+    const ctx = canvasRef.current?.getContext("2d");
+    const p = pos(e);
+    if (ctx && last.current) {
+      ctx.strokeStyle = eraser ? "#ffffff" : color;
+      ctx.lineWidth = eraser ? width * 5 : width;
+      ctx.beginPath();
+      ctx.moveTo(last.current.x, last.current.y);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    }
+    last.current = p;
+  };
+  const end = () => { drawing.current = false; last.current = null; };
+
+  const clear = () => {
+    const el = canvasRef.current;
+    const ctx = el?.getContext("2d");
+    if (el && ctx) { ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, el.width, el.height); }
+  };
+
+  const save = () => {
+    const url = canvasRef.current?.toDataURL("image/png");
+    if (!url) return;
+    const a = document.createElement("a");
+    a.href = url; a.download = "board.png"; a.click();
+  };
+
+  return (
+    <div className="stack-sm">
+      <div className="row" style={{ gap: ".35rem", flexWrap: "wrap" }}>
+        {["#0e5c4a", "#111827", "#dc2626", "#2563eb", "#c8912f"].map((c) => (
+          <button key={c} type="button" onClick={() => { setColor(c); setEraser(false); }}
+            style={{ width: 26, height: 26, borderRadius: "50%", background: c, border: color === c && !eraser ? "3px solid #111" : "1px solid var(--line)", cursor: "pointer" }} />
+        ))}
+        <Button size="sm" variant={eraser ? "primary" : "ghost"} onClick={() => setEraser((v) => !v)}>ممحاة</Button>
+        <Input type="range" min={1} max={10} value={width} onChange={(e) => setWidth(Number(e.target.value))} style={{ maxWidth: 110 }} />
+        <Button size="sm" variant="ghost" onClick={clear}>مسح الكل</Button>
+        <Button size="sm" onClick={save}>حفظ الصورة</Button>
+      </div>
+      <canvas
+        ref={setup}
+        onMouseDown={start} onMouseMove={move} onMouseUp={end} onMouseLeave={end}
+        onTouchStart={start} onTouchMove={move} onTouchEnd={end}
+        style={{ width: "100%", height: 340, border: "1px solid var(--line)", borderRadius: 12, touchAction: "none", background: "#fff" }}
+      />
+      <p className="tiny muted" style={{ margin: 0 }}>ارسم بإيدك على الموبايل أو بالماوس، ونزّل الصورة تحطها في الدرس.</p>
     </div>
   );
 }
