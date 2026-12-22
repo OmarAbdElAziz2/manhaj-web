@@ -152,13 +152,16 @@ export default function MePage() {
         method: "POST",
         body: { idempotencyKey: newIdempotencyKey("inst") },
       });
-      setNotice({
-        tone: "ok",
-        text: res.fullyPaid
-          ? "الكورس اتدفع بالكامل واتفتح."
-          : `اتدفع القسط ${num(res.paidPart || 0)}. باقي الأقساط ظاهرة تحت.`,
-      });
-      await load();
+      // القسط بيفتح نيّة دفع: صفحة الدفع بتكمّل، والكورس بيفتح بعد تأكيد الدفع
+      if (res?.checkoutUrl && /^https?:\/\//.test(String(res.checkoutUrl))) {
+        window.location.href = String(res.checkoutUrl);
+        return;
+      }
+      if (res?.intent?._id) {
+        window.location.href = `/pay/?intent=${res.intent._id}`;
+        return;
+      }
+      setNotice({ tone: "ok", text: "القسط اتفتح للدفع — كمّل من صفحة الدفع." });
     } catch (e) {
       setNotice({ tone: "error", text: errorMessage(e) });
     } finally {
