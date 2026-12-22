@@ -269,12 +269,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => { window.clearTimeout(warm); window.clearInterval(timer); document.removeEventListener("visibilitychange", beat); };
   }, []);
   const [off, setOff] = React.useState<string[]>([]);
+  // الحاجب ميحكمش قبل ما الميزات توصل — وإلا بيعرض «مش في باقتك» لمدرس مدفوع
+  const [featLoaded, setFeatLoaded] = React.useState(false);
   const [offMeta, setOffMeta] = React.useState<Record<string, { name: string; plans: string[] }>>({});
   React.useEffect(() => {
     if (!ready || !auth || (role !== "teacher" && role !== "team")) return;
     // كاش للجلسة: مفيش داعي نعيد جلب الميزات والباقات في كل صفحة
     const CACHE = "manhaj.shell.features";
     const applyFeatures = (r: any) => {
+      setFeatLoaded(true);
       const offRows = (r.features || []).filter((f: any) => !f.enabled);
       setOff(offRows.map((f: any) => String(f.id)));
       const meta: Record<string, { name: string; plans: string[] }> = {};
@@ -432,7 +435,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
         <main className="page-body fade-in">
           {role === "teacher" && <SubscriptionStrip sub={sub} />}
-          {offHref ? (
+          {offHref && !featLoaded ? (
+            <div className="card" style={{ maxWidth: 620, margin: "2rem auto", padding: "1.4rem" }}>
+              <div className="skeleton" style={{ height: 18, width: "60%", marginBottom: ".7rem", borderRadius: 8, background: "var(--surface-2)" }} />
+              <div className="skeleton" style={{ height: 12, width: "85%", borderRadius: 8, background: "var(--surface-2)" }} />
+            </div>
+          ) : offHref ? (
             <div className="card" style={{ maxWidth: 620, margin: "2rem auto", textAlign: "center" }}>
               <h2 style={{ marginTop: 0 }}>
                 {(() => {

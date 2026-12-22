@@ -97,6 +97,7 @@ export default function SubscriptionPage() {
               <Notice tone="warn">الموقع أوفلاين، وبيتم أرشفته بالكامل بعد {s.archiveInDays} يوم. الأرشفة مش حذف — كل كورساتك وطلابك هيفضلوا موجودين.</Notice>
             )}
             <div className="row" style={{ marginTop: ".9rem" }}>
+              <Link href="/plans/" className="btn btn-primary">ترقية الباقة والدفع</Link>
               {s.status !== "active" ? (
                 <Button onClick={activate} disabled={busy === "activate"}>{busy === "activate" ? "بنفعّل…" : "فعّل الباقة المجانية"}</Button>
               ) : (
@@ -125,7 +126,11 @@ export default function SubscriptionPage() {
               ).map((f: string) => <li key={f} className="small">{f}</li>)}
             </ul>
             <div className="small muted" style={{ marginTop: ".8rem" }}>
-              مفيش بطاقة ومفيش دفع في أي خطوة. الباقة بتتجدد بتفعيلك، والموقع بيفضل شغال لآخر يوم.
+              للترقية: صفحة الباقات فيها الأساسية والمحترف والمؤسسية — تختار الباقة والدورة (شهري/سنوي)، بتفتح صفحة دفع بالمبلغ والخصم،
+              وبعد تأكيد بوابة الدفع الباقة بتتفعّل والمدة بتتسجّل. الباقة الحالية بتفضل شغالة لحد آخر يوم.
+            </div>
+            <div className="row" style={{ marginTop: ".7rem" }}>
+              <Link href="/plans/" className="btn btn-soft btn-sm">شوف الباقات والترقية</Link>
             </div>
           </Card>
         </div>
