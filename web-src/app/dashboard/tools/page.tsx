@@ -96,7 +96,7 @@ export default function ToolsPage() {
           {(data?.packs || []).map((p: Any) => (
             <div key={p.id} style={{ marginBottom: ".7rem" }}>
               <div className="row-between">
-                <strong className="small">{PACK_LABEL[p.id] ? L(PACK_LABEL[p.id].ar, PACK_LABEL[p.id].en) : p.name}</strong>
+                <strong className="small">{PACK_LABEL[p.id] ? L(PACK_LABEL[p.id].ar, PACK_LABEL[p.id].en) : L(p.name, p.nameEn || p.name)}</strong>
                 {!p.mine && <Badge tone="warn">{L("مش تخصصك", "Not your specialisation")}</Badge>}
               </div>
               <div className="stack" style={{ gap: ".25rem", marginTop: ".3rem" }}>
@@ -105,8 +105,8 @@ export default function ToolsPage() {
                     className={`nav-item ${active === t.id ? "active" : ""}`}
                     style={{ opacity: t.enabled ? 1 : 0.75, textAlign: "start", border: 0, cursor: "pointer", width: "100%" }}>
                     <span style={{ flex: 1 }}>
-                      <span className="small bold">{t.name}</span>
-                      <span className="tiny muted" style={{ display: "block" }}>{t.desc}</span>
+                      <span className="small bold">{L(t.name, t.nameEn || t.name)}</span>
+                      <span className="tiny muted" style={{ display: "block" }}>{L(t.desc, t.descEn || t.desc)}</span>
                     </span>
                     {t.enabled
                       ? <Badge tone="ok">{L("مفتوحة", "Open")}</Badge>
@@ -123,8 +123,8 @@ export default function ToolsPage() {
         <Card>
           {!current ? <EmptyState title={L("اختار أداة", "Pick a tool")} /> : !current.enabled ? (
             <div className="stack-sm">
-              <h3 style={{ marginTop: 0 }}>{current.name}</h3>
-              <p className="small muted">{current.desc}</p>
+              <h3 style={{ marginTop: 0 }}>{L(current.name, current.nameEn || current.name)}</h3>
+              <p className="small muted">{L(current.desc, current.descEn || current.desc)}</p>
               {current.price ? (
                 <>
                   <p className="small">{L("الأداة دي مقفولة في باقتك. تقدر تفتحها لوحدها بالدفع:", "This tool is locked on your plan. You can open it on its own by paying:")}</p>
@@ -153,7 +153,7 @@ export default function ToolsPage() {
           ) : (
             <div>
               <div className="row-between" style={{ marginBottom: ".6rem" }}>
-                <h3 style={{ margin: 0 }}>{current.name}</h3>
+                <h3 style={{ margin: 0 }}>{L(current.name, current.nameEn || current.name)}</h3>
                 {current.source === "purchase" && current.purchase?.expiresAt && (
                   <Badge tone="ok">{L("مفعّلة لحد", "Active until")} {new Date(current.purchase.expiresAt).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-GB")}</Badge>
                 )}
