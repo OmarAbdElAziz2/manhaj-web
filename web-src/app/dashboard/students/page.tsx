@@ -6,10 +6,13 @@ import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage } from "@/lib/api";
 import { arDate, num } from "@/lib/format";
 import { Avatar, Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notice, PageHeader, Select, Stat } from "@/components/ui";
+import { useT } from "@/lib/i18n/provider";
 
 type Any = any;
 
 export default function StudentsPage() {
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
   const { ready, authed } = useRequireAuth(["teacher"]);
   const [data, setData] = useState<Any>(null);
   const [loading, setLoading] = useState(true);
@@ -107,21 +110,21 @@ export default function StudentsPage() {
   return (
     <div className="stack">
       <PageHeader
-        title="إدارة الطلاب"
-        subtitle={loading ? "…" : `${num(counts.all)} طالب في الأكاديمية · ${num(counts.withDues)} عليهم مستحقات`}
+        title={L("إدارة الطلاب", "Students")}
+        subtitle={loading ? "…" : L(`${num(counts.all)} طالب في الأكاديمية · ${num(counts.withDues)} عليهم مستحقات`, `${num(counts.all)} students in the academy · ${num(counts.withDues)} with dues`)}
         actions={
           <div className="row" style={{ gap: ".4rem" }}>
-            <Button variant="ghost" onClick={load}>تحديث</Button>
-            <Button onClick={() => setShowAdd((v) => !v)}>{showAdd ? "إغلاق" : "طالب جديد"}</Button>
+            <Button variant="ghost" onClick={load}>{L("تحديث", "Refresh")}</Button>
+            <Button onClick={() => setShowAdd((v) => !v)}>{showAdd ? L("إغلاق", "Close") : L("طالب جديد", "New student")}</Button>
           </div>
         }
       />
 
       <div className="stat-grid">
-        <Stat label="كل الطلاب" value={loading && !data ? "…" : num(counts.all)} hint="سجلات محفوظة على السيرفر" accent />
-        <Stat label="نشط" value={loading && !data ? "…" : num(counts.active)} hint="بيدخلوا ويتعلموا" />
-        <Stat label="عليهم مستحقات" value={loading && !data ? "…" : num(counts.withDues)} hint="فواتير لسه متأكدتش" />
-        <Stat label="مجموعات" value={loading && !data ? "…" : num(cohorts.length)} hint="تقسيم للطلاب" />
+        <Stat label={L("كل الطلاب", "All students")} value={loading && !data ? "…" : num(counts.all)} hint={L("سجلات محفوظة على السيرفر", "records saved on the server")} accent />
+        <Stat label={L("نشط", "Active")} value={loading && !data ? "…" : num(counts.active)} hint={L("بيدخلوا ويتعلموا", "they sign in and learn")} />
+        <Stat label={L("عليهم مستحقات", "With dues")} value={loading && !data ? "…" : num(counts.withDues)} hint={L("فواتير لسه متأكدتش", "invoices not confirmed yet")} />
+        <Stat label={L("مجموعات", "Groups")} value={loading && !data ? "…" : num(cohorts.length)} hint={L("تقسيم للطلاب", "a way to split the students")} />
       </div>
 
       {msg && <Notice>{msg}</Notice>}
@@ -129,18 +132,18 @@ export default function StudentsPage() {
 
       {showAdd && (
         <Card>
-          <h3 style={{ marginTop: 0 }}>طالب جديد</h3>
+          <h3 style={{ marginTop: 0 }}>{L("طالب جديد", "A new student")}</h3>
           <div className="grid-2">
-            <Field label="الاسم"><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="اسم الطالب" /></Field>
-            <Field label="الموبايل"><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="01xxxxxxxxx" /></Field>
-            <Field label="الإيميل (للدخول)"><Input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="student@mail.com" /></Field>
-            <Field label="الصف"><Input value={form.grade} onChange={(e) => setForm({ ...form, grade: e.target.value })} placeholder="ثانوي ٣" /></Field>
-            <Field label="اسم ولي الأمر"><Input value={form.guardianName} onChange={(e) => setForm({ ...form, guardianName: e.target.value })} /></Field>
-            <Field label="موبايل ولي الأمر"><Input value={form.guardianPhone} onChange={(e) => setForm({ ...form, guardianPhone: e.target.value })} /></Field>
+            <Field label={L("الاسم", "Name")}><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={L("اسم الطالب", "The student name")} /></Field>
+            <Field label={L("الموبايل", "Mobile")}><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="01xxxxxxxxx" /></Field>
+            <Field label={L("الإيميل (للدخول)", "Email (for signing in)")}><Input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="student@mail.com" /></Field>
+            <Field label={L("الصف", "Grade")}><Input value={form.grade} onChange={(e) => setForm({ ...form, grade: e.target.value })} placeholder={L("ثانوي ٣", "Third secondary")} /></Field>
+            <Field label={L("اسم ولي الأمر", "Guardian name")}><Input value={form.guardianName} onChange={(e) => setForm({ ...form, guardianName: e.target.value })} /></Field>
+            <Field label={L("موبايل ولي الأمر", "Guardian mobile")}><Input value={form.guardianPhone} onChange={(e) => setForm({ ...form, guardianPhone: e.target.value })} /></Field>
           </div>
           <div className="row" style={{ gap: ".5rem", marginTop: ".6rem" }}>
             <Button onClick={addStudent} disabled={busy === "add" || !form.name.trim()}>{busy === "add" ? "بيضيف…" : "إضافة الطالب"}</Button>
-            <span className="tiny muted">لو سيبت الإيميل فاضي، الطالب بيتسجل في الأكاديمية من غير حساب دخول لحد ما تديله كود دخول.</span>
+            <span className="tiny muted">{L("لو سيبت الإيميل فاضي، الطالب بيتسجل في الأكاديمية من غير حساب دخول لحد ما تديله كود دخول.", "If you leave the email empty the student is added to the academy with no sign-in account until you give them an access code.")}</span>
           </div>
         </Card>
       )}
@@ -148,48 +151,48 @@ export default function StudentsPage() {
       <div className="grid-2" style={{ alignItems: "start" }}>
         <Card>
           <div className="row-between" style={{ marginBottom: ".7rem" }}>
-            <h3 style={{ margin: 0 }}>الطلاب</h3>
+            <h3 style={{ margin: 0 }}>{L("الطلاب", "Students")}</h3>
             <span className="small muted">{num(data?.total || 0)} نتيجة</span>
           </div>
 
           <div className="row" style={{ gap: ".4rem", flexWrap: "wrap", marginBottom: ".6rem" }}>
             <Input value={typing} onChange={(e) => setTyping(e.target.value)} placeholder="دور بالاسم أو الموبايل أو الإيميل…" style={{ maxWidth: 260 }} />
             <Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
-              <option value="">كل الحالات</option>
-              <option value="active">نشط</option>
-              <option value="paused">موقوف</option>
-              <option value="left">سايب</option>
+              <option value="">{L("كل الحالات", "Every status")}</option>
+              <option value="active">{L("نشط", "Active")}</option>
+              <option value="paused">{L("موقوف", "Paused")}</option>
+              <option value="left">{L("سايب", "Left")}</option>
             </Select>
             <Select value={cohort} onChange={(e) => { setCohort(e.target.value); setPage(1); }}>
-              <option value="">كل المجموعات</option>
+              <option value="">{L("كل المجموعات", "Every group")}</option>
               {cohorts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </Select>
             <Select value={course} onChange={(e) => { setCourse(e.target.value); setPage(1); }}>
-              <option value="">كل الكورسات</option>
+              <option value="">{L("كل الكورسات", "Every course")}</option>
               {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
             </Select>
             <Select value={sort} onChange={(e) => setSort(e.target.value)}>
-              <option value="recent">الأحدث</option>
-              <option value="name">بالاسم</option>
-              <option value="dues">أكتر مستحقات</option>
+              <option value="recent">{L("الأحدث", "Newest")}</option>
+              <option value="name">{L("بالاسم", "By name")}</option>
+              <option value="dues">{L("أكتر مستحقات", "Most dues")}</option>
             </Select>
           </div>
 
           {picked.length > 0 && (
             <div className="card" style={{ padding: ".6rem", background: "var(--brand-50, #f1f7f5)", marginBottom: ".6rem" }}>
               <div className="row" style={{ gap: ".4rem", flexWrap: "wrap", alignItems: "center" }}>
-                <strong className="small">مختار {num(picked.length)}</strong>
+                <strong className="small">{L("مختار", "Selected")} {num(picked.length)}</strong>
                 <Select value={bulkAction} onChange={(e) => setBulkAction(e.target.value)}>
-                  <option value="cohort_add">ضيف لمجموعة</option>
-                  <option value="cohort_remove">شيل من مجموعة</option>
-                  <option value="message">ابعت رسالة/ملاحظة</option>
-                  <option value="active">خلّيه نشط</option>
-                  <option value="paused">وقفه</option>
-                  <option value="left">سيبه (أرشفة)</option>
+                  <option value="cohort_add">{L("ضيف لمجموعة", "Add to a group")}</option>
+                  <option value="cohort_remove">{L("شيل من مجموعة", "Remove from a group")}</option>
+                  <option value="message">{L("ابعت رسالة/ملاحظة", "Send a message or a note")}</option>
+                  <option value="active">{L("خلّيه نشط", "Make active")}</option>
+                  <option value="paused">{L("وقفه", "Pause")}</option>
+                  <option value="left">{L("سيبه (أرشفة)", "Mark as left (archive)")}</option>
                 </Select>
                 {(bulkAction === "cohort_add" || bulkAction === "cohort_remove") && (
                   <Select value={bulkValue} onChange={(e) => setBulkValue(e.target.value)}>
-                    <option value="">اختار مجموعة</option>
+                    <option value="">{L("اختار مجموعة", "Pick a group")}</option>
                     {cohorts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </Select>
                 )}
@@ -197,7 +200,7 @@ export default function StudentsPage() {
                   <Input value={bulkValue} onChange={(e) => setBulkValue(e.target.value)} placeholder="نص الرسالة" style={{ maxWidth: 240 }} />
                 )}
                 <Button onClick={runBulk} disabled={busy === "bulk"}>{busy === "bulk" ? "بينفّذ…" : "نفّذ"}</Button>
-                <Button variant="ghost" onClick={() => setPicked([])}>إلغاء</Button>
+                <Button variant="ghost" onClick={() => setPicked([])}>{L("إلغاء", "Cancel")}</Button>
               </div>
             </div>
           )}
@@ -216,12 +219,12 @@ export default function StudentsPage() {
                     <th style={{ width: 28 }}>
                       <input type="checkbox" checked={allPicked} onChange={(e) => setPicked(e.target.checked ? rows.map((r) => r.id) : [])} />
                     </th>
-                    <th>الطالب</th>
-                    <th>الحالة</th>
-                    <th>كورسات</th>
-                    <th>مدفوع</th>
-                    <th>مستحق</th>
-                    <th>ولي الأمر</th>
+                    <th>{L("الطالب", "Student")}</th>
+                    <th>{L("الحالة", "Status")}</th>
+                    <th>{L("كورسات", "Courses")}</th>
+                    <th>{L("مدفوع", "Paid")}</th>
+                    <th>{L("مستحق", "Due")}</th>
+                    <th>{L("ولي الأمر", "Guardian")}</th>
                     <th></th>
                   </tr>
                 </thead>
@@ -245,9 +248,9 @@ export default function StudentsPage() {
                       <td className="tabular">{s.courses}</td>
                       <td className="tabular">{num(s.paidTotal)}</td>
                       <td className="tabular">{s.dueTotal ? <Badge tone="warn">{num(s.dueTotal)}</Badge> : "—"}</td>
-                      <td className="tiny">{s.parent ? s.parent.name : <span className="muted">مش مربوط</span>}</td>
+                      <td className="tiny">{s.parent ? s.parent.name : <span className="muted">{L("مش مربوط", "not linked")}</span>}</td>
                       <td>
-                        <Link href={`/dashboard/students/detail/?id=${s.id}`} className="btn btn-soft btn-sm">الملف</Link>
+                        <Link href={`/dashboard/students/detail/?id=${s.id}`} className="btn btn-soft btn-sm">{L("الملف", "Profile")}</Link>
                       </td>
                     </tr>
                   ))}
@@ -258,43 +261,43 @@ export default function StudentsPage() {
 
           {(data?.pages || 1) > 1 && (
             <div className="row" style={{ gap: ".4rem", justifyContent: "center", marginTop: ".7rem" }}>
-              <Button variant="ghost" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1}>السابق</Button>
-              <span className="small muted">صفحة {num(page)} من {num(data?.pages || 1)}</span>
-              <Button variant="ghost" onClick={() => setPage((p) => Math.min(data?.pages || 1, p + 1))} disabled={page >= (data?.pages || 1)}>التالي</Button>
+              <Button variant="ghost" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1}>{L("السابق", "Previous")}</Button>
+              <span className="small muted">{L("صفحة", "Page")} {num(page)} {L("من", "of")} {num(data?.pages || 1)}</span>
+              <Button variant="ghost" onClick={() => setPage((p) => Math.min(data?.pages || 1, p + 1))} disabled={page >= (data?.pages || 1)}>{L("التالي", "Next")}</Button>
             </div>
           )}
         </Card>
 
         <Card>
-          <h3 style={{ marginTop: 0 }}>المجموعات</h3>
-          <p className="small muted" style={{ marginTop: 0 }}>قسّم طلابك لمجموعات (سنتر، مستوى، موعد…) واستخدمها في الفلاتر والإجراءات الجماعية.</p>
+          <h3 style={{ marginTop: 0 }}>{L("المجموعات", "Groups")}</h3>
+          <p className="small muted" style={{ marginTop: 0 }}>{L("قسّم طلابك لمجموعات (سنتر، مستوى، موعد…) واستخدمها في الفلاتر والإجراءات الجماعية.", "Split your students into groups (centre, level, time…) and use them in the filters and the bulk actions.")}</p>
           <div className="row" style={{ gap: ".4rem", marginBottom: ".7rem" }}>
-            <Input value={newCohort} onChange={(e) => setNewCohort(e.target.value)} placeholder="اسم المجموعة" />
-            <Button onClick={createCohort} disabled={busy === "cohort" || !newCohort.trim()}>إضافة</Button>
+            <Input value={newCohort} onChange={(e) => setNewCohort(e.target.value)} placeholder={L("اسم المجموعة", "Group name")} />
+            <Button onClick={createCohort} disabled={busy === "cohort" || !newCohort.trim()}>{L("إضافة", "Add")}</Button>
           </div>
           {cohorts.length === 0 ? (
-            <EmptyState title="مفيش مجموعات بعد">اعمل أول مجموعة وضيف فيها طلاب.</EmptyState>
+            <EmptyState title={L("مفيش مجموعات بعد", "No groups yet")}>{L("اعمل أول مجموعة وضيف فيها طلاب.", "Create the first group and add students to it.")}</EmptyState>
           ) : (
             <div className="stack" style={{ gap: ".4rem" }}>
               {cohorts.map((c) => (
                 <div key={c.id} className="row-between" style={{ padding: ".45rem .6rem", border: "1px solid var(--line, #e6e2d8)", borderRadius: 10 }}>
                   <div>
                     <div className="small bold">{c.name}</div>
-                    <div className="tiny muted">{num(c.count)} طالب</div>
+                    <div className="tiny muted">{num(c.count)} {L("طالب", "students")}</div>
                   </div>
                   <div className="row" style={{ gap: ".3rem" }}>
-                    <Button variant="ghost" onClick={() => { setCohort(c.id); setPage(1); }}>اعرض</Button>
+                    <Button variant="ghost" onClick={() => { setCohort(c.id); setPage(1); }}>{L("اعرض", "Show")}</Button>
                     <Button variant="ghost" onClick={async () => {
-                      if (!window.confirm(`تحذف مجموعة ${c.name}؟`)) return;
+                      if (!window.confirm(L(`تحذف مجموعة ${c.name}؟`, `Delete the group ${c.name}?`))) return;
                       try { await api(`/cohorts/${c.id}`, { method: "DELETE" }); await load(); } catch (e) { setError(e); }
-                    }}>حذف</Button>
+                    }}>{L("حذف", "Delete")}</Button>
                   </div>
                 </div>
               ))}
             </div>
           )}
           <div className="tiny muted" style={{ marginTop: ".7rem" }}>
-            آخر تسجيل: {rows[0]?.joinedAt ? arDate(rows[0].joinedAt) : "—"}
+            {L("آخر تسجيل:", "Last signup:")} {rows[0]?.joinedAt ? arDate(rows[0].joinedAt) : "—"}
           </div>
         </Card>
       </div>
