@@ -601,7 +601,7 @@ function LessonEditor({
         {lesson.kind === "quiz" && (
           <Link className="btn btn-soft btn-sm" href={`/dashboard/exams?lesson=${lesson._id}`}>افتح محرّر الاختبار</Link>
         )}
-        <Link className="btn btn-ghost btn-sm" href={`/learn/lesson/?id=${lesson._id}`}>شوف الدرس كطالب</Link>
+        <Link className="btn btn-ghost btn-sm" href={`/learn/lesson/?id=${lesson._id}&preview=1`}>شوف الدرس كطالب</Link>
       </div>
       {busy && <div className="tiny muted">بيحفظ…</div>}
     </Card>

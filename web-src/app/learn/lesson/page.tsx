@@ -12,7 +12,9 @@ import { Guard } from "@/components/Guard";
 function LessonInner() {
   const params = useSearchParams();
   const lessonId = params.get("id") || "";
-  const { ready, authed, denied } = useRequireAuth(["student", "parent"]);
+  const previewMode = params.get("preview") === "1";
+  const { auth, ready, authed, denied } = useRequireAuth(previewMode ? ["student", "parent", "teacher"] : ["student", "parent"]);
+  const isTeacherPreview = previewMode && auth?.role === "teacher";
 
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -134,6 +136,11 @@ function LessonInner() {
         }
       />
 
+      {isTeacherPreview && (
+        <Notice tone="warn">
+          معاينة مدرس: إنت شايف الدرس زي ما الطالب هيشوفه. تسجيل المشاهدة والتعليم كمكتمل مش بيتسجلوا من هنا — ادخل بحساب طالب للتجربة الكاملة.
+        </Notice>
+      )}
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
 
       <div className="lesson-layout">
@@ -188,12 +195,19 @@ function LessonInner() {
                 </div>
               </div>
               <div className="row" style={{ marginTop: ".8rem" }}>
-                <Button variant="soft" onClick={() => recordWatch(false)} disabled={busy === "watch"}>
-                  {busy === "watch" ? "بيسجل…" : "سجّل مشاهدة"}
-                </Button>
-                <Button onClick={() => recordWatch(true)} disabled={busy === "complete" || completed}>
-                  {busy === "complete" ? "بيسجل…" : completed ? "الدرس مكتمل" : "علّم كمكتمل"}
-                </Button>
+                {!isTeacherPreview && (
+                  <>
+                    <Button variant="soft" onClick={() => recordWatch(false)} disabled={busy === "watch"}>
+                      {busy === "watch" ? "بيسجل…" : "سجّل مشاهدة"}
+                    </Button>
+                    <Button onClick={() => recordWatch(true)} disabled={busy === "complete" || completed}>
+                      {busy === "complete" ? "بيسجل…" : completed ? "الدرس مكتمل" : "علّم كمكتمل"}
+                    </Button>
+                  </>
+                )}
+                {isTeacherPreview && (
+                  <Link href={`/dashboard/builder/?id=${course?.id || ""}`} className="btn btn-soft btn-sm">رجوع لباني الكورسات</Link>
+                )}
                 <Link href="/learn/" className="btn btn-ghost btn-sm">كل الدروس</Link>
               </div>
             </div>

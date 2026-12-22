@@ -207,7 +207,7 @@ export default function CoursePage() {
                             {locked ? (
                               <span className="tiny muted">🔒</span>
                             ) : (
-                              <Link className="tiny" style={{ color: "var(--brand)" }} href={`/learn/lesson/?id=${lid}`}>افتح</Link>
+                              <Link className="tiny" style={{ color: "var(--brand)" }} href={`/learn/lesson/?id=${lid}${auth?.role === "teacher" ? "&preview=1" : ""}`}>افتح</Link>
                             )}
                           </div>
                         );
