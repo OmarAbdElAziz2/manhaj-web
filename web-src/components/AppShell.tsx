@@ -92,6 +92,7 @@ function navFor(role?: string, tenantSlug?: string): { group?: string; items: Na
         items: [
           { href: "/dashboard/students", key: "nav.students", label: "الطلاب", icon: "users" },
           { href: "/dashboard/rescue", label: "الإنقاذ المبكر", icon: "shield" },
+          { href: "/dashboard/mastery", label: "خريطة الإتقان", icon: "grid" },
           { href: "/dashboard/parents", key: "nav.parents", label: "أولياء الأمور", icon: "child" },
           { href: "/dashboard/questions", key: "nav.questions", label: "أسئلة الطلاب", icon: "chat" },
           { href: "/dashboard/access-codes", key: "nav.codes", label: "أكواد الدخول", icon: "shield" },
