@@ -102,7 +102,7 @@ export default function LearnHome() {
         <div className="kpi">
           <span className="k-label">{L("متوسط التقدم", "Average progress")}</span>
           <span className="k-value tabular">
-            {enrolled.length ? `${Math.round(enrolled.reduce((n, x) => n + (x.enrollment.progressPct || 0), 0) / enrolled.length)}٪` : "—"}
+            {enrolled.length ? `${Math.round(enrolled.reduce((n, x) => n + (x.enrollment.progressPct || 0), 0) / enrolled.length)}${locale === "ar" ? "٪" : "%"}` : "—"}
           </span>
         </div>
       </div>

@@ -12,6 +12,7 @@ const TONE: Record<string, any> = { excellent: "ok", good: "brand", review: "war
 const LEVEL_EN: Record<string, string> = { none: "No data", excellent: "Excellent", good: "Good", review: "Needs review", weak: "Weak" };
 // لو السيرفر لسه بيرجّع الليبل العربي بس، بنترجمه من المفتاح على الواجهة
 const CONF_EN: Record<string, string> = { low: "Low confidence — few attempts", medium: "Medium confidence", high: "High confidence" };
+const KIND_EN: Record<string, string> = { "موضوع": "Topic", "مهارة": "Skill", "مفهوم": "Concept", "هدف تعليمي": "Learning objective", "وحدة معرفية": "Knowledge unit", "وحدة": "Unit" };
 
 export default function MyMasteryPage() {
   const { auth, ready } = useRequireAuth(["student"]);
@@ -59,7 +60,7 @@ export default function MyMasteryPage() {
                 {(data.skills || []).map((s: Any) => (
                   <div key={s.skillId}>
                     <div className="row-between small">
-                      <span>{s.name} <span className="tiny muted">({s.kindLabel})</span></span>
+                      <span>{s.name} <span className="tiny muted">({L(s.kindLabel, KIND_EN[s.kindLabel] || s.kindLabel)})</span></span>
                       <span className="row" style={{ gap: ".4rem" }}>
                         <Badge tone={TONE[s.level?.key] || "default"}>{s.mastery != null ? `${P(s.mastery)} — ${levelLabel(s.level)}` : L("مفيش بيانات", "No data")}</Badge>
                         <span className="tiny muted">{locale === "ar" ? s.confidence?.label : (s.confidence?.labelEn || CONF_EN[s.confidence?.key] || s.confidence?.label)}</span>

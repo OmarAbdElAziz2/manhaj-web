@@ -149,8 +149,8 @@ export default function AdminConsole() {
               </Field>
             </>
           )}
-          <Field label={L("الإيميل", "Email")}><Input id="admin-email" dir="ltr" value={login.email} onChange={(e) => setLogin({ ...login, email: e.target.value })} /></Field>
-          <Field label={L("الباسورد", "Password")}><Input id="admin-password" dir="ltr" type="password" value={login.password} onChange={(e) => setLogin({ ...login, password: e.target.value })} /></Field>
+          <Field label={L("البريد الإلكتروني", "Email")}><Input id="admin-email" dir="ltr" value={login.email} onChange={(e) => setLogin({ ...login, email: e.target.value })} /></Field>
+          <Field label={L("كلمة المرور", "Password")}><Input id="admin-password" dir="ltr" type="password" value={login.password} onChange={(e) => setLogin({ ...login, password: e.target.value })} /></Field>
           <Button className="btn-block" onClick={doAuth}>{L("دخول", "Sign in")}</Button>
         </Card>
       </div>

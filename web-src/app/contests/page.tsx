@@ -200,7 +200,7 @@ function ContestsInner() {
           {notice && <div style={{ marginBottom: ".8rem" }}><Notice tone={notice.tone}>{notice.text}</Notice></div>}
           <Card className="card-flat" style={{ background: "var(--surface-2)", marginBottom: ".8rem" }}>
             <div className="row-between small">
-              <span className="bold">إجاباتك</span>
+              <span className="bold">{L("إجاباتك", "Your answers")}</span>
               <span className="muted">{num(answered)} / {num(run.questions.length)}</span>
             </div>
             <div style={{ marginTop: ".45rem" }}>
@@ -214,8 +214,8 @@ function ContestsInner() {
               run.questions.map((q, i) => (
                 <div key={i} className="exam-question">
                   <div className="row-between" style={{ alignItems: "flex-start" }}>
-                    <div className="small bold">سؤال {num(i + 1)}</div>
-                    <Badge>{num(q.points || 1)} درجة</Badge>
+                    <div className="small bold">{L("سؤال", "Question")} {num(i + 1)}</div>
+                    <Badge>{num(q.points || 1)} {L("درجة", "points")}</Badge>
                   </div>
                   <p style={{ margin: ".5rem 0 .7rem" }}>{q.q || q.text || "—"}</p>
                   <div className="stack-sm">
@@ -240,7 +240,7 @@ function ContestsInner() {
             )}
           </Card>
           <div className="row-between" style={{ marginTop: ".8rem" }}>
-            <Button variant="ghost" onClick={() => setRun(null)}>إلغاء</Button>
+            <Button variant="ghost" onClick={() => setRun(null)}>{L("إلغاء", "Cancel")}</Button>
             <Button onClick={submit} disabled={submitting}>{submitting ? L("بيسلّم…", "Submitting…") : L("تسليم المسابقة", "Submit the contest")}</Button>
           </div>
         </main>
@@ -256,14 +256,14 @@ function ContestsInner() {
         <PageHeader
           title={L("المسابقات", "Contests")}
           subtitle={L("ادخل المسابقة، جاوب، وشوف نتيجتك وترتيبك.", "Enter a contest, answer, and see your score and rank.")}
-          actions={<Button variant="ghost" onClick={load}>تحديث</Button>}
+          actions={<Button variant="ghost" onClick={load}>{L("تحديث", "Refresh")}</Button>}
         />
 
         {notice && <div style={{ marginBottom: ".8rem" }}><Notice tone={notice.tone}>{notice.text}</Notice></div>}
 
         {needsTenant && (
           <Card style={{ marginBottom: ".8rem" }}>
-            <h2 className="card-title">اكتب كود الأكاديمية</h2>
+            <h2 className="card-title">{L("اكتب كود الأكاديمية", "Enter the academy code")}</h2>
             <p className="card-sub" style={{ marginBottom: ".6rem" }}>
               {L("المسابقات العامة بتتعرض بكود الأكاديمية. لو عندك حساب، سجّل دخولك وهتلاقي مسابقات أكاديميتك تلقائيًا.", "Public contests are shown by academy code. If you have an account, sign in and your academy\u2019s contests appear automatically.")}
             </p>
@@ -272,10 +272,10 @@ function ContestsInner() {
               onSubmit={(e) => { e.preventDefault(); if (slugInput.trim()) load(); }}
             >
               <Field label={L("كود الأكاديمية", "Academy code")}>
-                <Input value={slugInput} onChange={(e) => setSlugInput(e.target.value)} placeholder="مثال: mahmoud" dir="ltr" />
+                <Input value={slugInput} onChange={(e) => setSlugInput(e.target.value)} placeholder={L("مثال: mahmoud", "for example: mahmoud")} dir="ltr" />
               </Field>
-              <Button type="submit" style={{ alignSelf: "flex-end" }}>اعرض المسابقات</Button>
-              <Link href="/auth/" className="btn btn-ghost" style={{ alignSelf: "flex-end" }}>دخول</Link>
+              <Button type="submit" style={{ alignSelf: "flex-end" }}>{L("اعرض المسابقات", "Show the contests")}</Button>
+              <Link href="/auth/" className="btn btn-ghost" style={{ alignSelf: "flex-end" }}>{L("دخول", "Sign in")}</Link>
             </form>
           </Card>
         )}
@@ -286,7 +286,7 @@ function ContestsInner() {
           <ErrorBox message={errorMessage(error)} onRetry={load} />
         ) : contests.length === 0 ? (
           <EmptyState title={L("مفيش مسابقات منشورة", "No contests published")} action={<Link href="/plans/" className="btn btn-primary btn-sm">{L("شوف الباقات", "See the plans")}</Link>}>
-            أول ما المدرس ينشر مسابقة، هتظهر هنا مع الوقت والجائزة وعدد الأسئلة.
+            {L("أول ما المدرس ينشر مسابقة، هتظهر هنا مع الوقت والجائزة وعدد الأسئلة.", "As soon as a teacher publishes a contest it appears here with its time, prize and number of questions.")}
           </EmptyState>
         ) : (
           <div className="grid-2">
@@ -307,34 +307,34 @@ function ContestsInner() {
                     {c.prize && <Badge tone="accent">{c.prize}</Badge>}
                   </div>
                   <div className="row small muted" style={{ marginTop: ".55rem", gap: ".8rem" }}>
-                    <span>{num(c.questionsCount)} سؤال</span>
+                    <span>{num(c.questionsCount)} {L("سؤال", "questions")}</span>
                     <span>·</span>
-                    <span>{num(c.durationMin)} دقيقة</span>
+                    <span>{num(c.durationMin)} {L("دقيقة", "minutes")}</span>
                     <span>·</span>
                     <span>{arDateTime(c.startsAt)}</span>
                   </div>
                   {entry?.submitted && (
                     <div className="small" style={{ marginTop: ".55rem" }}>
-                      نتيجتك: <strong>{num(entry.score)} / {num(entry.total)}</strong>
+                      {L("نتيجتك:", "Your result:")} <strong>{num(entry.score)} / {num(entry.total)}</strong>
                     </div>
                   )}
                   <div className="row" style={{ marginTop: ".8rem" }}>
                     {auth ? (
                       auth.role === "student" ? (
                         entry?.submitted ? (
-                          <Badge tone="ok">سلّمت — النتيجة مسجلة</Badge>
+                          <Badge tone="ok">{L("سلّمت — النتيجة مسجلة", "Submitted — the result is recorded")}</Badge>
                         ) : (
                           <Button size="sm" disabled={!canEnter || entering === String(c.id)} onClick={() => enter(String(c.id || c._id))}>
                             {entering === String(c.id || c._id) ? L("بيدخل…", "Entering…") : entry ? L("كمّل المسابقة", "Continue the contest") : L("ادخل المسابقة", "Enter the contest")}
                           </Button>
                         )
                       ) : auth.role === "teacher" ? (
-                        <Link href="/dashboard/contests/" className="btn btn-ghost btn-sm">إدارة المسابقة</Link>
+                        <Link href="/dashboard/contests/" className="btn btn-ghost btn-sm">{L("إدارة المسابقة", "Manage the contest")}</Link>
                       ) : (
-                        <span className="tiny muted">المسابقات متاحة لحساب الطالب.</span>
+                        <span className="tiny muted">{L("المسابقات متاحة لحساب الطالب.", "Contests are available on a student account.")}</span>
                       )
                     ) : (
-                      <Link href={`/auth/?next=${encodeURIComponent("/contests/")}`} className="btn btn-primary btn-sm">سجّل دخول عشان تشارك</Link>
+                      <Link href={`/auth/?next=${encodeURIComponent("/contests/")}`} className="btn btn-primary btn-sm">{L("سجّل دخول عشان تشارك", "Sign in to take part")}</Link>
                     )}
                   </div>
                 </Card>
