@@ -1,0 +1,54 @@
+name: build-and-publish-docs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web-src/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # مابنشتغلش على الكوميت اللي بيكتبه الـworkflow نفسه (منع اللوب)
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: web-src/package-lock.json
+      - name: Install
+        working-directory: web-src
+        run: npm ci
+      - name: Build (static export)
+        working-directory: web-src
+        env:
+          NEXT_PUBLIC_BASE_PATH: /manhaj-web
+          NEXT_PUBLIC_API_BASE: https://manhaj-eta.vercel.app
+        run: npm run build
+      - name: Publish docs
+        run: |
+          rm -rf docs
+          cp -r web-src/out docs
+          touch docs/.nojekyll
+          sh postdeploy.sh
+      - name: Commit docs
+        run: |
+          git config user.name "manhaj-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add -A docs
+          if git diff --cached --quiet; then
+            echo "docs unchanged"
+          else
+            git commit -m "docs: auto build from ${GITHUB_SHA::7}"
+            git push
+          fi
