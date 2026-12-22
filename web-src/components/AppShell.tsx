@@ -107,9 +107,9 @@ function navFor(role?: string, tenantSlug?: string): { group?: string; items: Na
         group: "الموقع",
         items: [
           { href: "/dashboard/site", key: "nav.site", label: "موقع الأكاديمية", icon: "globe" },
-          { href: "/dashboard/themes", label: "القوالب", icon: "palette" },
+          { href: "/dashboard/themes", label: "القوالب", key: "nav.templates", icon: "palette" },
           { href: "/dashboard/settings", key: "nav.settings", label: "الإعدادات", icon: "settings" },
-          { href: storeHref, label: "معاينة المتجر", icon: "store" },
+          { href: storeHref, label: "معاينة المتجر", key: "nav.store", icon: "store" },
         ],
       },
     ];
