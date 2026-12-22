@@ -142,7 +142,7 @@ export default function MasteryPage() {
                   {(report.topics || []).map((t: Any) => (
                     <div key={t.skillId} className="item-edit">
                       <div className="row-between">
-                        <strong className="small">{t.name} <span className="tiny muted">({t.kindLabel})</span></strong>
+                        <strong className="small">{t.name} <span className="tiny muted">({L(t.kindLabel, KIND_EN[t.kindLabel] || t.kindLabel)})</span></strong>
                         <Badge tone={LEVEL_TONE[t.level?.key] || "default"}>{t.avg != null ? `${P(t.avg)} — ${levelLabel(t.level)}` : L("مفيش بيانات", "No data")}</Badge>
                       </div>
                       {(t.struggling || []).length > 0 && (

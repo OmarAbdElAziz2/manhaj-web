@@ -133,7 +133,7 @@ export default function MemoryPage() {
                   <strong className="small">{locale === "ar" ? (f.summary || f.opLabel) : (f.summaryEn || `${opLabel(f.opLabel)}${f.version ? ` #${f.version}` : ""}`)}</strong>
                   <Badge tone={f.kind === "version" ? "brand" : "default"}>{entityLabel(f.entityLabel)} • {opLabel(f.opLabel)}{f.version ? ` #${f.version}` : ""}</Badge>
                 </div>
-                <div className="tiny muted">{new Date(f.at).toLocaleString(locale === "ar" ? "ar-EG" : "en-GB")}{f.userName ? ` • ${f.userName}` : ""}</div>
+                <div className="tiny muted">{new Date(f.at).toLocaleString(locale === "ar" ? "ar-EG" : "en-GB")}{f.userName ? ` • ${L(f.userName, f.userNameEn || f.userName)}` : ""}</div>
                 {f.kind === "version" && (
                   <div className="row" style={{ marginTop: ".4rem", gap: ".4rem" }}>
                     <Button variant="ghost" onClick={() => openVersion(f.id)} disabled={busy === f.id}>{L("تفاصيل", "Details")}</Button>

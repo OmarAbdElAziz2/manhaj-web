@@ -106,8 +106,9 @@ export function durationLabel(sec: any): string {
   const s = Math.max(0, Math.round(Number(sec || 0)));
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
-  if (h > 0) return `${num(h)} س ${num(m)} د`;
-  return `${num(m)} دقيقة`;
+  const en = currentLocale() === "en-GB";
+  if (h > 0) return en ? `${num(h)} h ${num(m)} min` : `${num(h)} س ${num(m)} د`;
+  return en ? `${num(m)} min` : `${num(m)} دقيقة`;
 }
 
 export const ROLE_LABEL: Record<string, string> = {

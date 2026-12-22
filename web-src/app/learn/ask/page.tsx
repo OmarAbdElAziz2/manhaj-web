@@ -21,6 +21,10 @@ export default function AskTeacherPage() {
   const [lessonId, setLessonId] = useState("");
   const [question, setQuestion] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
+  // الـAPI بيضيف علامة «— رد المدرس:» جوه نص الإجابة، بنعرضها بلغة الواجهة
+  const replyText = (t: string) =>
+    String(t || "").replace(/—\s*رد المدرس:/g, L("— رد المدرس:", "— the teacher's reply:"));
+
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [err, setErr] = useState("");
@@ -117,7 +121,7 @@ export default function AskTeacherPage() {
               {turns.length === 0 && <p className="muted small">{L("اكتب أول سؤال — مثال: «إزاي أفرّق بين المشتقة والتفاضل؟»", "Write your first question, for example: «How do I tell a derivative from a differential?»")}</p>}
               {turns.map((t, i) => (
                 <div key={i} className={`bubble ${t.role === "me" ? "me" : "them"}`}>
-                  {t.text}
+                  {replyText(t.text)}
                   {t.citations && t.citations.length > 0 && (
                     <span className="src">{L("من:", "From:")} {t.citations.map((c: Any) => c.title).join(" • ")}</span>
                   )}

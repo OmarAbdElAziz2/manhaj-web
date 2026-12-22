@@ -198,8 +198,8 @@ export default function AccessCodesPage() {
                     </div>
                   </div>
                   <div className="row" style={{ gap: ".3rem" }}>
-                    {!c.expired && <Button size="sm" variant="ghost" onClick={() => patch(c._id, { active: !c.active })}>{c.active ? "إيقاف" : "تفعيل"}</Button>}
-                    <Button size="sm" variant="danger" onClick={() => remove(c._id)}>حذف</Button>
+                    {!c.expired && <Button size="sm" variant="ghost" onClick={() => patch(c._id, { active: !c.active })}>{c.active ? L("إيقاف", "Pause") : L("تفعيل", "Activate")}</Button>}
+                    <Button size="sm" variant="danger" onClick={() => remove(c._id)}>{L("حذف", "Delete")}</Button>
                   </div>
                 </div>
               ))}
