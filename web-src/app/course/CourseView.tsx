@@ -81,7 +81,7 @@ export default function CoursePage() {
         method: "POST",
         body: { kind: "course", courseId: id, couponCode: coupon.trim() || undefined, idempotencyKey: key },
       });
-      if (res?.checkoutUrl) { window.location.href = res.checkoutUrl; return; }
+      if (res?.checkoutUrl && /^https?:\/\//.test(String(res.checkoutUrl))) { window.location.href = res.checkoutUrl; return; }
       const intentId = res?.intent?._id || res?.intent?.id;
       if (intentId) { window.location.href = `${BASE_PATH}/pay/?i=${intentId}`; return; }
       setMsg("اتعمل طلب الدفع — كمّله من صفحة الدفع.");
