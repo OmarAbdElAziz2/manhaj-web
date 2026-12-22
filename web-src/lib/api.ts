@@ -270,3 +270,17 @@ export function newIdempotencyKey(prefix = "ui"): string {
     : Math.random().toString(36).slice(2, 12);
   return `${prefix}-${Date.now().toString(36)}-${rnd}`;
 }
+
+/**
+ * قراءة مجمّعة: طلب واحد بيرجع كل بيانات الصفحة، ولو السيرفر مش داعمها بترجع للطلبات الفردية.
+ */
+export async function apiBundle<T extends Record<string, any>>(paths: string[], opts: { token?: string | null } = {}): Promise<Partial<T>> {
+  try {
+    const res = await api<any>(`/bundle?p=${paths.join(",")}`, { token: opts.token, noCache: true });
+    if (res?.parts) return res.parts as Partial<T>;
+  } catch {}
+  const out: Record<string, any> = {};
+  const settled = await Promise.allSettled(paths.map((p) => api<any>(`/${p}`, { token: opts.token })));
+  settled.forEach((r, i) => { if (r.status === "fulfilled") out[paths[i]] = r.value; });
+  return out as Partial<T>;
+}

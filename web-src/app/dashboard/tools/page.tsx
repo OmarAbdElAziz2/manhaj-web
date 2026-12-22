@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRequireAuth } from "@/lib/auth";
-import { api, errorMessage, go, BASE_PATH } from "@/lib/api";
+import { api, apiBundle, errorMessage, go, BASE_PATH } from "@/lib/api";
 import { moneyLabel, num } from "@/lib/format";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notice, PageHeader, Select, Stat } from "@/components/ui";
 import { CalculatorTool, ConjugateTool, EquationsTool, ExperimentTool, GrapherTool, IrabTool, PeriodicTool, PointsTool, ProblemsTool, QuranPlanTool, SpeakTool, TashkeelTool, TimelineTool, UnitsTool, VocabTool } from "@/components/tools-extra";
@@ -28,9 +28,10 @@ export default function ToolsPage() {
   const load = useCallback(async () => {
     setLoading(true); setError(null);
     try {
-      const res = await api<Any>("/tools");
-      setData(res);
-      const st = await api<Any>("/students?per=100");
+      // قراءة واحدة مجمّعة بدل طلبين ورا بعض
+      const parts = await apiBundle<{ tools: Any; students: Any }>(["tools", "students?per=100"]);
+      setData(parts.tools || {});
+      const st: Any = parts["students?per=100"] || {};
       setStudents(st.students || []);
       setCourses(st.courses || []);
     } catch (e) { setError(e); } finally { setLoading(false); }
