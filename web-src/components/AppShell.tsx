@@ -233,13 +233,7 @@ function isActive(pathname: string | null, item: NavItem): boolean {
 }
 
 /** شريط تنبيه الباقة: بيظهر للمدرس بس، وبيختفي لو كل حاجة تمام */
-function SubscriptionStrip() {
-  const [sub, setSub] = React.useState<any>(null);
-  React.useEffect(() => {
-    let alive = true;
-    api<any>("/subscription").then((r) => { if (alive) setSub(r.subscription); }).catch(() => {});
-    return () => { alive = false; };
-  }, []);
+function SubscriptionStrip({ sub }: { sub: any }) {
   if (!sub || sub.status === "active" && !sub.warn) return null;
   const expired = sub.status === "expired" || sub.status === "archived";
   return (
@@ -257,7 +251,8 @@ function SubscriptionStrip() {
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { auth, ready, logout } = useAuth();
+  const { auth, ready, logout, patchAuth } = useAuth();
+  const [sub, setSub] = React.useState<any>(null);
   const { t, locale, setLocale } = useT();
   const [featureBlock, setFeatureBlock] = useState<FeatureBlock | null>(null);
   useEffect(() => subscribeFeatureBlock(setFeatureBlock), []);
@@ -297,16 +292,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (cached) {
       if (cached.features) applyFeatures(cached.features);
       if (cached.plans) setPlanNames(cached.plans);
+      if (cached.sub) setSub(cached.sub);
     } else {
-      // طلب واحد بدل اتنين: الميزات والباقات مع بعض في نفس الـcold start
-      api<any>("/bundle?p=features,plans").catch(() => null)
+      // طلب واحد للهيكل كله: الميزات والباقات والأكاديمية والباقة في نفس الـcold start
+      api<any>("/bundle?p=features,plans,tenant,subscription").catch(() => null)
         .then((b: any) => {
           const fr = b?.parts?.features || null;
           const pr = b?.parts?.plans || null;
+          const tn = b?.parts?.tenant || null;
+          const sb = b?.parts?.subscription?.subscription || null;
           const plans = pr ? Object.fromEntries((pr.plans || []).map((p: any) => [p.slug, p.name])) : null;
           if (fr) applyFeatures(fr);
           if (plans) setPlanNames(plans);
-          try { sessionStorage.setItem(CACHE, JSON.stringify({ at: Date.now(), features: fr || null, plans })); } catch {}
+          if (sb) setSub(sb);
+          if (tn?.tenant) patchAuth({ tenantName: tn.tenant.name || auth?.tenantName, tenantSlug: tn.tenant.slug || auth?.tenantSlug });
+          try { sessionStorage.setItem(CACHE, JSON.stringify({ at: Date.now(), features: fr || null, plans, sub: sb || null })); } catch {}
         })
         .catch(() => {});
     }
@@ -431,7 +431,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <main className="page-body fade-in">
-          {role === "teacher" && <SubscriptionStrip key={pathname || "x"} />}
+          {role === "teacher" && <SubscriptionStrip sub={sub} />}
           {offHref ? (
             <div className="card" style={{ maxWidth: 620, margin: "2rem auto", textAlign: "center" }}>
               <h2 style={{ marginTop: 0 }}>
