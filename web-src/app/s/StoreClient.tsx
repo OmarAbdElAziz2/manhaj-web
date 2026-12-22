@@ -101,6 +101,12 @@ export default function StoreClient() {
       };
       setStoredAuth(stored);
       setMe(stored);
+      // تسخين صفحة «حسابي» في الخلفية + تخزين نسخة أولى عشان أول فتح يبان فورًا
+      if (res.role !== "parent") {
+        api<any>("/me/overview", { noCache: true })
+          .then((o) => { try { sessionStorage.setItem("manhaj.me.overview", JSON.stringify({ at: Date.now(), data: o })); } catch {} })
+          .catch(() => {});
+      }
       setAuthMsg(mode === "login" ? "دخلت ✓" : "حسابك اتعمل ✓");
       const home = res.role === "parent" ? "/parent" : "/learn";
       setTimeout(() => { go(`${home}/`); }, 600);
