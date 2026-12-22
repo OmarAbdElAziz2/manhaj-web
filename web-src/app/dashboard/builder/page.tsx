@@ -571,6 +571,23 @@ function LessonEditor({
         </Field>
       )}
 
+      <div className="form-grid">
+        <Field label="السماح بالتنزيل" hint="لو مفعّل، الطالب يقدر يحفظ الدرس على جهازه ويذاكره أوفلاين">
+          <Select value={lesson.allowDownload ? "1" : "0"} onChange={(e) => onPatch({ allowDownload: e.target.value === "1" } as any)}>
+            <option value="0">مقفول</option>
+            <option value="1">مسموح</option>
+          </Select>
+        </Field>
+        <Field label="لينك نسخة صوتية (اختياري)" hint="لو موجود، الطالب يقدر يسمع الدرس صوت بس">
+          <Input
+            defaultValue={(lesson as any).audioUrl || ""}
+            onChange={(e) => schedule({ audioUrl: e.target.value } as any)}
+            placeholder="https://…/lesson.mp3"
+            dir="ltr"
+          />
+        </Field>
+      </div>
+
       <Field label="شرح الدرس / نوتس" hint="نص حر — بيظهر للطالب تحت الفيديو">
         <Textarea
           rows={5}

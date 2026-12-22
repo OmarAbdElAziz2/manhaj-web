@@ -16,6 +16,8 @@ export type Lesson = {
   summary?: string;
   completionRule?: string;
   checkpoints?: any[];
+  allowDownload?: boolean;
+  audioUrl?: string;
 };
 
 export type Unit = {
