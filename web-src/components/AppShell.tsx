@@ -9,6 +9,12 @@ import { api, go } from "@/lib/api";
 import { ROLE_LABEL } from "@/lib/format";
 import { Logo, Loading } from "./ui";
 
+
+const GROUP_KEYS: Record<string, string> = {
+  "الرئيسية": "group.main", "التعليم": "group.teaching", "الطلاب": "group.students",
+  "المال": "group.money", "الموقع": "group.site", "المنصة": "group.platform", "الفريق": "group.team",
+};
+
 type NavItem = { href: string; label: string; icon: string; exact?: boolean; key?: string };
 
 /** كل صفحة مربوطة بميزة — لو الميزة مقفولة في الباقة، اللينك بيختفي */
@@ -308,7 +314,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <React.Fragment key={i}>
                 {g.group && (
                   <button type="button" className={`nav-title nav-toggle ${isClosed ? "closed" : ""}`} onClick={() => toggleGroup(g.group!)} aria-expanded={!isClosed}>
-                    <span>{g.group}</span>
+                    <span>{t(GROUP_KEYS[g.group] || g.group)}</span>
                     <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
                       <path d="m6 9 6 6 6-6" />
                     </svg>
