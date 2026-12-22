@@ -75,7 +75,7 @@ export default function TeacherHome() {
     const out = [] as { label: string; total: number }[];
     for (let i = 5; i >= 0; i--) {
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const label = new Intl.DateTimeFormat("ar-EG", { month: "short" }).format(d);
+      const label = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-GB", { month: "short" }).format(d);
       const total = entries
         .filter((e) => e.type === "sale")
         .filter((e) => {

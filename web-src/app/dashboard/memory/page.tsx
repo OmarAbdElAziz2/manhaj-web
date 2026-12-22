@@ -12,6 +12,11 @@ export default function MemoryPage() {
   const { ready, authed } = useRequireAuth(["teacher"]);
   const { locale } = useT();
   const L = (a: string, e: string) => (locale === "ar" ? a : e);
+  // لافتات السيرفر جاية عربي — بنترجمها بمفتاحها
+  const ENTITY_EN: Record<string, string> = { "كورس": "Course", "درس": "Lesson", "امتحان": "Exam", "سؤال": "Question", "واجب": "Assignment", "باب": "Chapter", "وحدة": "Unit" };
+  const OP_EN: Record<string, string> = { "إنشاء": "Create", "تعديل": "Update", "حذف": "Delete", "استعادة إصدار": "Restore version", "استعادة": "Restore", "نشر": "Publish" };
+  const entityLabel = (v: string) => (locale === "ar" ? (v || "") : (ENTITY_EN[v || ""] || v || ""));
+  const opLabel = (v: string) => (locale === "ar" ? (v || "") : (OP_EN[v || ""] || v || ""));
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
@@ -103,7 +108,7 @@ export default function MemoryPage() {
           </Field>
           <Field label={L("نوع العملية", "Action type")}>
             <Select value={filters.op} onChange={(e) => setFilters({ ...filters, op: e.target.value })}>
-              <option value="">الكل</option>
+              <option value="">{L("الكل", "All")}</option>
               <option value="update">{L("تعديل", "Update")}</option>
               <option value="create">{L("إنشاء", "Create")}</option>
               <option value="restore">{L("استعادة", "Restore")}</option>
@@ -126,7 +131,7 @@ export default function MemoryPage() {
               <div key={f.kind + f.id} className="item-edit">
                 <div className="row-between">
                   <strong className="small">{f.summary || f.opLabel}</strong>
-                  <Badge tone={f.kind === "version" ? "brand" : "default"}>{f.entityLabel} • {f.opLabel}{f.version ? ` #${f.version}` : ""}</Badge>
+                  <Badge tone={f.kind === "version" ? "brand" : "default"}>{entityLabel(f.entityLabel)} • {opLabel(f.opLabel)}{f.version ? ` #${f.version}` : ""}</Badge>
                 </div>
                 <div className="tiny muted">{new Date(f.at).toLocaleString(locale === "ar" ? "ar-EG" : "en-GB")}{f.userName ? ` • ${f.userName}` : ""}</div>
                 {f.kind === "version" && (
