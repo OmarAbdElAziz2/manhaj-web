@@ -1,5 +1,7 @@
 "use client";
 
+import { useT } from "@/lib/i18n/provider";
+
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { api, errorMessage } from "@/lib/api";
@@ -18,6 +20,7 @@ function firstLessonId(course: Any): string {
 }
 
 export default function LearnHome() {
+  const { t } = useT();
   const { auth, ready } = useRequireAuth(["student"]);
   const [data, setData] = useState<{ courses: Course[]; enrollments: Any[]; meetings: Any[]; assignments: Any }>({
     courses: [], enrollments: [], meetings: [], assignments: null,
@@ -68,7 +71,7 @@ export default function LearnHome() {
     <div className="stack">
       <PageHeader
         title={`مساحتي${auth?.name ? " — " + auth.name : ""}`}
-        subtitle="كورساتك، الواجبات، والحصص الجاية في مكان واحد."
+        subtitle={t("learn.sub")}
         actions={<>
           <Link className="btn btn-ghost btn-sm" href="/learn/ask">اسأل المعلم</Link>
           <Link className="btn btn-primary btn-sm" href="/learn/meetings">حصصي</Link>
@@ -90,7 +93,7 @@ export default function LearnHome() {
         <div className="kpi">
           <span className="k-label">حصص قادمة</span>
           <span className="k-value tabular">{num(upcoming.length)}</span>
-          <span className="k-hint">{upcoming[0] ? arDateTime(upcoming[0].startsAt) : "مفيش حصة مجدولة"}</span>
+          <span className="k-hint">{upcoming[0] ? arDateTime(upcoming[0].startsAt) : t("learn.noMeeting")}</span>
         </div>
         <div className="kpi">
           <span className="k-label">متوسط التقدم</span>
@@ -105,7 +108,7 @@ export default function LearnHome() {
           <Card>
             <h2 className="card-title">كمّل من حيث ما وقفت</h2>
             {enrolled.length === 0 ? (
-              <EmptyState title="مشترك في كورس لسه" action={<Link className="btn btn-primary btn-sm" href={`/s/?t=${auth?.tenantSlug || ""}`}>اتفرج على كورسات الأكاديمية</Link>}>
+              <EmptyState title={t("learn.emptyCourses")} action={<Link className="btn btn-primary btn-sm" href={`/s/?t=${auth?.tenantSlug || ""}`}>اتفرج على كورسات الأكاديمية</Link>}>
                 اختار كورس من متجر الأكاديمية واشترك.
               </EmptyState>
             ) : (
@@ -121,10 +124,10 @@ export default function LearnHome() {
                         <div style={{ margin: ".35rem 0" }}><ProgressBar value={paid ? enrollment.progressPct || 0 : 0} /></div>
                         <div className="tiny muted">
                           {refunded
-                            ? "تم استرجاع المبلغ — اشترك تاني عشان تكمل."
+                            ? t("learn.refunded")
                             : paid
                               ? `${Math.round(enrollment.progressPct || 0)}٪ خلصت`
-                              : "الدروس بتفتح أول ما المدرس يأكد دفعتك"}
+                              : t("learn.pendingNote")}
                         </div>
                       </div>
                       {refunded ? (

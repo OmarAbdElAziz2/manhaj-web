@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRequireAuth } from "@/lib/auth";
+import Link from "next/link";
 import { api, apiBundle, errorMessage, go, BASE_PATH } from "@/lib/api";
 import { moneyLabel, num } from "@/lib/format";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notice, PageHeader, Select, Stat } from "@/components/ui";
@@ -89,14 +90,18 @@ export default function ToolsPage() {
               </div>
               <div className="stack" style={{ gap: ".25rem", marginTop: ".3rem" }}>
                 {(byPack[p.id] || []).map((t: Any) => (
-                  <button key={t.id} type="button" onClick={() => t.enabled && setActive(t.id)} disabled={!t.enabled}
+                  <button key={t.id} type="button" onClick={() => setActive(t.id)}
                     className={`nav-item ${active === t.id ? "active" : ""}`}
-                    style={{ opacity: t.enabled ? 1 : 0.55, textAlign: "start", border: 0, cursor: t.enabled ? "pointer" : "not-allowed", width: "100%" }}>
+                    style={{ opacity: t.enabled ? 1 : 0.75, textAlign: "start", border: 0, cursor: "pointer", width: "100%" }}>
                     <span style={{ flex: 1 }}>
                       <span className="small bold">{t.name}</span>
                       <span className="tiny muted" style={{ display: "block" }}>{t.desc}</span>
                     </span>
-                    {t.enabled ? <Badge tone="ok">مفتوحة</Badge> : <Badge tone="warn">{t.price ? `${moneyLabel(t.price)}م` : "مقفولة"}</Badge>}
+                    {t.enabled
+                      ? <Badge tone="ok">مفتوحة</Badge>
+                      : t.price
+                        ? <Badge tone="brand">{moneyLabel(t.price)}</Badge>
+                        : <Badge tone="warn">مقفولة</Badge>}
                   </button>
                 ))}
               </div>
@@ -109,14 +114,30 @@ export default function ToolsPage() {
             <div className="stack-sm">
               <h3 style={{ marginTop: 0 }}>{current.name}</h3>
               <p className="small muted">{current.desc}</p>
-              <p className="small">الأداة دي مقفولة في باقتك. تقدر تفتحها لوحدها:</p>
-              <div className="row" style={{ gap: ".4rem" }}>
-                <Badge tone="brand">{moneyLabel(current.price)}م</Badge>
-                <Badge>{current.days ? `${num(current.days)} يوم` : "مفتوحة للأبد"}</Badge>
-              </div>
-              <Button onClick={() => buy(current.id)} disabled={busy === current.id || !current.canBuy}>
-                {busy === current.id ? "بيبعت الطلب…" : current.price ? "اطلب الأداة" : "مش متاحة للشراء"}
-              </Button>
+              {current.price ? (
+                <>
+                  <p className="small">الأداة دي مقفولة في باقتك. تقدر تفتحها لوحدها بالدفع:</p>
+                  <div className="row" style={{ gap: ".4rem" }}>
+                    <Badge tone="brand">{moneyLabel(current.price)}</Badge>
+                    <Badge>{current.days ? `${num(current.days)} يوم` : "مفتوحة للأبد"}</Badge>
+                  </div>
+                  {current.canBuy ? (
+                    <Button onClick={() => buy(current.id)} disabled={busy === current.id}>
+                      {busy === current.id ? "بيجهّز الدفع…" : `اشتري الأداة (${moneyLabel(current.price)})`}
+                    </Button>
+                  ) : (
+                    <div className="stack-sm">
+                      <p className="small muted">الأداة دي داخلة في باقة أعلى — تقدر تفتحها بالترقية.</p>
+                      <Link className="btn btn-primary" href="/plans/">ترقّي الباقة</Link>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <p className="small">الأداة دي مش متاحة للشراء المنفرد في باقتك الحالية.</p>
+                  <Link className="btn btn-ghost" href="/plans/">شوف الباقات</Link>
+                </>
+              )}
             </div>
           ) : (
             <div>

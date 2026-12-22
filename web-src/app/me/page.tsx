@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage, newIdempotencyKey } from "@/lib/api";
 import { ENROLLMENT_STATUS_LABEL, PAYMENT_STATUS_LABEL, arDate, arDateTime, money, moneyLabel, num, percent } from "@/lib/format";
+import { useT } from "@/lib/i18n/provider";
 import {
   Badge,
   Button,
@@ -23,6 +24,7 @@ import { Guard } from "@/components/Guard";
 type Tab = "courses" | "results" | "certificates" | "invoices";
 
 export default function MePage() {
+  const { t } = useT();
   const { auth, ready, authed, denied } = useRequireAuth(["student", "parent"]);
   const [tab, setTab] = useState<Tab>("courses");
   const [loading, setLoading] = useState(true);
@@ -168,10 +170,10 @@ export default function MePage() {
       {isParent ? (
         <>
           <div className="stat-grid">
-            <Stat label="الأبناء المربوطين" value={num(children.length)} hint="متابعة كاملة" accent />
+            <Stat label={t("me.children")} value={num(children.length)} hint="متابعة كاملة" accent />
             <Stat label="اشتراكاتهم" value={num(enrollments.length)} hint="كل الكورسات" />
-            <Stat label="متوسط الدرجات" value={percent(avg)} hint={`${num(submitted.length)} امتحان مسلّم`} />
-            <Stat label="مستحق غير مدفوع" value={`${moneyLabel(openInvoices.reduce((n, i) => n + Number(i.amount || 0), 0))}م`} hint={`${num(openInvoices.length)} فاتورة مفتوحة`} />
+            <Stat label={t("me.avg")} value={percent(avg)} hint={`${num(submitted.length)} ${t("me.examsTaken")}`} />
+            <Stat label={t("me.due")} value={`${moneyLabel(openInvoices.reduce((n, i) => n + Number(i.amount || 0), 0))}م`} hint={`${num(openInvoices.length)} ${t("me.openInvoices")}`} />
           </div>
           <Card>
             <div className="row-between" style={{ marginBottom: ".6rem" }}>
@@ -179,7 +181,7 @@ export default function MePage() {
               <Link href="/parent/" className="btn btn-primary btn-sm">بوابة ولي الأمر</Link>
             </div>
             {children.length === 0 ? (
-              <EmptyState title="مفيش أبناء مربوطين">اطلب كود ولي الأمر من المدرس وسجّل بيه.</EmptyState>
+              <EmptyState title={t("me.emptyChildren")}>اطلب كود ولي الأمر من المدرس وسجّل بيه.</EmptyState>
             ) : (
               <div className="grid-2">
                 {children.map((c) => (
@@ -203,20 +205,20 @@ export default function MePage() {
       ) : (
         <>
           <div className="stat-grid">
-            <Stat label="المستوى" value={num(profile?.profile?.level || 1)} hint={`${num(profile?.profile?.xp || 0)} نقطة XP`} accent />
-            <Stat label="متوسط الدرجات" value={percent(profile?.profile?.avgScore ?? avg)} hint={`${num(submitted.length)} امتحان مسلّم`} />
-            <Stat label="كورساتي" value={num(rows.length)} hint={`${num(rows.filter((r) => r.enr.paid).length)} مدفوع`} />
-            <Stat label="مستحق غير مدفوع" value={`${moneyLabel(openInvoices.reduce((n, i) => n + Number(i.amount || 0), 0))}م`} hint={`${num(openInvoices.length)} فاتورة مفتوحة`} />
+            <Stat label={t("me.level")} value={num(profile?.profile?.level || 1)} hint={`${num(profile?.profile?.xp || 0)} نقطة XP`} accent />
+            <Stat label={t("me.avg")} value={percent(profile?.profile?.avgScore ?? avg)} hint={`${num(submitted.length)} ${t("me.examsTaken")}`} />
+            <Stat label={t("me.myCourses")} value={num(rows.length)} hint={`${num(rows.filter((r) => r.enr.paid).length)} ${t("me.paid")}`} />
+            <Stat label={t("me.due")} value={`${moneyLabel(openInvoices.reduce((n, i) => n + Number(i.amount || 0), 0))}م`} hint={`${num(openInvoices.length)} ${t("me.openInvoices")}`} />
           </div>
 
           <Tabs<Tab>
             active={tab}
             onChange={setTab}
             tabs={[
-              { id: "courses", label: "كورساتي" },
-              { id: "results", label: "مستواي ونتايجي" },
-              { id: "certificates", label: `شهاداتي (${num(profile?.certificates?.length || 0)})` },
-              { id: "invoices", label: `فواتيري (${num(invoices.length)})` },
+              { id: "courses", label: t("me.tabCourses") },
+              { id: "results", label: t("me.tabResults") },
+              { id: "certificates", label: `${t("me.tabCertificates")} (${num(profile?.certificates?.length || 0)})` },
+              { id: "invoices", label: `${t("me.tabInvoices")} (${num(invoices.length)})` },
             ]}
           />
 
@@ -224,8 +226,8 @@ export default function MePage() {
             <div className="stack">
               {rows.length === 0 ? (
                 <EmptyState
-                  title="مفيش كورسات مسجّلة لسه"
-                  action={auth?.tenantSlug ? <Link href={`/s/?t=${auth.tenantSlug}`} className="btn btn-primary btn-sm">روح للمتجر</Link> : <Link href="/" className="btn btn-primary btn-sm">الرئيسية</Link>}
+                  title={t("me.emptyCourses")}
+                  action={auth?.tenantSlug ? <Link href={`/s/?t=${auth.tenantSlug}`} className="btn btn-primary btn-sm">{t("me.goStore")}</Link> : <Link href="/" className="btn btn-primary btn-sm">الرئيسية</Link>}
                 >
                   اشترك في كورس من متجر الأكاديمية، وبعد الدفع هتلاقي دروسك هنا.
                 </EmptyState>
@@ -247,7 +249,7 @@ export default function MePage() {
                             {parts.length > 0 && ` · ${num(parts.filter((p) => p.status === "paid").length)} / ${num(parts.length)} أقساط`}
                           </div>
                         </div>
-                        <Badge tone={paid ? "ok" : "warn"}>{paid ? "مشترك ومدفوع" : "بانتظار الدفع"}</Badge>
+                        <Badge tone={paid ? "ok" : "warn"}>{paid ? t("me.subscribedPaid") : t("me.pendingPay")}</Badge>
                       </div>
                       <div style={{ margin: ".7rem 0 .4rem" }}>
                         <div className="row-between tiny muted"><span>التقدم</span><span>{percent(progress)}</span></div>
@@ -293,7 +295,7 @@ export default function MePage() {
                   <Badge>{num(submitted.length)} امتحان</Badge>
                 </div>
                 {myAttempts.length === 0 ? (
-                  <EmptyState title="مفيش نتايج لسه" action={<Link href="/learn/exam/" className="btn btn-primary btn-sm">الامتحانات المتاحة</Link>}>
+                  <EmptyState title={t("me.emptyResults")} action={<Link href="/learn/exam/" className="btn btn-primary btn-sm">الامتحانات المتاحة</Link>}>
                     أول امتحان تسلّمه هتظهر درجته هنا.
                   </EmptyState>
                 ) : (
@@ -352,7 +354,7 @@ export default function MePage() {
             <Card>
               <h2 className="card-title">شهاداتي</h2>
               {(profile?.certificates || []).length === 0 ? (
-                <EmptyState title="مفيش شهادات لسه">الشهادات بتتصدر بعد إتمام الكورس.</EmptyState>
+                <EmptyState title={t("me.emptyCerts")}>الشهادات بتتصدر بعد إتمام الكورس.</EmptyState>
               ) : (
                 <div className="grid-2" style={{ marginTop: ".6rem" }}>
                   {profile.certificates.map((c: any, i: number) => (
@@ -370,11 +372,11 @@ export default function MePage() {
           {tab === "invoices" && (
             <Card>
               <div className="row-between" style={{ marginBottom: ".6rem" }}>
-                <h2 className="section-title">فواتيري</h2>
+                <h2 className="section-title">{t("me.invoices")}</h2>
                 <Badge>{num(invoices.length)} فاتورة</Badge>
               </div>
               {invoices.length === 0 ? (
-                <EmptyState title="مفيش فواتير">أول ما تشترك في كورس، الفاتورة هتظهر هنا.</EmptyState>
+                <EmptyState title={t("me.emptyInvoices")}>أول ما تشترك في كورس، الفاتورة هتظهر هنا.</EmptyState>
               ) : (
                 <div className="table-wrap">
                   <table className="table" style={{ minWidth: 420 }}>

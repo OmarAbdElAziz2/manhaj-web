@@ -1,5 +1,7 @@
 "use client";
 
+import { useT } from "@/lib/i18n/provider";
+
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { api, errorMessage } from "@/lib/api";
@@ -10,6 +12,7 @@ import { arDate, arDateTime, money, moneyLabel, num } from "@/lib/format";
 type Any = any;
 
 export default function ParentHome() {
+  const { t } = useT();
   const { auth, ready } = useRequireAuth(["parent"]);
   const [data, setData] = useState<Any>(null);
   const [loading, setLoading] = useState(true);
@@ -38,8 +41,8 @@ export default function ParentHome() {
   return (
     <div className="stack">
       <PageHeader
-        title="بوابة ولي الأمر"
-        subtitle="متابعة حقيقية لولدك: التقدم، الدرجات، الواجبات، الحضور، والفلوس — من نفس بيانات المنصة."
+        title={t("pt.title")}
+        subtitle={t("pt.sub")}
         actions={<Button variant="ghost" size="sm" onClick={load}>تحديث</Button>}
       />
       {err && <ErrorBox message={err} onRetry={load} />}
@@ -47,7 +50,7 @@ export default function ParentHome() {
       {(!data?.children || data.children.length === 0) && (
         <Card>
           <EmptyState
-            title="مفيش طالب مربوط بحسابك"
+            title={t("pt.noChild")}
             action={<Link className="btn btn-primary" href="/s/">روح لصفحة الأكاديمية</Link>}
           >
             اطلب من ابنك/بنتك يدخل حسابه ويجيب «كود ولي الأمر» من مساحته، وبعدها اعمل حساب ولي أمر بالكود ده.
@@ -123,11 +126,11 @@ export default function ParentHome() {
 
               <div className="tabs">
                 {[
-                  { id: "progress", label: "التقدم" },
-                  { id: "grades", label: "الدرجات" },
-                  { id: "homework", label: "الواجبات" },
-                  { id: "money", label: "المدفوعات" },
-                  { id: "notes", label: "ملاحظات المدرس" },
+                  { id: "progress", label: t("pt.progress") },
+                  { id: "grades", label: t("pt.grades") },
+                  { id: "homework", label: t("pt.assignments") },
+                  { id: "money", label: t("pt.payments") },
+                  { id: "notes", label: t("pt.notes") },
                 ].map((t) => (
                   <button key={t.id} className={`tab ${tab === t.id ? "active" : ""}`} onClick={() => setTab(t.id as any)}>{t.label}</button>
                 ))}
@@ -153,7 +156,7 @@ export default function ParentHome() {
                     <Card>
                       <h2 className="card-title">الحضور</h2>
                       <div className="row-between"><span className="muted small">حصص حضرها</span><b className="tabular">{num(child.attendance.total)}</b></div>
-                      <div className="row-between"><span className="muted small">الأسبوع ده</span><b className="tabular">{num(child.attendance.week)}</b></div>
+                      <div className="row-between"><span className="muted small">{t("pt.week")}</span><b className="tabular">{num(child.attendance.week)}</b></div>
                       <div className="timeline" style={{ marginTop: ".5rem" }}>
                         {child.attendance.last.map((a: Any, i: number) => (
                           <div className="t-item" key={i}><span className="t-dot" /><span className="small">{a.title}</span><span className="tiny muted" style={{ marginInlineStart: "auto" }}>{arDate(a.at)}</span></div>
@@ -213,7 +216,7 @@ export default function ParentHome() {
                           {child.homework.map((h: Any, i: number) => (
                             <tr key={i}>
                               <td>{h.title}{h.late ? <Badge tone="danger">متأخر</Badge> : null}</td>
-                              <td><Badge tone={h.status === "graded" ? "ok" : "warn"}>{h.status === "graded" ? "مصحح" : "مستني"}</Badge></td>
+                              <td><Badge tone={h.status === "graded" ? "ok" : "warn"}>{h.status === "graded" ? t("pt.graded") : t("pt.pending")}</Badge></td>
                               <td className="tabular">{h.status === "graded" ? `${num(h.mark)}/${num(h.max)}` : "—"}</td>
                               <td className="tiny">{arDate(h.at)}</td>
                             </tr>
@@ -229,7 +232,7 @@ export default function ParentHome() {
                 <Card>
                   <h2 className="card-title">الاشتراكات والمدفوعات</h2>
                   <div className="kpi-grid">
-                    <div className="kpi"><span className="k-label">إجمالي المدفوع</span><span className="k-value tabular">{moneyLabel(child.money.paidTotal)}</span></div>
+                    <div className="kpi"><span className="k-label">{t("pt.totalPaid")}</span><span className="k-value tabular">{moneyLabel(child.money.paidTotal)}</span></div>
                     <div className="kpi"><span className="k-label">فواتير مفتوحة</span><span className="k-value tabular">{num(child.money.open)}</span></div>
                   </div>
                   {child.money.invoices.length === 0 ? <p className="muted small" style={{ marginTop: ".6rem" }}>مفيش فواتير.</p> : (
@@ -241,7 +244,7 @@ export default function ParentHome() {
                             <tr key={i}>
                               <td>{v.title}</td>
                               <td className="tabular">{money(v.amount)}</td>
-                              <td><Badge tone={v.status === "paid" ? "ok" : "warn"}>{v.status === "paid" ? "مدفوعة" : "مفتوحة"}</Badge></td>
+                              <td><Badge tone={v.status === "paid" ? "ok" : "warn"}>{v.status === "paid" ? t("pt.paid") : t("pt.open")}</Badge></td>
                               <td className="tiny">{arDate(v.at)}</td>
                             </tr>
                           ))}
