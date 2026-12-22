@@ -4,11 +4,12 @@ import React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
+import { useT } from "@/lib/i18n/provider";
 import { api, go } from "@/lib/api";
 import { ROLE_LABEL } from "@/lib/format";
 import { Logo, Loading } from "./ui";
 
-type NavItem = { href: string; label: string; icon: string; exact?: boolean };
+type NavItem = { href: string; label: string; icon: string; exact?: boolean; key?: string };
 
 /** كل صفحة مربوطة بميزة — لو الميزة مقفولة في الباقة، اللينك بيختفي */
 const FEATURE_BY_HREF: Record<string, string> = {
@@ -63,27 +64,27 @@ function navFor(role?: string, tenantSlug?: string): { group?: string; items: Na
       {
         group: "الرئيسية",
         items: [
-          { href: "/dashboard", label: "نظرة عامة", icon: "home", exact: true },
+          { href: "/dashboard", key: "nav.home", label: "نظرة عامة", icon: "home", exact: true },
         ],
       },
       {
         group: "التعليم",
         items: [
-          { href: "/dashboard/courses", label: "الكورسات", icon: "book" },
+          { href: "/dashboard/courses", key: "nav.courses", label: "الكورسات", icon: "book" },
           { href: "/dashboard/builder", label: "باني الكورسات", icon: "grid" },
-          { href: "/dashboard/exams", label: "الامتحانات", icon: "exam" },
-          { href: "/dashboard/assignments", label: "الواجبات", icon: "clip" },
+          { href: "/dashboard/exams", key: "nav.exams", label: "الامتحانات", icon: "exam" },
+          { href: "/dashboard/assignments", key: "nav.assignments", label: "الواجبات", icon: "clip" },
           { href: "/dashboard/meetings", label: "الحصص المباشرة", icon: "video" },
           { href: "/dashboard/contests", label: "المسابقات", icon: "trophy" },
-          { href: "/dashboard/certificates", label: "الشهادات", icon: "clip" },
-          { href: "/dashboard/tools", label: "مكتبة الأدوات", icon: "grid" },
+          { href: "/dashboard/certificates", key: "nav.certificates", label: "الشهادات", icon: "clip" },
+          { href: "/dashboard/tools", key: "nav.tools", label: "مكتبة الأدوات", icon: "grid" },
         ],
       },
       {
         group: "الطلاب",
         items: [
-          { href: "/dashboard/students", label: "الطلاب", icon: "users" },
-          { href: "/dashboard/parents", label: "أولياء الأمور", icon: "child" },
+          { href: "/dashboard/students", key: "nav.students", label: "الطلاب", icon: "users" },
+          { href: "/dashboard/parents", key: "nav.parents", label: "أولياء الأمور", icon: "child" },
           { href: "/dashboard/questions", label: "أسئلة الطلاب", icon: "chat" },
           { href: "/dashboard/access-codes", label: "أكواد الدخول", icon: "shield" },
           { href: "/dashboard/team", label: "فريق العمل", icon: "users" },
@@ -92,8 +93,8 @@ function navFor(role?: string, tenantSlug?: string): { group?: string; items: Na
       {
         group: "المال",
         items: [
-          { href: "/dashboard/money", label: "المدفوعات والكوبونات", icon: "money" },
-          { href: "/dashboard/subscription", label: "الباقة والاشتراك", icon: "shield" },
+          { href: "/dashboard/money", key: "nav.money", label: "المدفوعات والكوبونات", icon: "money" },
+          { href: "/dashboard/subscription", key: "nav.plan", label: "الباقة والاشتراك", icon: "shield" },
         ],
       },
       {
@@ -101,7 +102,7 @@ function navFor(role?: string, tenantSlug?: string): { group?: string; items: Na
         items: [
           { href: "/dashboard/site", label: "موقع الأكاديمية", icon: "globe" },
           { href: "/dashboard/themes", label: "القوالب", icon: "palette" },
-          { href: "/dashboard/settings", label: "الإعدادات", icon: "settings" },
+          { href: "/dashboard/settings", key: "nav.settings", label: "الإعدادات", icon: "settings" },
           { href: storeHref, label: "معاينة المتجر", icon: "store" },
         ],
       },
@@ -111,7 +112,7 @@ function navFor(role?: string, tenantSlug?: string): { group?: string; items: Na
     return [{
       group: "مساحة الطالب",
       items: [
-        { href: "/learn", label: "مساحتي", icon: "home", exact: true },
+        { href: "/learn", key: "nav.home", label: "مساحتي", icon: "home", exact: true },
         { href: "/learn/ask", label: "اسأل المعلم", icon: "chat" },
         { href: "/learn/assignments", label: "واجباتي", icon: "clip" },
         { href: "/learn/meetings", label: "حصصي", icon: "video" },
@@ -167,9 +168,9 @@ function mobileNavFor(role?: string, tenantSlug?: string): NavItem[] {
   if (role === "teacher") {
     return [
       { href: "/dashboard", label: "نظرة", icon: "home", exact: true },
-      { href: "/dashboard/courses", label: "الكورسات", icon: "book" },
-      { href: "/dashboard/exams", label: "الامتحانات", icon: "exam" },
-      { href: "/dashboard/students", label: "الطلاب", icon: "users" },
+      { href: "/dashboard/courses", key: "nav.courses", label: "الكورسات", icon: "book" },
+      { href: "/dashboard/exams", key: "nav.exams", label: "الامتحانات", icon: "exam" },
+      { href: "/dashboard/students", key: "nav.students", label: "الطلاب", icon: "users" },
       { href: "/dashboard/assignments", label: "واجبات", icon: "clip" },
       { href: "/dashboard/meetings", label: "حصص", icon: "video" },
       { href: "/dashboard/team", label: "الفريق", icon: "users" },
@@ -179,7 +180,7 @@ function mobileNavFor(role?: string, tenantSlug?: string): NavItem[] {
   }
   if (role === "student") {
     return [
-      { href: "/learn", label: "مساحتي", icon: "home", exact: true },
+      { href: "/learn", key: "nav.home", label: "مساحتي", icon: "home", exact: true },
       { href: "/me", label: "حسابي", icon: "book" },
       { href: "/contests", label: "المسابقات", icon: "trophy" },
       { href: storeHref, label: "المتجر", icon: "store" },
@@ -244,6 +245,7 @@ function SubscriptionStrip() {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { auth, ready, logout } = useAuth();
+  const { t, locale, setLocale } = useT();
   const router = useRouter();
   const pathname = usePathname();
   const role = auth?.role;
@@ -337,7 +339,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </button>
             </div>
           ) : (
-            <Link href="/auth/" className="btn btn-primary btn-sm btn-block">دخول / حساب جديد</Link>
+            <>
+              <button
+                className="btn btn-ghost btn-sm btn-block"
+                onClick={() => setLocale(locale === "ar" ? "en" : "ar")}
+                title={t("lang.switch")}
+              >
+                {locale === "ar" ? "English" : "العربية"}
+              </button>
+              <Link href="/auth/" className="btn btn-primary btn-sm btn-block">{t("auth.login")}</Link>
+            </>
           )}
         </div>
       </aside>
