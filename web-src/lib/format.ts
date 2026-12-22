@@ -1,6 +1,11 @@
 /** اللغة الحالية للتنسيق — بتتقرا من <html lang> اللي بيظبطه LocaleProvider */
 function currentLocale(): string {
-  if (typeof document === "undefined") return "ar-EG";
+  if (typeof window === "undefined") return "ar-EG";
+  try {
+    const saved = window.localStorage.getItem("mh_locale");
+    if (saved === "en") return "en-GB";
+    if (saved === "ar") return "ar-EG";
+  } catch {}
   return document.documentElement.lang === "en" ? "en-GB" : "ar-EG";
 }
 
