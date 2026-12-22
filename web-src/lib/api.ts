@@ -151,6 +151,7 @@ export function errorMessage(e: any): string {
     ADMIN_SETUP_REQUIRED: "إعداد الأدمن غير مفعّل على السيرفر.",
     FEATURE_DISABLED: "الميزة دي مش مفعّلة في باقتك. كلّم إدارة المنصة لو محتاجها.",
     ACCOUNT_SUSPENDED: "حسابك موقوف من إدارة المنصة — كلّمهم لتفعيله تاني.",
+    TENANT_SUSPENDED: "أكاديميتك موقوفة من إدارة المنصة — كلّمهم لتفعيلها.",
     INVALID_BACKUP: "الملف مش نسخة احتياطية صحيحة من منهاج — تأكد إنه الملف اللي نزّلته من زر «نسخة احتياطية».",
     SLUG_TAKEN: "كود الأكاديمية مستخدم بالفعل — اختار كود تاني.",
     CONFIRM_REQUIRED: "لازم تكتب كود الأكاديمية للتأكيد.",
@@ -169,7 +170,7 @@ export function errorMessage(e: any): string {
   // أي رسالة عربية جاية من السيرفر (hint / message / detail) بتوصل للمستخدم زي ما هي
   const fromServer = [e?.data?.hint, e?.hint, e?.data?.message, e?.data?.detail]
     .find((v) => typeof v === "string" && /[\u0600-\u06FF]/.test(v));
-  if (map[code]) return fromServer && (code === "FEATURE_DISABLED" || code === "ACCOUNT_SUSPENDED" || code === "INVALID_BACKUP" || code === "CONFIRM_REQUIRED" || code === "EMAIL_TAKEN" || code === "AMBIGUOUS_EMAIL" || code === "SLUG_TAKEN" || code === "VALIDATION_ERROR" || code === "INVALID_INPUT") ? String(fromServer) : map[code];
+  if (map[code]) return fromServer && (code === "FEATURE_DISABLED" || code === "ACCOUNT_SUSPENDED" || code === "TENANT_SUSPENDED" || code === "INVALID_BACKUP" || code === "CONFIRM_REQUIRED" || code === "EMAIL_TAKEN" || code === "AMBIGUOUS_EMAIL" || code === "SLUG_TAKEN" || code === "VALIDATION_ERROR" || code === "INVALID_INPUT") ? String(fromServer) : map[code];
   if (e?.fields && typeof e.fields === "object") {
     const first = Object.values(e.fields)[0];
     if (typeof first === "string") return first;
