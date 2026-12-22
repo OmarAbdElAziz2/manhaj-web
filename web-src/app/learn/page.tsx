@@ -31,6 +31,7 @@ export default function LearnHome() {
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
   const [invite, setInvite] = useState<any>(null);
+  const [newCodeBusy, setNewCodeBusy] = useState(false);
 
   useEffect(() => {
     if (!ready || !auth) return;
@@ -220,6 +221,29 @@ export default function LearnHome() {
               <p className="muted small">{L("ابعت الكود ده لولي أمرك — بيعمل بيه حساب ولي أمر ويشوف تقدمك ودرجاتك.", "Send this code to your parent — they use it to create a parent account and follow your progress and grades.")}</p>
               <div className="code-big" dir="ltr" style={{ margin: ".5rem 0" }}>{invite.code}</div>
               <Button size="sm" variant="ghost" onClick={() => navigator.clipboard?.writeText(invite.code)}>{L("انسخ الكود", "Copy the code")}</Button>
+            </Card>
+          )}
+
+          {invite?.linked && !invite?.code && (
+            <Card>
+              <h2 className="card-title">{L("ربط ولي أمر تاني", "Link another parent")}</h2>
+              <p className="muted small">
+                {L("الكود القديم اتستخدم ومابقاش شغال. لو عايز تربط ولي أمر تاني (أم أو أب مثلًا)، اعمل كود جديد وابعتهوله.",
+                   "The old code was used and no longer works. To link another parent (a mother or a father), create a new code and send it to them.")}
+              </p>
+              <Button
+                size="sm"
+                disabled={newCodeBusy}
+                onClick={async () => {
+                  setNewCodeBusy(true);
+                  try {
+                    const r = await api<any>("/parents/invite", { method: "POST" });
+                    setInvite(r);
+                  } catch { /* بيسيب الكارت زي ما هو */ } finally { setNewCodeBusy(false); }
+                }}
+              >
+                {newCodeBusy ? L("بيجهّز…", "Creating…") : L("اعمل كود جديد", "Create a new code")}
+              </Button>
             </Card>
           )}
 
