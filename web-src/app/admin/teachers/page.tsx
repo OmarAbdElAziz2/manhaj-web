@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage } from "@/lib/api";
 import { arDate, num } from "@/lib/format";
@@ -33,6 +33,8 @@ export default function AdminTeachersPage() {
   const [delErr, setDelErr] = useState("");
   const [busy, setBusy] = useState("");
   const [edit, setEdit] = useState<Any>(null);
+  const editRef = useRef<Any>(null);
+  useEffect(() => { editRef.current = edit; }, [edit]);
   const [pass, setPass] = useState("");
   const [studentEdit, setStudentEdit] = useState<Any>(null);
   const [studentPass, setStudentPass] = useState("");
@@ -66,13 +68,15 @@ export default function AdminTeachersPage() {
   };
 
   const saveTeacher = async () => {
-    if (!edit?.userId) return;
+    // بنقرا أحدث قيمة من الـref — لو المستخدم غيّر الحالة وضغط حفظ بسرعة، مينفعش نرسل القيمة القديمة
+    const cur: Any = editRef.current || edit;
+    if (!cur?.userId) return;
     setBusy("teacher"); setMsg("");
     try {
-      await api(`/admin/teachers/${edit.userId}/update`, { method: "PATCH", body: {
-        name: edit.name, email: edit.email, phone: edit.phone, active: edit.active,
-        academyName: edit.academyName, plan: edit.plan, status: edit.status,
-        endsAt: edit.endsAt || null, ...(pass ? { password: pass } : {}),
+      await api(`/admin/teachers/${cur.userId}/update`, { method: "PATCH", body: {
+        name: cur.name, email: cur.email, phone: cur.phone, active: cur.active,
+        academyName: cur.academyName, plan: cur.plan, status: cur.status,
+        endsAt: cur.endsAt || null, ...(pass ? { password: pass } : {}),
       }});
       setMsg("بيانات المدرس اتحدثت."); setPass("");
       await open(openId);
@@ -191,20 +195,20 @@ export default function AdminTeachersPage() {
                         <div className="grid-2">
                           <div className="stack-sm">
                             <h4 style={{ margin: 0 }}>بيانات المدرس</h4>
-                            <Field label="اسم المدرس"><Input value={edit?.name || ""} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
-                            <Field label="الإيميل"><Input value={edit?.email || ""} onChange={(e) => setEdit({ ...edit, email: e.target.value })} dir="ltr" /></Field>
-                            <Field label="الموبايل"><Input value={edit?.phone || ""} onChange={(e) => setEdit({ ...edit, phone: e.target.value })} dir="ltr" /></Field>
-                            <Field label="اسم الأكاديمية"><Input value={edit?.academyName || ""} onChange={(e) => setEdit({ ...edit, academyName: e.target.value })} /></Field>
+                            <Field label="اسم المدرس"><Input value={edit?.name || ""} onChange={(e) => setEdit((cur: Any) => ({ ...cur, name: e.target.value }))} /></Field>
+                            <Field label="الإيميل"><Input value={edit?.email || ""} onChange={(e) => setEdit((cur: Any) => ({ ...cur, email: e.target.value }))} dir="ltr" /></Field>
+                            <Field label="الموبايل"><Input value={edit?.phone || ""} onChange={(e) => setEdit((cur: Any) => ({ ...cur, phone: e.target.value }))} dir="ltr" /></Field>
+                            <Field label="اسم الأكاديمية"><Input value={edit?.academyName || ""} onChange={(e) => setEdit((cur: Any) => ({ ...cur, academyName: e.target.value }))} /></Field>
                             <div className="row" style={{ gap: ".4rem" }}>
                               <Field label="الباقة">
-                                <Select value={edit?.plan || "free"} onChange={(e) => setEdit({ ...edit, plan: e.target.value })}>
+                                <Select value={edit?.plan || "free"} onChange={(e) => setEdit((cur: Any) => ({ ...cur, plan: e.target.value }))}>
                                   <option value="free">مجانية</option>
                                   <option value="pro">احترافية</option>
                                   <option value="centre">مركز</option>
                                 </Select>
                               </Field>
                               <Field label="الحالة">
-                                <Select value={edit?.status || "active"} onChange={(e) => setEdit({ ...edit, status: e.target.value })}>
+                                <Select value={edit?.status || "active"} onChange={(e) => setEdit((cur: Any) => ({ ...cur, status: e.target.value }))}>
                                   <option value="active">نشط</option>
                                   <option value="trial">تجربة</option>
                                   <option value="suspended">موقوف</option>
@@ -212,7 +216,7 @@ export default function AdminTeachersPage() {
                                 </Select>
                               </Field>
                             </div>
-                            <Field label="تاريخ انتهاء الاشتراك"><Input type="date" value={edit?.endsAt || ""} onChange={(e) => setEdit({ ...edit, endsAt: e.target.value })} /></Field>
+                            <Field label="تاريخ انتهاء الاشتراك"><Input type="date" value={edit?.endsAt || ""} onChange={(e) => setEdit((cur: Any) => ({ ...cur, endsAt: e.target.value }))} /></Field>
                             <Field label="باسورد جديد" hint="سيبه فاضي لو مش عايز تغيّره"><Input value={pass} onChange={(e) => setPass(e.target.value)} placeholder="٦ حروف على الأقل" /></Field>
                             <div className="row" style={{ gap: ".4rem" }}>
                               <Button onClick={saveTeacher} disabled={busy === "teacher"}>{busy === "teacher" ? "بيحفظ…" : "حفظ بيانات المدرس"}</Button>
