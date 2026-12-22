@@ -27,8 +27,9 @@ print('trailing-slash fallback ok')
 PY2
 
 # بصمة النسخة: اللي شغال على الرابط لازم يبقى نفس الكوميت
-SHA=$(git -C /tmp/manhaj-web rev-parse --short HEAD 2>/dev/null || echo unknown)
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+SHA=$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)
 TS=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-HASH=$(cd /tmp/manhaj-web/docs && find . -type f ! -name version.json -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16)
-printf '{"sha":"%s","docsHash":"%s","built":"%s"}\n' "$SHA" "$HASH" "$TS" > /tmp/manhaj-web/docs/version.json
+HASH=$(cd "$ROOT/docs" && find . -type f ! -name version.json -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16)
+printf '{"sha":"%s","docsHash":"%s","built":"%s"}\n' "$SHA" "$HASH" "$TS" > "$ROOT/docs/version.json"
 echo "version.json -> $SHA"
