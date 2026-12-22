@@ -6,7 +6,7 @@ import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Button, Card, Loading } from "@/components/ui";
 
-const FALLBACK_DOMAIN = process.env.NEXT_PUBLIC_MEETING_DOMAIN || "ffmuc.net";
+const FALLBACK_DOMAIN = process.env.NEXT_PUBLIC_MEETING_DOMAIN || "meet.ffmuc.net";
 
 export default function MeetingRoomPage() {
   const { auth, ready } = useAuth();
