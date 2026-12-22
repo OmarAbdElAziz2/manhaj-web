@@ -3,8 +3,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, Card, Field, Input, Notice, Select } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
+import { useT } from "@/lib/i18n/provider";
 
 type Any = any;
+
+/** ترجمة محلية مختصرة + خريطة رسائل محرّك الحساب */
+const ERR_EN: Record<string, string> = {
+  "دالة غير معروفة": "Unknown function",
+  "رمز غير معروف": "Unknown symbol",
+  "تعبير غير مكتمل": "Incomplete expression",
+  "تعبير غير صالح": "Invalid expression",
+  "خطأ": "Error",
+};
+
+function useLT() {
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
+  return { locale, L };
+}
 
 /* ============ محرّك حساب آمن للتعبيرات الرياضية ============ */
 export function evalExpr(src: string, x = 0): number {
@@ -79,11 +95,12 @@ const fmt = (v: number) => {
 /* ============ أدوات ============ */
 
 export function PointsTool({ students }: { students: Any[] }) {
+  const { L } = useLT();
   const [rows, setRows] = useState<{ studentId: string; name: string; points: number }[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [reason, setReason] = useState("مشاركة");
+  const [reason, setReason] = useState(L("مشاركة", "Participation"));
 
   const load = useCallback(async () => {
     try {
@@ -111,15 +128,15 @@ export function PointsTool({ students }: { students: Any[] }) {
     }
   };
 
-  if (loading) return <p className="small muted">بجيب نقاط الطلاب…</p>;
+  if (loading) return <p className="small muted">{L("بجيب نقاط الطلاب…", "Loading the students' points…")}</p>;
 
   return (
     <div className="stack-sm">
-      <p className="small muted" style={{ marginTop: 0 }}>النقط بتتخزن على السيرفر، فبتظهر من أي جهاز وبتتحسب في ترتيب الطلاب.</p>
+      <p className="small muted" style={{ marginTop: 0 }}>{L("النقط بتتخزن على السيرفر، فبتظهر من أي جهاز وبتتحسب في ترتيب الطلاب.", "Points are stored on the server, so they show on any device and count towards the student ranking.")}</p>
       {err && <p className="small" style={{ color: "#b3261e" }}>{err}</p>}
-      <Input placeholder="سبب النقطة (مشاركة، واجب…)" value={reason} onChange={(e) => setReason(e.target.value)} />
+      <Input placeholder={L("سبب النقطة (مشاركة، واجب…)", "Reason for the point (participation, homework…)")} value={reason} onChange={(e) => setReason(e.target.value)} />
       <div style={{ display: "grid", gap: ".35rem" }}>
-        {rows.length === 0 && <p className="small muted">مفيش طلاب لسه.</p>}
+        {rows.length === 0 && <p className="small muted">{L("مفيش طلاب لسه.", "No students yet.")}</p>}
         {rows.map((r, idx) => (
           <div key={r.studentId} className="row-between" style={{ background: "var(--surface-2)", borderRadius: 10, padding: ".45rem .6rem" }}>
             <span className="small">{idx + 1}. {r.name}</span>
@@ -136,6 +153,7 @@ export function PointsTool({ students }: { students: Any[] }) {
 }
 
 export function EquationsTool() {
+  const { L } = useLT();
   const [src, setSrc] = useState("x^2 + 1/2 = 5");
   const pretty = useMemo(() => {
     const sup: Record<string, string> = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
@@ -147,20 +165,21 @@ export function EquationsTool() {
   }, [src]);
   return (
     <div className="stack-sm">
-      <p className="small muted" style={{ marginTop: 0 }}>اكتب المعادلة بالشكل العادي (x^2، 1/2، sqrt(2)) وهتطلع جاهزة للنسخ أو للعرض على الشاشة.</p>
+      <p className="small muted" style={{ marginTop: 0 }}>{L("اكتب المعادلة بالشكل العادي (x^2، 1/2، sqrt(2)) وهتطلع جاهزة للنسخ أو للعرض على الشاشة.", "Type the equation in plain form (x^2, 1/2, sqrt(2)) and it comes out ready to copy or show on screen.")}</p>
       <Input value={src} onChange={(e) => setSrc(e.target.value)} dir="ltr" />
       <div style={{ fontSize: "1.8rem", textAlign: "center", padding: "1rem", background: "var(--surface-2)", borderRadius: 12, direction: "ltr", fontFamily: "serif" }}>{pretty || "—"}</div>
       <div className="row" style={{ gap: ".4rem", flexWrap: "wrap" }}>
         {["x^2", "sqrt(", "1/2", "π", "≤", "≥", "×", "÷"].map((t) => (
           <Button key={t} size="sm" variant="ghost" onClick={() => setSrc((v) => v + t)}>{t}</Button>
         ))}
-        <Button size="sm" onClick={() => { navigator.clipboard?.writeText(pretty); }}>انسخ</Button>
+        <Button size="sm" onClick={() => { navigator.clipboard?.writeText(pretty); }}>{L("انسخ", "Copy")}</Button>
       </div>
     </div>
   );
 }
 
 export function GrapherTool() {
+  const { L } = useLT();
   const [expr, setExpr] = useState("sin(x)");
   const [range, setRange] = useState(10);
   const [err, setErr] = useState("");
@@ -184,15 +203,15 @@ export function GrapherTool() {
       if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
     }
     ctx.stroke();
-    try { evalExpr(expr, 1); setErr(""); } catch (e: Any) { setErr(e?.message || "تعبير غير صالح"); }
+    try { evalExpr(expr, 1); setErr(""); } catch (e: Any) { const m = e?.message || "تعبير غير صالح"; setErr(L(m, ERR_EN[m] || "Invalid expression")); }
   }, [expr, range]);
   return (
     <div className="stack-sm">
-      <p className="small muted" style={{ marginTop: 0 }}>اكتب الدالة (sin, cos, sqrt, log, ln, abs, pi) وشوف الرسم فورًا.</p>
+      <p className="small muted" style={{ marginTop: 0 }}>{L("اكتب الدالة (sin, cos, sqrt, log, ln, abs, pi) وشوف الرسم فورًا.", "Type the function (sin, cos, sqrt, log, ln, abs, pi) and see the plot instantly.")}</p>
       <div className="row" style={{ gap: ".4rem" }}>
         <Input value={expr} onChange={(e) => setExpr(e.target.value)} dir="ltr" placeholder="x^2 - 3" />
         <Select value={String(range)} onChange={(e) => setRange(Number(e.target.value))}>
-          <option value="5">مدى ٥</option><option value="10">مدى ١٠</option><option value="20">مدى ٢٠</option>
+          <option value="5">{L("مدى ٥", "Range 5")}</option><option value="10">{L("مدى ١٠", "Range 10")}</option><option value="20">{L("مدى ٢٠", "Range 20")}</option>
         </Select>
       </div>
       {err && <Notice>{err}</Notice>}
@@ -202,6 +221,7 @@ export function GrapherTool() {
 }
 
 export function CalculatorTool() {
+  const { L } = useLT();
   const [src, setSrc] = useState("");
   const [hist, setHist] = useState<{ e: string; v: string }[]>([]);
   const push = (t: string) => setSrc((v) => v + t);
@@ -210,7 +230,7 @@ export function CalculatorTool() {
       const v = fmt(evalExpr(src));
       setHist((h) => [{ e: src, v }, ...h].slice(0, 12));
       setSrc(v);
-    } catch (e: Any) { setSrc(""); setHist((h) => [{ e: src, v: e?.message || "خطأ" }, ...h].slice(0, 12)); }
+    } catch (e: Any) { const m = e?.message || "خطأ"; setSrc(""); setHist((h) => [{ e: src, v: L(m, ERR_EN[m] || "Error") }, ...h].slice(0, 12)); }
   };
   const keys = ["7", "8", "9", "/", "4", "5", "6", "*", "1", "2", "3", "-", "0", ".", "(", ")", "^", "+", "sqrt(", "pi"];
   return (
@@ -223,7 +243,7 @@ export function CalculatorTool() {
       </div>
       {hist.length > 0 && (
         <div className="stack-sm" style={{ marginTop: ".4rem" }}>
-          <span className="small muted">آخر العمليات</span>
+          <span className="small muted">{L("آخر العمليات", "Recent calculations")}</span>
           {hist.map((h, i) => <div key={i} className="small tabular" dir="ltr" style={{ textAlign: "left" }}>{h.e} = {h.v}</div>)}
         </div>
       )}
@@ -232,29 +252,30 @@ export function CalculatorTool() {
 }
 
 export function ProblemsTool() {
+  const { L } = useLT();
   const [kind, setKind] = useState("mul");
   const [i, setI] = useState(0);
   const [show, setShow] = useState(false);
   const make = (k: string, seed: number) => {
     const r = (n: number) => ((seed * 9301 + 49297) % 233280) % n;
-    if (k === "mul") { const a = r(9) + 2, b = r(9) + 2; return { q: `${a} × ${b} = ؟`, a: String(a * b) }; }
-    if (k === "frac") { const a = r(5) + 1, b = r(5) + 2, c = r(5) + 1, d = r(5) + 2; return { q: `${a}/${b} + ${c}/${d} = ؟`, a: fmt(a / b + c / d) }; }
-    if (k === "pct") { const a = (r(18) + 2) * 5, b = (r(8) + 1) * 10; return { q: `${b}% من ${a} = ؟`, a: fmt((a * b) / 100) }; }
-    const a = r(9) + 2, b = r(9) + 2, c = r(5) + 1; return { q: `${a} + ${b} × ${c} = ؟`, a: String(a + b * c) };
+    if (k === "mul") { const a = r(9) + 2, b = r(9) + 2; return { q: `${a} × ${b} = ?`, a: String(a * b) }; }
+    if (k === "frac") { const a = r(5) + 1, b = r(5) + 2, c = r(5) + 1, d = r(5) + 2; return { q: `${a}/${b} + ${c}/${d} = ?`, a: fmt(a / b + c / d) }; }
+    if (k === "pct") { const a = (r(18) + 2) * 5, b = (r(8) + 1) * 10; return { q: L(`${b}% من ${a} = ؟`, `${b}% of ${a} = ?`), a: fmt((a * b) / 100) }; }
+    const a = r(9) + 2, b = r(9) + 2, c = r(5) + 1; return { q: `${a} + ${b} × ${c} = ?`, a: String(a + b * c) };
   };
   const p = useMemo(() => make(kind, i + 1), [kind, i]);
   return (
     <div className="stack-sm">
       <Select value={kind} onChange={(e) => { setKind(e.target.value); setShow(false); }}>
-        <option value="mul">جدول الضرب</option><option value="frac">جمع كسور</option>
-        <option value="pct">نسبة مئوية</option><option value="mix">ترتيب العمليات</option>
+        <option value="mul">{L("جدول الضرب", "Times tables")}</option><option value="frac">{L("جمع كسور", "Adding fractions")}</option>
+        <option value="pct">{L("نسبة مئوية", "Percentages")}</option><option value="mix">{L("ترتيب العمليات", "Order of operations")}</option>
       </Select>
       <div style={{ fontSize: "2rem", textAlign: "center", padding: "1.2rem", background: "var(--surface-2)", borderRadius: 12 }}>{p.q}</div>
       <div className="row" style={{ gap: ".4rem", justifyContent: "center" }}>
-        <Button onClick={() => setShow((v) => !v)}>{show ? "اخفي الإجابة" : "اعرض الإجابة"}</Button>
-        <Button variant="ghost" onClick={() => { setI((v) => v + 1); setShow(false); }}>مسألة جديدة</Button>
+        <Button onClick={() => setShow((v) => !v)}>{show ? L("اخفي الإجابة", "Hide the answer") : L("اعرض الإجابة", "Show the answer")}</Button>
+        <Button variant="ghost" onClick={() => { setI((v) => v + 1); setShow(false); }}>{L("مسألة جديدة", "New problem")}</Button>
       </div>
-      {show && <div className="small" style={{ textAlign: "center", color: "#0e5c4a", fontWeight: 700 }}>الإجابة: {p.a}</div>}
+      {show && <div className="small" style={{ textAlign: "center", color: "#0e5c4a", fontWeight: 700 }}>{L("الإجابة:", "Answer:")} {p.a}</div>}
     </div>
   );
 }
@@ -280,12 +301,13 @@ const ELEMENTS = [
 ];
 
 export function PeriodicTool() {
+  const { L } = useLT();
   const [q, setQ] = useState("");
   const list = ELEMENTS.filter((e) => !q || e.s.toLowerCase().includes(q.toLowerCase()) || e.ar.includes(q));
   return (
     <div className="stack-sm">
-      <p className="small muted" style={{ marginTop: 0 }}>أهم العناصر اللي بتتكرر في المنهج: الرمز، الاسم بالعربي، والعدد الذري والكتلة.</p>
-      <Input placeholder="دوّر بالرمز أو الاسم" value={q} onChange={(e) => setQ(e.target.value)} />
+      <p className="small muted" style={{ marginTop: 0 }}>{L("أهم العناصر اللي بتتكرر في المنهج: الرمز، الاسم بالعربي، والعدد الذري والكتلة.", "The elements that recur most in the syllabus: symbol, name, atomic number and mass.")}</p>
+      <Input placeholder={L("دوّر بالرمز أو الاسم", "Search by symbol or name")} value={q} onChange={(e) => setQ(e.target.value)} />
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(110px, 1fr))", gap: ".35rem" }}>
         {list.map((e) => (
           <div key={e.n} style={{ background: "var(--surface-2)", borderRadius: 10, padding: ".45rem .5rem" }}>
@@ -299,6 +321,17 @@ export function PeriodicTool() {
   );
 }
 
+const UNIT_EN: Record<string, string> = {
+  "طول": "Length", "كتلة": "Mass", "مساحة": "Area", "حجم": "Volume", "سرعة": "Speed", "طاقة": "Energy", "ضغط": "Pressure",
+  "متر": "Metre", "كيلومتر": "Kilometre", "سنتيمتر": "Centimetre", "ملليمتر": "Millimetre", "ميل": "Mile", "قدم": "Foot", "بوصة": "Inch",
+  "كيلوجرام": "Kilogram", "جرام": "Gram", "طن": "Tonne", "رطل": "Pound", "أونصة": "Ounce",
+  "متر مربع": "Square metre", "كيلومتر مربع": "Square kilometre", "هكتار": "Hectare", "فدان": "Feddan", "قدم مربع": "Square foot",
+  "لتر": "Litre", "مليلتر": "Millilitre", "متر مكعب": "Cubic metre", "جالون": "Gallon",
+  "متر/ثانية": "Metre/second", "كم/ساعة": "Km/hour", "عقدة": "Knot", "ميل/ساعة": "Mile/hour",
+  "جول": "Joule", "كيلوجول": "Kilojoule", "كالوري": "Calorie", "كيلوواط ساعة": "Kilowatt hour",
+  "باسكال": "Pascal", "كيلوباسكال": "Kilopascal", "بار": "Bar", "ضغط جوي": "Atmosphere", "مم زئبق": "mmHg",
+};
+
 const UNITS: Record<string, Record<string, number>> = {
   "طول": { متر: 1, كيلومتر: 1000, سنتيمتر: 0.01, ملليمتر: 0.001, ميل: 1609.344, قدم: 0.3048, بوصة: 0.0254 },
   "كتلة": { كيلوجرام: 1, جرام: 0.001, طن: 1000, رطل: 0.45359237, أونصة: 0.0283495 },
@@ -310,6 +343,7 @@ const UNITS: Record<string, Record<string, number>> = {
 };
 
 export function UnitsTool() {
+  const { L } = useLT();
   const cats = Object.keys(UNITS);
   const [cat, setCat] = useState(cats[0]);
   const [from, setFrom] = useState(Object.keys(UNITS[cats[0]])[0]);
@@ -320,42 +354,44 @@ export function UnitsTool() {
   const out = (Number(val) || 0) * (UNITS[cat][from] || 1) / (UNITS[cat][to] || 1);
   return (
     <div className="stack-sm">
-      <Select value={cat} onChange={(e) => setCat(e.target.value)}>{cats.map((c) => <option key={c} value={c}>{c}</option>)}</Select>
+      <Select value={cat} onChange={(e) => setCat(e.target.value)}>{cats.map((c) => <option key={c} value={c}>{L(c, UNIT_EN[c] || c)}</option>)}</Select>
       <div className="row" style={{ gap: ".4rem", flexWrap: "wrap" }}>
         <Input type="number" value={val} onChange={(e) => setVal(e.target.value)} style={{ maxWidth: 110 }} />
-        <Select value={from} onChange={(e) => setFrom(e.target.value)}>{keys.map((k) => <option key={k} value={k}>{k}</option>)}</Select>
+        <Select value={from} onChange={(e) => setFrom(e.target.value)}>{keys.map((k) => <option key={k} value={k}>{L(k, UNIT_EN[k] || k)}</option>)}</Select>
         <span className="small muted">→</span>
-        <Select value={to} onChange={(e) => setTo(e.target.value)}>{keys.map((k) => <option key={k} value={k}>{k}</option>)}</Select>
+        <Select value={to} onChange={(e) => setTo(e.target.value)}>{keys.map((k) => <option key={k} value={k}>{L(k, UNIT_EN[k] || k)}</option>)}</Select>
       </div>
       <div style={{ fontSize: "1.6rem", textAlign: "center", padding: "1rem", background: "var(--surface-2)", borderRadius: 12 }}>
-        <b className="tabular">{fmt(out)}</b> <span className="small muted">{to}</span>
+        <b className="tabular">{fmt(out)}</b> <span className="small muted">{L(to, UNIT_EN[to] || to)}</span>
       </div>
     </div>
   );
 }
 
 export function ExperimentTool() {
+  const { L } = useLT();
   const [v, setV] = useState(6);
   const [r, setR] = useState(3);
   const i = v / r;
   const p = v * i;
   return (
     <div className="stack-sm">
-      <p className="small muted" style={{ marginTop: 0 }}>تجربة قانون أوم: غيّر الجهد والمقاومة وشوف شدة التيار والقدرة، ولمعة المصباح بتتغير معاهم.</p>
+      <p className="small muted" style={{ marginTop: 0 }}>{L("تجربة قانون أوم: غيّر الجهد والمقاومة وشوف شدة التيار والقدرة، ولمعة المصباح بتتغير معاهم.", "Ohm's law experiment: change the voltage and resistance and watch the current, the power and how brightly the lamp glows.")}</p>
       <div className="row" style={{ gap: ".6rem", flexWrap: "wrap" }}>
-        <Field label={`الجهد V = ${v} فولت`}><input type="range" min={1} max={24} value={v} onChange={(e) => setV(Number(e.target.value))} style={{ width: "100%" }} /></Field>
-        <Field label={`المقاومة R = ${r} أوم`}><input type="range" min={1} max={20} value={r} onChange={(e) => setR(Number(e.target.value))} style={{ width: "100%" }} /></Field>
+        <Field label={L(`الجهد V = ${v} فولت`, `Voltage V = ${v} V`)}><input type="range" min={1} max={24} value={v} onChange={(e) => setV(Number(e.target.value))} style={{ width: "100%" }} /></Field>
+        <Field label={L(`المقاومة R = ${r} أوم`, `Resistance R = ${r} Ω`)}><input type="range" min={1} max={20} value={r} onChange={(e) => setR(Number(e.target.value))} style={{ width: "100%" }} /></Field>
       </div>
       <div style={{ textAlign: "center", padding: "1rem" }}>
         <div style={{ width: 90, height: 90, margin: "0 auto", borderRadius: "50%", background: `radial-gradient(circle, rgba(255,214,0,${Math.min(1, p / 40)}) 0%, rgba(255,214,0,${Math.min(0.5, p / 80)}) 60%, transparent 70%)`, border: "2px solid var(--line)" }} />
-        <div className="tabular" style={{ marginTop: ".6rem", fontSize: "1.2rem" }}>I = {fmt(i)} أمبير · P = {fmt(p)} وات</div>
+        <div className="tabular" style={{ marginTop: ".6rem", fontSize: "1.2rem" }}>{L(`I = ${fmt(i)} أمبير · P = ${fmt(p)} وات`, `I = ${fmt(i)} A · P = ${fmt(p)} W`)}</div>
       </div>
-      <p className="tiny muted" style={{ margin: 0 }}>I = V ÷ R و P = V × I.</p>
+      <p className="tiny muted" style={{ margin: 0 }}>{L("I = V ÷ R و P = V × I.", "I = V ÷ R and P = V × I.")}</p>
     </div>
   );
 }
 
 export function SpeakTool() {
+  const { L } = useLT();
   const [text, setText] = useState("Derivative");
   const [rate, setRate] = useState(0.9);
   const [lang, setLang] = useState("en-US");
@@ -369,24 +405,25 @@ export function SpeakTool() {
   };
   return (
     <div className="stack-sm">
-      <p className="small muted" style={{ marginTop: 0 }}>اكتب الكلمة أو الجملة واسمع النطق، وغيّر السرعة عشان الطالب يلحق.</p>
-      {!ok && <Notice>المتصفح ده مش بيدعم النطق — جرّب من متصفح تاني.</Notice>}
+      <p className="small muted" style={{ marginTop: 0 }}>{L("اكتب الكلمة أو الجملة واسمع النطق، وغيّر السرعة عشان الطالب يلحق.", "Type the word or sentence, hear it pronounced, and change the speed so students can follow.")}</p>
+      {!ok && <Notice>{L("المتصفح ده مش بيدعم النطق — جرّب من متصفح تاني.", "This browser doesn't support speech — try another one.")}</Notice>}
       <Input value={text} onChange={(e) => setText(e.target.value)} />
       <div className="row" style={{ gap: ".4rem", flexWrap: "wrap" }}>
         <Select value={lang} onChange={(e) => setLang(e.target.value)}>
-          <option value="en-US">إنجليزي</option><option value="fr-FR">فرنسي</option>
-          <option value="de-DE">ألماني</option><option value="ar-EG">عربي</option>
+          <option value="en-US">{L("إنجليزي", "English")}</option><option value="fr-FR">{L("فرنسي", "French")}</option>
+          <option value="de-DE">{L("ألماني", "German")}</option><option value="ar-EG">{L("عربي", "Arabic")}</option>
         </Select>
         <Select value={String(rate)} onChange={(e) => setRate(Number(e.target.value))}>
-          <option value="0.6">بطيء جدًا</option><option value="0.9">عادي</option><option value="1.2">سريع</option>
+          <option value="0.6">{L("بطيء جدًا", "Very slow")}</option><option value="0.9">{L("عادي", "Normal")}</option><option value="1.2">{L("سريع", "Fast")}</option>
         </Select>
-        <Button onClick={speak}>اسمع</Button>
+        <Button onClick={speak}>{L("اسمع", "Listen")}</Button>
       </div>
     </div>
   );
 }
 
 export function VocabTool() {
+  const { L } = useLT();
   const key = "mh_vocab_v1";
   const [rows, setRows] = useState<{ en: string; ar: string }[]>([]);
   const [en, setEn] = useState("");
@@ -399,32 +436,32 @@ export function VocabTool() {
   return (
     <div className="stack-sm">
       <div className="row" style={{ gap: ".3rem" }}>
-        <Button size="sm" variant={mode === "list" ? undefined : "ghost"} onClick={() => setMode("list")}>القائمة</Button>
-        <Button size="sm" variant={mode === "quiz" ? undefined : "ghost"} onClick={() => { setMode("quiz"); setQi(0); setFlip(false); }}>مراجعة</Button>
+        <Button size="sm" variant={mode === "list" ? undefined : "ghost"} onClick={() => setMode("list")}>{L("القائمة", "List")}</Button>
+        <Button size="sm" variant={mode === "quiz" ? undefined : "ghost"} onClick={() => { setMode("quiz"); setQi(0); setFlip(false); }}>{L("مراجعة", "Review")}</Button>
       </div>
       {mode === "list" ? (
         <>
           <div className="row" style={{ gap: ".3rem" }}>
             <Input placeholder="English" value={en} onChange={(e) => setEn(e.target.value)} dir="ltr" />
-            <Input placeholder="العربي" value={ar} onChange={(e) => setAr(e.target.value)} />
-            <Button onClick={() => { if (!en.trim() || !ar.trim()) return; save([...rows, { en: en.trim(), ar: ar.trim() }]); setEn(""); setAr(""); }}>ضيف</Button>
+            <Input placeholder={L("العربي", "Arabic")} value={ar} onChange={(e) => setAr(e.target.value)} />
+            <Button onClick={() => { if (!en.trim() || !ar.trim()) return; save([...rows, { en: en.trim(), ar: ar.trim() }]); setEn(""); setAr(""); }}>{L("ضيف", "Add")}</Button>
           </div>
-          {rows.length === 0 ? <p className="small muted">مفيش كلمات لسه — ضيف أول كلمة.</p> : rows.map((r, i) => (
+          {rows.length === 0 ? <p className="small muted">{L("مفيش كلمات لسه — ضيف أول كلمة.", "No words yet — add the first one.")}</p> : rows.map((r, i) => (
             <div key={i} className="row-between" style={{ background: "var(--surface-2)", borderRadius: 10, padding: ".4rem .6rem" }}>
               <span className="small" dir="ltr">{r.en} — {r.ar}</span>
-              <Button size="sm" variant="ghost" onClick={() => save(rows.filter((_, j) => j !== i))}>احذف</Button>
+              <Button size="sm" variant="ghost" onClick={() => save(rows.filter((_, j) => j !== i))}>{L("احذف", "Delete")}</Button>
             </div>
           ))}
         </>
-      ) : rows.length === 0 ? <p className="small muted">ضيف كلمات الأول.</p> : (
+      ) : rows.length === 0 ? <p className="small muted">{L("ضيف كلمات الأول.", "Add some words first.")}</p> : (
         <div style={{ textAlign: "center" }}>
           <div onClick={() => setFlip((v) => !v)} style={{ cursor: "pointer", padding: "2rem 1rem", background: "var(--surface-2)", borderRadius: 14, fontSize: "1.6rem", minHeight: 130, display: "grid", placeItems: "center" }}>
             {flip ? rows[qi % rows.length].ar : rows[qi % rows.length].en}
           </div>
-          <p className="tiny muted">اضغط على البطاقة عشان تشوف الترجمة.</p>
+          <p className="tiny muted">{L("اضغط على البطاقة عشان تشوف الترجمة.", "Tap the card to see the translation.")}</p>
           <div className="row" style={{ gap: ".4rem", justifyContent: "center" }}>
-            <Button variant="ghost" onClick={() => { setQi((v) => (v + rows.length - 1) % rows.length); setFlip(false); }}>السابق</Button>
-            <Button onClick={() => { setQi((v) => (v + 1) % rows.length); setFlip(false); }}>التالي</Button>
+            <Button variant="ghost" onClick={() => { setQi((v) => (v + rows.length - 1) % rows.length); setFlip(false); }}>{L("السابق", "Previous")}</Button>
+            <Button onClick={() => { setQi((v) => (v + 1) % rows.length); setFlip(false); }}>{L("التالي", "Next")}</Button>
           </div>
           <p className="small muted">{qi + 1} / {rows.length}</p>
         </div>
@@ -452,6 +489,7 @@ const IRREGULAR: Record<string, [string, string, string]> = {
 };
 
 export function ConjugateTool() {
+  const { L } = useLT();
   const [verb, setVerb] = useState("go");
   const v = verb.trim().toLowerCase();
   const irr = IRREGULAR[v];
@@ -466,18 +504,18 @@ export function ConjugateTool() {
   const r = irr || regular(v);
   return (
     <div className="stack-sm">
-      <p className="small muted" style={{ marginTop: 0 }}>اكتب الفعل بالإنجليزي وشوف تصريفه في الماضي والتام والمضارع مع الضمير He/She.</p>
+      <p className="small muted" style={{ marginTop: 0 }}>{L("اكتب الفعل بالإنجليزي وشوف تصريفه في الماضي والتام والمضارع مع الضمير He/She.", "Type the English verb and see its past, perfect and present forms with He/She.")}</p>
       <Input value={verb} onChange={(e) => setVerb(e.target.value)} dir="ltr" placeholder="write" />
       {r ? (
         <div style={{ display: "grid", gap: ".3rem" }}>
-          {[["الماضي البسيط (V2)", r[0]], ["التام (V3)", r[1]], ["مع He/She (V-s)", r[2]]].map(([k, val]) => (
+          {[[L("الماضي البسيط (V2)", "Simple past (V2)"), r[0]], [L("التام (V3)", "Perfect (V3)"), r[1]], [L("مع He/She (V-s)", "With He/She (V-s)"), r[2]]].map(([k, val]) => (
             <div key={k} className="row-between" style={{ background: "var(--surface-2)", borderRadius: 10, padding: ".45rem .6rem" }}>
               <span className="small">{k}</span><b dir="ltr">{val}</b>
             </div>
           ))}
-          <p className="tiny muted">{irr ? "فعل شاذ — التصريف محفوظ." : "فعل قياسي — التصريف بالقاعدة."}</p>
+          <p className="tiny muted">{irr ? L("فعل شاذ — التصريف محفوظ.", "Irregular verb — the forms are stored.") : L("فعل قياسي — التصريف بالقاعدة.", "Regular verb — formed by the rule.")}</p>
         </div>
-      ) : <p className="small muted">اكتب فعل الأول.</p>}
+      ) : <p className="small muted">{L("اكتب فعل الأول.", "Type a verb first.")}</p>}
     </div>
   );
 }
@@ -485,7 +523,8 @@ export function ConjugateTool() {
 const HARAKAT = ["َ", "ً", "ُ", "ٌ", "ِ", "ٍ", "ْ", "ّ", "ٓ", "ٰ"];
 
 export function TashkeelTool() {
-  const [text, setText] = useState("محمد يكتب الدرس");
+  const { L } = useLT();
+  const [text, setText] = useState(L("محمد يكتب الدرس", "محمد يكتب الدرس"));
   const [pos, setPos] = useState(0);
   const ref = useRef<HTMLTextAreaElement | null>(null);
   const insert = (h: string) => {
@@ -497,13 +536,13 @@ export function TashkeelTool() {
   };
   return (
     <div className="stack-sm">
-      <p className="small muted" style={{ marginTop: 0 }}>اكتب النص، حدّد مكان الحرف، واضغط الحركة — النص بيتشكّل زي ما انت عايز بالظبط.</p>
+      <p className="small muted" style={{ marginTop: 0 }}>{L("اكتب النص، حدّد مكان الحرف، واضغط الحركة — النص بيتشكّل زي ما انت عايز بالظبط.", "Type the text, place the cursor, and tap the mark — the text takes exactly the diacritics you want.")}</p>
       <textarea ref={ref} value={text} onChange={(e) => setText(e.target.value)} rows={4} style={{ width: "100%", padding: ".6rem", borderRadius: 10, border: "1px solid var(--line)", fontFamily: "inherit", fontSize: "1.1rem" }} />
       <div className="row" style={{ gap: ".3rem", flexWrap: "wrap" }}>
         {HARAKAT.map((h) => <Button key={h} size="sm" onClick={() => insert(h)} style={{ minWidth: 44, fontSize: "1.1rem" }}>{h}</Button>)}
       </div>
-      <Button size="sm" variant="ghost" onClick={() => navigator.clipboard?.writeText(text)}>انسخ النص</Button>
-      <span className="tiny muted">الموضع: {pos}</span>
+      <Button size="sm" variant="ghost" onClick={() => navigator.clipboard?.writeText(text)}>{L("انسخ النص", "Copy the text")}</Button>
+      <span className="tiny muted">{L("الموضع:", "Position:")} {pos}</span>
     </div>
   );
 }
@@ -520,12 +559,13 @@ const IRAB_RULES = [
 ];
 
 export function IrabTool() {
+  const { L } = useLT();
   const [q, setQ] = useState("");
   const list = IRAB_RULES.filter((r) => !q || r.t.includes(q));
   return (
     <div className="stack-sm">
-      <p className="small muted" style={{ marginTop: 0 }}>مرجع سريع لعلامات الإعراب: اكتب اسم الموقع (فاعل، مفعول به، مبتدأ…) وشوف الحكم وعلامته.</p>
-      <Input placeholder="فاعل، مفعول به، مبتدأ…" value={q} onChange={(e) => setQ(e.target.value)} />
+      <p className="small muted" style={{ marginTop: 0 }}>{L("مرجع سريع لعلامات الإعراب: اكتب اسم الموقع (فاعل، مفعول به، مبتدأ…) وشوف الحكم وعلامته.", "A quick reference for Arabic case endings: type the grammatical role and see its ruling and marker.")}</p>
+      <Input placeholder={L("فاعل، مفعول به، مبتدأ…", "Subject, object, topic…")} value={q} onChange={(e) => setQ(e.target.value)} />
       {list.map((r) => (
         <div key={r.t} style={{ background: "var(--surface-2)", borderRadius: 10, padding: ".5rem .65rem" }}>
           <b className="small">{r.t}</b>
@@ -537,6 +577,7 @@ export function IrabTool() {
 }
 
 export function TimelineTool() {
+  const { L } = useLT();
   const key = "mh_timeline_v1";
   const [rows, setRows] = useState<{ d: string; t: string }[]>([]);
   const [d, setD] = useState("");
@@ -548,18 +589,18 @@ export function TimelineTool() {
   };
   return (
     <div className="stack-sm">
-      <p className="small muted" style={{ marginTop: 0 }}>خط زمني للدرس: ضيف الحدث وتاريخه، وبيترتب لوحده ويطلع جاهز للعرض.</p>
+      <p className="small muted" style={{ marginTop: 0 }}>{L("خط زمني للدرس: ضيف الحدث وتاريخه، وبيترتب لوحده ويطلع جاهز للعرض.", "A lesson timeline: add the event and its date, and it sorts itself and comes out ready to present.")}</p>
       <div className="row" style={{ gap: ".3rem" }}>
-        <Input type="text" placeholder="التاريخ (مثال: 1798)" value={d} onChange={(e) => setD(e.target.value)} style={{ maxWidth: 130 }} />
-        <Input placeholder="الحدث" value={t} onChange={(e) => setT(e.target.value)} />
-        <Button onClick={() => { if (!d.trim() || !t.trim()) return; save([...rows, { d: d.trim(), t: t.trim() }]); setD(""); setT(""); }}>ضيف</Button>
+        <Input type="text" placeholder={L("التاريخ (مثال: 1798)", "Date (e.g. 1798)")} value={d} onChange={(e) => setD(e.target.value)} style={{ maxWidth: 130 }} />
+        <Input placeholder={L("الحدث", "Event")} value={t} onChange={(e) => setT(e.target.value)} />
+        <Button onClick={() => { if (!d.trim() || !t.trim()) return; save([...rows, { d: d.trim(), t: t.trim() }]); setD(""); setT(""); }}>{L("ضيف", "Add")}</Button>
       </div>
       <div style={{ borderInlineStart: "3px solid var(--line)", paddingInlineStart: ".8rem", display: "grid", gap: ".5rem" }}>
-        {rows.length === 0 && <p className="small muted">مفيش أحداث لسه.</p>}
+        {rows.length === 0 && <p className="small muted">{L("مفيش أحداث لسه.", "No events yet.")}</p>}
         {rows.map((r, i) => (
           <div key={i} className="row-between">
             <span className="small"><b>{r.d}</b> — {r.t}</span>
-            <Button size="sm" variant="ghost" onClick={() => save(rows.filter((_, j) => j !== i))}>احذف</Button>
+            <Button size="sm" variant="ghost" onClick={() => save(rows.filter((_, j) => j !== i))}>{L("احذف", "Delete")}</Button>
           </div>
         ))}
       </div>
@@ -568,6 +609,7 @@ export function TimelineTool() {
 }
 
 export function QuranPlanTool() {
+  const { L } = useLT();
   const [juz, setJuz] = useState(1);
   const [days, setDays] = useState(30);
   const [start, setStart] = useState(new Date().toISOString().slice(0, 10));
@@ -586,18 +628,18 @@ export function QuranPlanTool() {
   }, [pages, days, perDay, start]);
   return (
     <div className="stack-sm">
-      <p className="small muted" style={{ marginTop: 0 }}>خطة تحفيظ: حدّد عدد الأجزاء والمدة، والخطة بتتوزّع على الأيام بالصفحات.</p>
+      <p className="small muted" style={{ marginTop: 0 }}>{L("خطة تحفيظ: حدّد عدد الأجزاء والمدة، والخطة بتتوزّع على الأيام بالصفحات.", "A memorisation plan: set the number of parts and the duration, and the plan spreads across the days by page.")}</p>
       <div className="row" style={{ gap: ".4rem", flexWrap: "wrap" }}>
-        <Field label="أجزاء"><Input type="number" min={1} max={30} value={juz} onChange={(e) => setJuz(Math.min(30, Math.max(1, Number(e.target.value) || 1)))} style={{ maxWidth: 90 }} /></Field>
-        <Field label="أيام"><Input type="number" min={1} max={365} value={days} onChange={(e) => setDays(Math.max(1, Number(e.target.value) || 1))} style={{ maxWidth: 90 }} /></Field>
-        <Field label="البداية"><Input type="date" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
+        <Field label={L("أجزاء", "Parts (juz)")}><Input type="number" min={1} max={30} value={juz} onChange={(e) => setJuz(Math.min(30, Math.max(1, Number(e.target.value) || 1)))} style={{ maxWidth: 90 }} /></Field>
+        <Field label={L("أيام", "Days")}><Input type="number" min={1} max={365} value={days} onChange={(e) => setDays(Math.max(1, Number(e.target.value) || 1))} style={{ maxWidth: 90 }} /></Field>
+        <Field label={L("البداية", "Start")}><Input type="date" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
       </div>
-      <div className="small">المجموع {pages} صفحة — يعني {perDay} صفحة في اليوم تقريبًا.</div>
+      <div className="small">{L("المجموع", "Total")} {pages} {L("صفحة — يعني", "pages, about")} {perDay} {L("صفحة في اليوم تقريبًا.", "pages a day.")}</div>
       <div style={{ maxHeight: 320, overflow: "auto", display: "grid", gap: ".25rem" }}>
         {plan.map((p) => (
           <div key={p.day} className="row-between small" style={{ background: "var(--surface-2)", borderRadius: 8, padding: ".35rem .55rem" }}>
-            <span>يوم {p.day} · {p.date}</span>
-            <span className="tabular">صفحة {p.from}–{p.to}</span>
+            <span>{L("يوم", "Day")} {p.day} · {p.date}</span>
+            <span className="tabular">{L("صفحة", "Page")} {p.from}–{p.to}</span>
           </div>
         ))}
       </div>
