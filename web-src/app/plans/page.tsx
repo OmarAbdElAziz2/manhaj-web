@@ -171,10 +171,10 @@ export default function PlansPage() {
                     </div>
                     <div className="small muted">{p.tagline || ""}</div>
                     <ul className="stack-sm small" style={{ marginTop: ".35rem" }}>
-                      {(p.features || []).slice(0, 8).map((f: string) => (
-                        <li key={f} className="row" style={{ gap: ".4rem" }}>
+                      {(p.features || []).slice(0, 8).map((f: any) => (
+                        <li key={typeof f === "string" ? f : f.id} className="row" style={{ gap: ".4rem" }}>
                           <span style={{ color: "var(--ok)" }}>✓</span>
-                          <span>{f}</span>
+                          <span>{typeof f === "string" ? f : f.name}</span>
                         </li>
                       ))}
                     </ul>
