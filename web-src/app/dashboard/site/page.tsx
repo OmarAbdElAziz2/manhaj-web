@@ -114,16 +114,30 @@ export default function SiteEditor() {
   const addSection = (type: string) => {
     const id = Math.random().toString(36).slice(2, 9);
     const defaults: Any = {
-      hero: { eyebrow: "منصة تعليمية", title: tenant?.name || "أكاديميتك", subtitle: "اكتب سطر تعريفي قصير", primaryLabel: "الكورسات", primaryHref: "#courses" },
-      trust: { items: [{ value: "١٠٠+", label: "طالب" }, { value: "٤.٨", label: "تقييم" }] },
-      categories: { title: "التصنيفات", items: [{ title: "رياضيات", hint: "كل المراحل" }] },
-      courses: { title: "الكورسات", limit: 6 },
-      about: { title: "عن المدرس", body: "اكتب نبذتك هنا", bullets: ["خبرة سنوات", "متابعة مستمرة"] },
-      testimonials: { title: "آراء الطلاب", items: [{ name: "طالب", text: "شرح ممتاز", rating: 5 }] },
-      faq: { title: "أسئلة متكررة", items: [{ q: "إزاي أشترك؟", a: "من صفحة الكورس." }] },
-      blog: { title: "مقالات", items: [{ title: "أول مقال", excerpt: "مقدمة قصيرة", tag: "مقال" }] },
-      cta: { title: "ابدأ دلوقتي", body: "سجّل واختار كورسك", label: "سجّل", href: "#join" },
-      newsletter: { title: "خليك على اطلاع", body: "ابعت إيميلك" },
+      hero: {
+        eyebrow: L("منصة تعليمية", "An educational platform"),
+        title: tenant?.name || L("أكاديميتك", "Your academy"),
+        subtitle: L("اكتب سطر تعريفي قصير", "Write a short one-line introduction"),
+        primaryLabel: L("الكورسات", "Courses"), primaryHref: "#courses",
+      },
+      trust: {
+        items: [
+          { value: L("١٠٠+", "100+"), label: L("طالب", "students") },
+          { value: L("٤.٨", "4.8"), label: L("تقييم", "rating") },
+        ],
+      },
+      categories: { title: L("التصنيفات", "Categories"), items: [{ title: L("رياضيات", "Maths"), hint: L("كل المراحل", "every stage") }] },
+      courses: { title: L("الكورسات", "Courses"), limit: 6 },
+      about: {
+        title: L("عن المدرس", "About the teacher"),
+        body: L("اكتب نبذتك هنا", "Write your bio here"),
+        bullets: [L("خبرة سنوات", "Years of experience"), L("متابعة مستمرة", "Continuous follow-up")],
+      },
+      testimonials: { title: L("آراء الطلاب", "Student reviews"), items: [{ name: L("طالب", "A student"), text: L("شرح ممتاز", "Excellent explanation"), rating: 5 }] },
+      faq: { title: L("أسئلة متكررة", "Frequently asked questions"), items: [{ q: L("إزاي أشترك؟", "How do I subscribe?"), a: L("من صفحة الكورس.", "From the course page.") }] },
+      blog: { title: L("مقالات", "Articles"), items: [{ title: L("أول مقال", "The first article"), excerpt: L("مقدمة قصيرة", "A short introduction"), tag: L("مقال", "article") }] },
+      cta: { title: L("ابدأ دلوقتي", "Start now"), body: L("سجّل واختار كورسك", "Sign up and pick your course"), label: L("سجّل", "Sign up"), href: "#join" },
+      newsletter: { title: L("خليك على اطلاع", "Stay in the loop"), body: L("ابعت إيميلك", "Send your email") },
     };
     const sections = [...(site.sections || []), { id, type, visible: true, props: defaults[type] || {} }];
     setSections(sections, true);
@@ -424,7 +438,7 @@ function SectionEditor({ section, onPatch, onToggle, onRemove }: { section: Sect
           <Field label={L("النص", "Text")}><Input value={p.body || ""} onChange={(e) => onPatch({ body: e.target.value })} /></Field>
           <div className="form-grid">
             <Field label={L("نص الزر", "Button text")}><Input value={p.label || ""} onChange={(e) => onPatch({ label: e.target.value })} /></Field>
-            <Field label="رابط الزر"><Input dir="ltr" value={p.href || ""} onChange={(e) => onPatch({ href: e.target.value })} /></Field>
+            <Field label={L("رابط الزر", "Button link")}><Input dir="ltr" value={p.href || ""} onChange={(e) => onPatch({ href: e.target.value })} /></Field>
           </div>
         </>
       )}
