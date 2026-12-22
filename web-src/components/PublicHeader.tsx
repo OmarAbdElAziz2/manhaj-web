@@ -45,7 +45,7 @@ export function PublicHeader({
             aria-label={locale === "ar" ? "Switch to English" : "التبديل للعربية"}
             title={locale === "ar" ? "Switch to English" : "التبديل للعربية"}
           >
-            {locale === "ar" ? "English" : "العربية"}
+            {locale === "ar" ? "English" : "Arabic"}
           </button>
           <Link href={cta?.href || "/auth/"} className="btn btn-primary btn-sm">{cta ? (locale === "ar" ? cta.label : (cta.labelEn || cta.label)) : t("pub.login")}</Link>
         </nav>

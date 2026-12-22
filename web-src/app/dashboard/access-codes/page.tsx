@@ -154,7 +154,7 @@ export default function AccessCodesPage() {
             {creating ? L("بيتعمل…", "Creating…") : L("اعمل الكود", "Create the code")}
           </Button>
           <p className="tiny muted">
-            الطالب بيكتب الكود في صفحة أكاديميتك ويدخل على طول — من غير تسجيل. لو رجع تاني بيكتبه تاني.
+            {L("الطالب بيكتب الكود في صفحة أكاديميتك ويدخل على طول — من غير تسجيل. لو رجع تاني بيكتبه تاني.", "The student types the code on your academy page and gets in straight away, with no sign-up. If they come back they type it again.")}
           </p>
         </Card>
 
@@ -173,7 +173,7 @@ export default function AccessCodesPage() {
                     {c.label || L("بدون اسم", "no name")} • {c.scope === "all" ? L("كل الكورسات", "all courses") : c.courseTitles.join("، ")}
                   </div>
                   <div className="tiny muted">
-                    استُخدم {num(c.usedCount)}{c.usageCap ? ` / ${num(c.usageCap)}` : ""}
+                    {L("استُخدم", "Used")} {num(c.usedCount)}{c.usageCap ? ` / ${num(c.usageCap)}` : ""}
                     {c.expiresAt ? ` • ${L("ينتهي", "expires")} ${arDate(c.expiresAt)}` : ""}
                   </div>
                 </div>
@@ -194,7 +194,7 @@ export default function AccessCodesPage() {
                   <div>
                     <div className="code-big" dir="ltr">{c.code}</div>
                     <div className="tiny">
-                      {c.expired ? "منتهي" : c.full ? "وصل للحد" : "موقوف"} • استُخدم {num(c.usedCount)}
+                      {c.expired ? L("منتهي", "Expired") : c.full ? L("وصل للحد", "At the limit") : L("موقوف", "Stopped")} • {L("استُخدم", "Used")} {num(c.usedCount)}
                     </div>
                   </div>
                   <div className="row" style={{ gap: ".3rem" }}>

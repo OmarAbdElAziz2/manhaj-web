@@ -398,7 +398,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   onClick={() => setLocale(locale === "ar" ? "en" : "ar")}
                   title={t("lang.switch")}
                 >
-                  <><Icon name="globe" /> {locale === "ar" ? "العربية" : "English"}</>
+                  <><Icon name="globe" /> {locale === "ar" ? "English" : "Arabic"}</>
                 </button>
                 <button type="button" className="btn btn-ghost btn-sm" onClick={onLogout}>
                   <Icon name="logout" /> {t("auth.logout")}
@@ -412,7 +412,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 onClick={() => setLocale(locale === "ar" ? "en" : "ar")}
                 title={t("lang.switch")}
               >
-                <><Icon name="globe" /> {locale === "ar" ? "العربية" : "English"}</>
+                <><Icon name="globe" /> {locale === "ar" ? "English" : "Arabic"}</>
               </button>
               <Link href="/auth/" className="btn btn-primary btn-sm btn-block">{t("auth.login")}</Link>
             </>

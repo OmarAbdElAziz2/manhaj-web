@@ -146,7 +146,7 @@ export default function QuestionsPage() {
               </div>
             )}
             <p className="tiny muted" style={{ marginTop: ".6rem" }}>
-              الكلمات دي بتوريك المفاهيم اللي الطلاب متلخبطين فيها — تقدر تعمل درس مراجعة عليها.
+              {L("الكلمات دي بتوريك المفاهيم اللي الطلاب متلخبطين فيها — تقدر تعمل درس مراجعة عليها.", "These words show you the concepts students are confused about — you can build a revision lesson on them.")}
             </p>
           </Card>
         </div>
