@@ -134,6 +134,23 @@ export default function RescuePage() {
               </div>
             ))}
           </div>
+          <h3 className="small" style={{ marginTop: "1rem" }}>حدود مستويات الخطورة</h3>
+          <p className="tiny muted">أي طالب درجته توصل الحد ده يتحسب في المستوى ده (الأعلى يفوز).</p>
+          <div className="row" style={{ marginTop: ".5rem", gap: ".6rem", flexWrap: "wrap" }}>
+            {(levels || []).map((l: Any, i: number) => (
+              <label key={l.key} className="tiny muted">{l.label}
+                <Input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={l.min}
+                  onChange={(e) => setLevels((prev) => prev.map((x, j) => (j === i ? { ...x, min: Number(e.target.value) } : x)))}
+                  style={{ width: 90 }}
+                />
+              </label>
+            ))}
+          </div>
+
           <div className="row" style={{ marginTop: ".9rem" }}>
             <Button onClick={saveRules} disabled={busy === "rules"}>{busy === "rules" ? "بيحفظ…" : "حفظ القواعد"}</Button>
           </div>
