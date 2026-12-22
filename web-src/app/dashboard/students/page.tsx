@@ -41,7 +41,7 @@ export default function StudentsPage() {
       if (course) qs.set("course", course);
       if (sort) qs.set("sort", sort);
       qs.set("page", String(page));
-      const res = await api<Any>(`/students?${qs.toString()}`);
+      const res = await api<Any>(`/students?${qs.toString()}`, { noCache: true });
       if (mine !== reqRef.current) return;
       setData(res);
     } catch (e) { if (mine === reqRef.current) setError(e); }
@@ -89,7 +89,7 @@ export default function StudentsPage() {
     try {
       await api("/students", { method: "POST", body: form });
       setForm({ name: "", phone: "", email: "", grade: "", guardianName: "", guardianPhone: "" });
-      setShowAdd(false); setMsg("الطالب اتضاف — لو حطيت إيميل وباسورد يقدر يدخل من باب الأكاديمية.");
+      setShowAdd(false); setMsg("الطالب اتضاف. تقدر تديله كود دخول من «أكواد الدخول» عشان يدخل.");
       await load();
     } catch (e) { setError(e); } finally { setBusy(""); }
   };
@@ -108,7 +108,7 @@ export default function StudentsPage() {
     <div className="stack">
       <PageHeader
         title="إدارة الطلاب"
-        subtitle={`${num(counts.all)} طالب في الأكاديمية · ${num(counts.withDues)} عليهم مستحقات`}
+        subtitle={loading ? "…" : `${num(counts.all)} طالب في الأكاديمية · ${num(counts.withDues)} عليهم مستحقات`}
         actions={
           <div className="row" style={{ gap: ".4rem" }}>
             <Button variant="ghost" onClick={load}>تحديث</Button>

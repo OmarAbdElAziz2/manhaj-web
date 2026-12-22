@@ -102,12 +102,13 @@ export type ApiOptions = {
   token?: string | null;
   query?: Record<string, string | number | boolean | undefined | null>;
   signal?: AbortSignal;
+  noCache?: boolean;
 };
 
 /** Calls /api/v1/<path> with JSON body and bearer token; throws ApiError on failure. */
 export async function api<T = any>(path: string, opts: ApiOptions = {}): Promise<T> {
   const { method = "GET", body, query, signal } = opts;
-  const cacheable = method === "GET";
+  const cacheable = method === "GET" && !opts.noCache;
   const token = opts.token === undefined ? getToken() : opts.token;
   let url = `${API_BASE}/api/v1${path.startsWith("/") ? path : `/${path}`}`;
   if (query) {
