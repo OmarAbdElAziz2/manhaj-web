@@ -1,3 +1,5 @@
+"use client";
+
 import { Suspense } from "react";
 import CourseView from "./CourseView";
 import { useT } from "@/lib/i18n/provider";

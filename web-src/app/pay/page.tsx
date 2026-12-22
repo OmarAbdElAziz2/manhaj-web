@@ -1,3 +1,5 @@
+"use client";
+
 import { Suspense } from "react";
 import PayClient from "./PayClient";
 import { useT } from "@/lib/i18n/provider";
