@@ -1,5 +1,5 @@
 /* منهاج — service worker: تخزين الموارد الأساسية + أوفلاين للصفحات المصرّح بيها */
-const VERSION = "manhaj-v1";
+const VERSION = "manhaj-v2-17b0ecb";
 const SCOPE = self.registration.scope; // .../manhaj-web/
 const SHELL = ["./", "./offline/", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
