@@ -10,6 +10,30 @@ import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notic
 
 type Any = any;
 
+// نص الشهادة في المعاينة: نفس قواعد السيرفر (كورس فاضي + درجة معزولة LTR)
+const ISO = (v: string) => (v ? "\u2066" + v + "\u2069" : "");
+const fillCertBody = (raw: string, v: Any) => {
+  const sub = (t: string) => String(t || "")
+    .replace(/\{\{\s*academy\s*\}\}/g, v.academy || "")
+    .replace(/\{\{\s*course\s*\}\}/g, v.course || "")
+    .replace(/\{\{\s*date\s*\}\}/g, v.date || "")
+    .replace(/\{\{\s*teacher\s*\}\}/g, v.teacher || "")
+    .replace(/\{\{\s*score\s*\}\}/g, ISO(v.score || ""))
+    .replace(/\{\{\s*student\s*\}\}/g, v.student || "");
+  let t = String(raw || "");
+  const hasCourse = !!v.course;
+  if (!hasCourse) t = t.replace(/[^\s]*\s*\{\{\s*course\s*\}\}/g, "").replace(/\s{2,}/g, " ").trim();
+  if (/\{\{\s*student\s*\}\}/.test(t)) {
+    const [before, ...rest] = t.split(/\{\{\s*student\s*\}\}/);
+    let after = rest.join("");
+    if (!hasCourse && after.replace(/[\s.،,؛:—\-]/g, "").length < 12) after = " قد أتم البرنامج التدريبي بنجاح.";
+    return (sub(before).trim() + " " + sub(after).trim()).trim();
+  }
+  const out = sub(t).trim();
+  if (!hasCourse && out.replace(/[\s.،,؛:—\-]/g, "").length < 12) return "قد أتم البرنامج التدريبي بنجاح.";
+  return out;
+};
+
 const STYLE_HINT: Record<string, string> = {
   classic: "إطار مزدوج وتوقيعين",
   modern: "شرايط ملوّنة وزوايا ناعمة",
@@ -390,8 +414,8 @@ export default function CertificatesPage() {
               </div>
               <div>
                 <div style={{ fontSize: "1.6rem", fontWeight: 800, margin: ".4rem 0", color: tpl?.accentColor }}>{preview.studentName}</div>
-                <p style={{ fontSize: "1.05rem", lineHeight: 1.9, maxWidth: 620, margin: "0 auto" }}>{tpl?.body || preview.title}</p>
-                {preview.scoreText ? <p style={{ marginTop: ".4rem" }}>الدرجة: <strong>{preview.scoreText}</strong></p> : null}
+                <p style={{ fontSize: "1.05rem", lineHeight: 1.9, maxWidth: 620, margin: "0 auto" }}>{fillCertBody(tpl?.body || preview.body || preview.title, { academy: preview.academyName, student: preview.studentName, course: preview.courseName || "", date: preview.issuedAt ? arDate(preview.issuedAt) : "", score: preview.scoreText || "", teacher: tpl?.signatureName || "" })}</p>
+                {preview.scoreText ? <p style={{ marginTop: ".4rem" }}>الدرجة: <strong dir="ltr" style={{ unicodeBidi: "isolate", display: "inline-block" }}>{preview.scoreText}</strong></p> : null}
               </div>
               <div className="row-between" style={{ alignItems: "flex-end" }}>
                 <div style={{ textAlign: "center", minWidth: 140 }}>
