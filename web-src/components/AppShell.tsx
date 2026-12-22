@@ -334,9 +334,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <div className="tiny muted">{ROLE_LABEL[role || ""] || role}</div>
                 </div>
               </div>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={onLogout}>
-                <Icon name="logout" /> خروج
-              </button>
+              <div className="row" style={{ gap: ".35rem" }}>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => setLocale(locale === "ar" ? "en" : "ar")}
+                  title={t("lang.switch")}
+                >
+                  {locale === "ar" ? "English" : "العربية"}
+                </button>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={onLogout}>
+                  <Icon name="logout" /> {t("auth.logout")}
+                </button>
+              </div>
             </div>
           ) : (
             <>
