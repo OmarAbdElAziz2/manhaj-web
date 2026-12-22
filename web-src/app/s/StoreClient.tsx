@@ -90,7 +90,7 @@ export default function StoreClient() {
         : mode === "parent"
           ? { role: "parent", tenantSlug: scope, name: form.name, email, phone: form.phone, password, code: (document.getElementById("parent-code") as HTMLInputElement | null)?.value?.trim() || "" }
           : { role: "student", tenantSlug: scope, name: form.name, email, phone: form.phone, password };
-      const res = await api<Any>(`/auth/${mode}`, { method: "POST", body, token: null });
+      const res = await api<Any>(mode === "login" ? "/auth/login" : "/auth/signup", { method: "POST", body, token: null });
       const stored = {
         token: res.token, userId: res.userId, tenantId: res.tenantId,
         role: res.role, name: form.name, tenantSlug: slug, tenantName: data?.tenant?.name,
