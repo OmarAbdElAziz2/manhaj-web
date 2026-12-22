@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRequireAuth } from "@/lib/auth";
 import { API_BASE, api, errorMessage, getToken } from "@/lib/api";
 import { arDate, num } from "@/lib/format";
+import { Guard } from "@/components/Guard";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notice, PageHeader, Select, Textarea } from "@/components/ui";
 
 type Any = any;
@@ -60,7 +61,7 @@ async function downloadPdf(path: string, filename: string, setBusy?: (v: string)
 }
 
 export default function CertificatesPage() {
-  const { ready, authed } = useRequireAuth(["teacher"]);
+  const { ready, authed, denied } = useRequireAuth(["teacher"]);
   const [data, setData] = useState<Any>(null);
   const [certs, setCerts] = useState<Any[]>([]);
   const [students, setStudents] = useState<Any[]>([]);
@@ -153,7 +154,7 @@ export default function CertificatesPage() {
     catch (e) { setMsg(errorMessage(e)); } finally { setBusy(""); }
   };
 
-  if (!ready || !authed) return <Loading />;
+  if (!ready || !authed || denied) return <Guard ready={ready} authed={authed} denied={denied} roleLabel="المدرس">{null}</Guard>;
   if (loading) return <Loading text="بجيب الشهادات…" />;
   if (error) return <ErrorBox message={errorMessage(error)} onRetry={load} />;
 

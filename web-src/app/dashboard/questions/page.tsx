@@ -3,13 +3,14 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { api, errorMessage } from "@/lib/api";
 import { useRequireAuth } from "@/lib/auth";
+import { Guard } from "@/components/Guard";
 import { Badge, Button, Card, EmptyState, ErrorBox, Loading, PageHeader, Textarea } from "@/components/ui";
 import { arDate, num } from "@/lib/format";
 
 type Any = any;
 
 export default function QuestionsPage() {
-  const { auth, ready } = useRequireAuth(["teacher"]);
+  const { auth, ready, authed, denied } = useRequireAuth(["teacher"]);
   const [queue, setQueue] = useState<Any[]>([]);
   const [insights, setInsights] = useState<Any>(null);
   const [loading, setLoading] = useState(true);
@@ -58,7 +59,8 @@ export default function QuestionsPage() {
     }
   };
 
-  if (!ready || loading) return <Loading />;
+  if (!ready || !authed || denied) return <Guard ready={ready} authed={authed} denied={denied} roleLabel="المدرس">{null}</Guard>;
+  if (loading) return <Loading text="بجيب أسئلة الطلاب…" />;
 
   return (
     <div className="stack">

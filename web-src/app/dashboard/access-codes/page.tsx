@@ -3,13 +3,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { api, errorMessage } from "@/lib/api";
 import { useRequireAuth } from "@/lib/auth";
+import { Guard } from "@/components/Guard";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, PageHeader, Notice, Select } from "@/components/ui";
 import { arDate, num } from "@/lib/format";
 
 type Any = any;
 
 export default function AccessCodesPage() {
-  const { auth, ready } = useRequireAuth(["teacher"]);
+  const { auth, ready, authed, denied } = useRequireAuth(["teacher"]);
   const [codes, setCodes] = useState<Any[]>([]);
   const [courses, setCourses] = useState<Any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -94,7 +95,8 @@ export default function AccessCodesPage() {
 
   const active = useMemo(() => codes.filter((c) => c.active && !c.expired && !c.full), [codes]);
 
-  if (!ready || loading) return <Loading />;
+  if (!ready || !authed || denied) return <Guard ready={ready} authed={authed} denied={denied} roleLabel="المدرس">{null}</Guard>;
+  if (loading) return <Loading text="بجيب أكواد الدخول…" />;
 
   return (
     <div className="stack">
