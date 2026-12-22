@@ -4,14 +4,30 @@ import { useCallback, useEffect, useState } from "react";
 import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage } from "@/lib/api";
 import { Badge, Button, Card, EmptyState, Field, Input, Loading, Notice, PageHeader, Select, Stat, Textarea } from "@/components/ui";
+import { useT } from "@/lib/i18n/provider";
 
 type Any = any;
 
 const SEVERITY_TONE: Record<string, any> = { watch: "warn", declining: "accent", urgent: "danger" };
 const STATUS_LABEL: Record<string, string> = { open: "جديدة", in_progress: "شغال عليها", resolved: "محلولة", dismissed: "اتلغت" };
+const SEV_LABEL: Record<string, Record<string, string>> = {
+  ar: { watch: "يحتاج متابعة", declining: "معرض للتراجع", urgent: "يحتاج تدخل عاجل" },
+  en: { watch: "Needs follow-up", declining: "At risk of decline", urgent: "Needs urgent action" },
+};
+const ACTION_EN: Record<string, string> = {
+  remind_student: "Remind the student",
+  assign_teacher: "Assign a teacher to follow up",
+  notify_parent: "Notify the guardian",
+  review_lesson: "Review a specific lesson",
+  redo_questions: "Redo a question set",
+  catchup_plan: "Catch-up plan for missed lessons",
+  schedule_followup: "Book a follow-up",
+};
 
 export default function RescuePage() {
   const { ready, authed } = useRequireAuth(["teacher"]);
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
   const [data, setData] = useState<Any>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
@@ -75,27 +91,27 @@ export default function RescuePage() {
   return (
     <div className="stack">
       <PageHeader
-        title="الإنقاذ المبكر"
-        subtitle="الطلاب اللي بيتعرضوا للتراجع بيتكشفوا بدري — بقواعد انت اللي بتظبطها، ومفيش رسالة بتتبعت لوحدها."
-        actions={<div className="row"><Button variant="ghost" onClick={() => setShowRules((v) => !v)}>{showRules ? "إغلاق القواعد" : "قواعد التقييم"}</Button><Button onClick={scan} disabled={busy === "scan"}>{busy === "scan" ? "بيفحص…" : "افحص الطلاب دلوقتي"}</Button></div>}
+        title={L("الإنقاذ المبكر", "Early rescue")}
+        subtitle={L("الطلاب اللي بيتعرضوا للتراجع بيتكشفوا بدري — بقواعد انت اللي بتظبطها، ومفيش رسالة بتتبعت لوحدها.", "Students at risk are caught early, using rules you control. No message is ever sent automatically.")}
+        actions={<div className="row"><Button variant="ghost" onClick={() => setShowRules((v) => !v)}>{showRules ? L("إغلاق القواعد", "Close rules") : L("قواعد التقييم", "Scoring rules")}</Button><Button onClick={scan} disabled={busy === "scan"}>{busy === "scan" ? L("بيفحص…", "Scanning…") : L("افحص الطلاب دلوقتي", "Scan students now")}</Button></div>}
       />
 
       {err && <Notice tone="error">{err}</Notice>}
       {msg && <Notice tone="ok">{msg}</Notice>}
 
       <div className="grid-3">
-        <Stat label="طلاب معرضين للخطر" value={s.atRisk ?? 0} hint="معرض للتراجع أو محتاج تدخل عاجل" accent />
-        <Stat label="محتاجين متابعة" value={s.needsFollowUp ?? 0} hint="حالات مفتوحة على طلاب" />
-        <Stat label="حالات جديدة (٧ أيام)" value={s.newCases ?? 0} />
-        <Stat label="حالات مفتوحة" value={(s.open ?? 0) + (s.inProgress ?? 0)} hint={`${s.open ?? 0} جديدة • ${s.inProgress ?? 0} شغال عليها`} />
-        <Stat label="حالات محلولة" value={s.resolved ?? 0} />
-        <Stat label="متوسط وقت الحل" value={s.avgHandleDays != null ? `${s.avgHandleDays} يوم` : "—"} />
-        <Stat label="نسبة نجاح التدخل" value={s.successRate != null ? `${s.successRate}٪` : "—"} hint="من الحالات اللي اتقاس نتيجتها" />
+        <Stat label={L("طلاب معرضين للخطر", "Students at risk")} value={s.atRisk ?? 0} hint={L("معرض للتراجع أو محتاج تدخل عاجل", "Declining or needing urgent action")} accent />
+        <Stat label={L("محتاجين متابعة", "Need follow-up")} value={s.needsFollowUp ?? 0} hint={L("حالات مفتوحة على طلاب", "Open cases across students")} />
+        <Stat label={L("حالات جديدة (٧ أيام)", "New cases (7 days)")} value={s.newCases ?? 0} />
+        <Stat label={L("حالات مفتوحة", "Open cases")} value={(s.open ?? 0) + (s.inProgress ?? 0)} hint={`${s.open ?? 0} ${L("جديدة", "new")} • ${s.inProgress ?? 0} ${L("شغال عليها", "in progress")}`} />
+        <Stat label={L("حالات محلولة", "Resolved cases")} value={s.resolved ?? 0} />
+        <Stat label={L("متوسط وقت الحل", "Average time to resolve")} value={s.avgHandleDays != null ? `${s.avgHandleDays} ${L("يوم", "days")}` : "—"} />
+        <Stat label={L("نسبة نجاح التدخل", "Intervention success rate")} value={s.successRate != null ? `${s.successRate}${L("٪", "%")}` : "—"} hint={L("من الحالات اللي اتقاس نتيجتها", "Of cases with a measured outcome")} />
       </div>
 
       {(s.byCourse || []).length > 0 && (
         <Card>
-          <h2 className="card-title">توزيع المشاكل حسب الكورس</h2>
+          <h2 className="card-title">{L("توزيع المشاكل حسب الكورس", "Problems by course")}</h2>
           <div className="stack-sm" style={{ marginTop: ".6rem" }}>
             {(s.byCourse || []).map((r: Any) => (
               <div key={r.course} className="row-between small">
@@ -109,8 +125,8 @@ export default function RescuePage() {
 
       {showRules && (
         <Card>
-          <h2 className="card-title">قواعد التقييم</h2>
-          <p className="small muted" style={{ marginTop: ".3rem" }}>كل قاعدة ليها وزن؛ مجموع أوزان القواعد اللي اتحققت هو درجة الخطورة. المستويات: {(levels || []).map((l) => `${l.label} من ${l.min}`).join(" • ")}</p>
+          <h2 className="card-title">{L("قواعد التقييم", "Scoring rules")}</h2>
+          <p className="small muted" style={{ marginTop: ".3rem" }}>{L("كل قاعدة ليها وزن؛ مجموع أوزان القواعد اللي اتحققت هو درجة الخطورة.", "Each rule carries a weight; the sum of triggered rules is the risk score.")} {L("المستويات:", "Levels:")} {(levels || []).map((l) => `${SEV_LABEL[locale]?.[l.key] || l.label} ${L("من", "from")} ${l.min}`).join(" • ")}</p>
           <div className="stack-sm" style={{ marginTop: ".8rem" }}>
             {rules.map((r, i) => (
               <div key={r.key} className="item-edit">
@@ -118,11 +134,11 @@ export default function RescuePage() {
                   <strong className="small">{r.label}</strong>
                   <label className="tiny muted row" style={{ gap: ".35rem" }}>
                     <input type="checkbox" checked={r.enabled !== false} onChange={(e) => setRules((prev) => prev.map((x, j) => (j === i ? { ...x, enabled: e.target.checked } : x)))} />
-                    مفعّلة
+                    {L("مفعّلة", "enabled")}
                   </label>
                 </div>
                 <div className="row" style={{ marginTop: ".4rem", gap: ".5rem", flexWrap: "wrap" }}>
-                  <label className="tiny muted">الوزن
+                  <label className="tiny muted">{L("الوزن", "Weight")}
                     <Input type="number" min={0} max={100} value={r.weight} onChange={(e) => setRules((prev) => prev.map((x, j) => (j === i ? { ...x, weight: Number(e.target.value) } : x)))} style={{ width: 90 }} />
                   </label>
                   {Object.entries(r.params || {}).map(([k, v]) => (
@@ -134,8 +150,8 @@ export default function RescuePage() {
               </div>
             ))}
           </div>
-          <h3 className="small" style={{ marginTop: "1rem" }}>حدود مستويات الخطورة</h3>
-          <p className="tiny muted">أي طالب درجته توصل الحد ده يتحسب في المستوى ده (الأعلى يفوز).</p>
+          <h3 className="small" style={{ marginTop: "1rem" }}>{L("حدود مستويات الخطورة", "Severity level thresholds")}</h3>
+          <p className="tiny muted">{L("أي طالب درجته توصل الحد ده يتحسب في المستوى ده (الأعلى يفوز).", "A student whose score reaches a threshold lands in that level (highest wins).")}</p>
           <div className="row" style={{ marginTop: ".5rem", gap: ".6rem", flexWrap: "wrap" }}>
             {(levels || []).map((l: Any, i: number) => (
               <label key={l.key} className="tiny muted">{l.label}
@@ -152,31 +168,31 @@ export default function RescuePage() {
           </div>
 
           <div className="row" style={{ marginTop: ".9rem" }}>
-            <Button onClick={saveRules} disabled={busy === "rules"}>{busy === "rules" ? "بيحفظ…" : "حفظ القواعد"}</Button>
+            <Button onClick={saveRules} disabled={busy === "rules"}>{busy === "rules" ? L("بيحفظ…", "Saving…") : L("حفظ القواعد", "Save rules")}</Button>
           </div>
         </Card>
       )}
 
       <Card>
         <div className="row-between">
-          <h2 className="card-title">حالات المتابعة</h2>
+          <h2 className="card-title">{L("حالات المتابعة", "Follow-up cases")}</h2>
           <Select value={filter} onChange={(e) => setFilter(e.target.value)} style={{ width: 160 }}>
-            <option value="open">جديدة</option>
-            <option value="in_progress">شغال عليها</option>
-            <option value="resolved">محلولة</option>
-            <option value="dismissed">اتلغت</option>
-            <option value="all">كل الحالات</option>
+            <option value="open">{L("جديدة", "New")}</option>
+            <option value="in_progress">{L("شغال عليها", "In progress")}</option>
+            <option value="resolved">{L("محلولة", "Resolved")}</option>
+            <option value="dismissed">{L("اتلغت", "Dismissed")}</option>
+            <option value="all">{L("كل الحالات", "All cases")}</option>
           </Select>
         </div>
         {cases.length === 0 ? (
-          <EmptyState title="مفيش حالات هنا">اضغط «افحص الطلاب دلوقتي» والنظام هيكتشف اللي محتاج متابعة.</EmptyState>
+          <EmptyState title={L("مفيش حالات هنا", "No cases here")}>{L("اضغط «افحص الطلاب دلوقتي» والنظام هيكتشف اللي محتاج متابعة.", "Run “Scan students now” and the system will detect who needs follow-up.")}</EmptyState>
         ) : (
           <div className="stack-sm" style={{ marginTop: ".7rem" }}>
             {cases.map((c: Any) => (
               <button key={c._id} type="button" className="item-edit" onClick={() => setOpenCase(c)} style={{ textAlign: "start", width: "100%" }}>
                 <div className="row-between">
                   <strong className="small">{c.studentName}</strong>
-                  <Badge tone={SEVERITY_TONE[c.severity] || "default"}>{sevLabel[c.severity] || c.severity}</Badge>
+                  <Badge tone={SEVERITY_TONE[c.severity] || "default"}>{SEV_LABEL[locale]?.[c.severity] || sevLabel[c.severity] || c.severity}</Badge>
                 </div>
                 <div className="tiny muted">{c.courseTitle || "من غير كورس"}{c.groupName ? ` • ${c.groupName}` : ""} • {STATUS_LABEL[c.status] || c.status} • درجة {c.score}</div>
                 <div className="tiny" style={{ marginTop: ".25rem" }}>{(c.reasons || []).slice(0, 3).join(" • ")}</div>
@@ -190,44 +206,44 @@ export default function RescuePage() {
         <Card>
           <div className="row-between">
             <h2 className="card-title">{openCase.studentName}</h2>
-            <Button variant="ghost" onClick={() => setOpenCase(null)}>إغلاق</Button>
+            <Button variant="ghost" onClick={() => setOpenCase(null)}>{L("إغلاق", "Close")}</Button>
           </div>
           <p className="small muted" style={{ marginTop: ".3rem" }}>
-            {openCase.courseTitle || "من غير كورس"} • {sevLabel[openCase.severity] || openCase.severity} • درجة {openCase.score} • {STATUS_LABEL[openCase.status]}
+            {openCase.courseTitle || L("من غير كورس", "No course")} • {SEV_LABEL[locale]?.[openCase.severity] || sevLabel[openCase.severity] || openCase.severity} • {L("درجة", "score")} {openCase.score} • {L(STATUS_LABEL[openCase.status], { open: "New", in_progress: "In progress", resolved: "Resolved", dismissed: "Dismissed" } as any)[openCase.status] || openCase.status}
           </p>
           <div className="stack-sm" style={{ marginTop: ".6rem" }}>
             {(openCase.reasons || []).map((r: string) => <div key={r} className="small">• {r}</div>)}
           </div>
 
           <div className="grid-2" style={{ marginTop: ".9rem" }}>
-            <Field label="الإجراء المقترح">
-              <Textarea defaultValue={openCase.actionRequired || ""} rows={2} onBlur={(e) => e.target.value !== (openCase.actionRequired || "") && patchCase(openCase._id, { actionRequired: e.target.value })} placeholder="مثال: المدرس يتصل بولي الأمر ويحدد موعد مراجعة" />
+            <Field label={L("الإجراء المقترح", "Suggested action")}>
+              <Textarea defaultValue={openCase.actionRequired || ""} rows={2} onBlur={(e) => e.target.value !== (openCase.actionRequired || "") && patchCase(openCase._id, { actionRequired: e.target.value })} placeholder={L("مثال: المدرس يتصل بولي الأمر ويحدد موعد مراجعة", "e.g. Teacher calls the guardian and books a review")} />
             </Field>
-            <Field label="المسؤول عن المتابعة">
-              <Input defaultValue={openCase.ownerName || ""} onBlur={(e) => e.target.value !== (openCase.ownerName || "") && patchCase(openCase._id, { ownerName: e.target.value })} placeholder="اسم المسؤول" />
+            <Field label={L("المسؤول عن المتابعة", "Case owner")}>
+              <Input defaultValue={openCase.ownerName || ""} onBlur={(e) => e.target.value !== (openCase.ownerName || "") && patchCase(openCase._id, { ownerName: e.target.value })} placeholder={L("اسم المسؤول", "Owner name")} />
             </Field>
           </div>
 
           <div className="row" style={{ marginTop: ".7rem", gap: ".4rem", flexWrap: "wrap" }}>
             {actions.map((a: Any) => (
-              <Button key={a.key} variant="ghost" onClick={() => patchCase(openCase._id, { action: a.key })} disabled={busy === openCase._id}>{a.label}</Button>
+              <Button key={a.key} variant="ghost" onClick={() => patchCase(openCase._id, { action: a.key })} disabled={busy === openCase._id}>{locale === "ar" ? a.label : (ACTION_EN[a.key] || a.label)}</Button>
             ))}
           </div>
-          <p className="tiny muted" style={{ marginTop: ".4rem" }}>الإجراءات بتتسجل في تاريخ الحالة. مفيش تنبيه بيتبعت لأي حد تلقائيًا — انت اللي بتبعت.</p>
+          <p className="tiny muted" style={{ marginTop: ".4rem" }}>{L("الإجراءات بتتسجل في تاريخ الحالة. مفيش تنبيه بيتبعت لأي حد تلقائيًا — انت اللي بتبعت.", "Actions are logged in the case history. Nothing is sent automatically — you send it.")}</p>
 
           <div className="row" style={{ marginTop: ".8rem", gap: ".4rem", flexWrap: "wrap" }}>
-            <Button onClick={() => patchCase(openCase._id, { status: "in_progress" })} disabled={busy === openCase._id}>شغال عليها</Button>
-            <Button onClick={() => patchCase(openCase._id, { status: "resolved", outcome: { improved: true } })} disabled={busy === openCase._id}>اتحلّت — اتحسن</Button>
-            <Button variant="ghost" onClick={() => patchCase(openCase._id, { status: "resolved", outcome: { improved: false, stillNeedsHelp: true } })} disabled={busy === openCase._id}>اتقفلت — لسه محتاج متابعة</Button>
+            <Button onClick={() => patchCase(openCase._id, { status: "in_progress" })} disabled={busy === openCase._id}>{L("شغال عليها", "In progress")}</Button>
+            <Button onClick={() => patchCase(openCase._id, { status: "resolved", outcome: { improved: true } })} disabled={busy === openCase._id}>{L("اتحلّت — اتحسن", "Resolved — improved")}</Button>
+            <Button variant="ghost" onClick={() => patchCase(openCase._id, { status: "resolved", outcome: { improved: false, stillNeedsHelp: true } })} disabled={busy === openCase._id}>{L("اتقفلت — لسه محتاج متابعة", "Closed — still needs help")}</Button>
           </div>
 
-          <h3 className="small" style={{ marginTop: "1rem" }}>قياس نتيجة التدخل</h3>
+          <h3 className="small" style={{ marginTop: "1rem" }}>{L("قياس نتيجة التدخل", "Outcome check")}</h3>
           <div className="grid-3" style={{ marginTop: ".4rem" }}>
             {[
-              { k: "assignmentsSubmitted", label: "سلّم الواجبات" },
-              { k: "backToLessons", label: "رجع يتابع الدروس" },
-              { k: "stillNeedsHelp", label: "لسه محتاج متابعة" },
-              { k: "improved", label: "اتحسن عمومًا" },
+              { k: "assignmentsSubmitted", label: L("سلّم الواجبات", "Submitted homework") },
+              { k: "backToLessons", label: L("رجع يتابع الدروس", "Back to lessons") },
+              { k: "stillNeedsHelp", label: L("لسه محتاج متابعة", "Still needs help") },
+              { k: "improved", label: L("اتحسن عمومًا", "Improved overall") },
             ].map((f) => (
               <label key={f.k} className="small row" style={{ gap: ".35rem" }}>
                 <input
@@ -240,7 +256,7 @@ export default function RescuePage() {
             ))}
           </div>
 
-          <h3 className="small" style={{ marginTop: "1rem" }}>تاريخ الحالة</h3>
+          <h3 className="small" style={{ marginTop: "1rem" }}>{L("تاريخ الحالة", "Case history")}</h3>
           <div className="stack-sm" style={{ marginTop: ".35rem" }}>
             {(openCase.history || []).slice().reverse().map((h: Any, i: number) => (
               <div key={i} className="tiny muted">{new Date(h.at).toLocaleString("ar-EG")} — {h.text} ({h.byName})</div>
