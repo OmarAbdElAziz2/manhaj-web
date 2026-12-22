@@ -321,7 +321,7 @@ export default function MoneyPage() {
             <Card>
               <h2 className="card-title">{L("طلب تحويل", "A payout request")}</h2>
               <p className="card-sub" style={{ marginBottom: ".8rem" }}>
-                المتاح للتحويل حاليًا: <strong>{moneyLabel(wallet?.available)}</strong>
+                {L("المتاح للتحويل حاليًا:", "Available for payout right now:")} <strong>{moneyLabel(wallet?.available)}</strong>
               </p>
               <form onSubmit={requestPayout} className="stack-sm">
                 <Field label={L("المبلغ (ج.م)", "Amount (EGP)")} error={fieldError(payoutError, "amount")}>
@@ -332,7 +332,7 @@ export default function MoneyPage() {
                     max={available > 0 ? available : undefined}
                     value={payoutAmount}
                     onChange={(e) => setPayoutAmount(e.target.value)}
-                    placeholder="مثال: 500"
+                    placeholder={L("مثال: 500", "for example 500")}
                     required
                   />
                 </Field>

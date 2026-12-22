@@ -152,11 +152,11 @@ export default function StudentsPage() {
         <Card>
           <div className="row-between" style={{ marginBottom: ".7rem" }}>
             <h3 style={{ margin: 0 }}>{L("الطلاب", "Students")}</h3>
-            <span className="small muted">{num(data?.total || 0)} نتيجة</span>
+            <span className="small muted">{num(data?.total || 0)} {L("نتيجة", "results")}</span>
           </div>
 
           <div className="row" style={{ gap: ".4rem", flexWrap: "wrap", marginBottom: ".6rem" }}>
-            <Input value={typing} onChange={(e) => setTyping(e.target.value)} placeholder="دور بالاسم أو الموبايل أو الإيميل…" style={{ maxWidth: 260 }} />
+            <Input value={typing} onChange={(e) => setTyping(e.target.value)} placeholder={L("دور بالاسم أو الموبايل أو الإيميل…", "Search by name, mobile or email…")} style={{ maxWidth: 260 }} />
             <Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
               <option value="">{L("كل الحالات", "Every status")}</option>
               <option value="active">{L("نشط", "Active")}</option>
