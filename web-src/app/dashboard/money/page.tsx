@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage, fieldError, newIdempotencyKey } from "@/lib/api";
-import { LEDGER_TYPE_LABEL, LEDGER_TYPE_LABEL_EN, PAYMENT_STATUS_LABEL, PAYOUT_STATUS_LABEL, arDate, arDateTime, money, moneyLabel, num } from "@/lib/format";
+import { LEDGER_TYPE_LABEL, LEDGER_TYPE_LABEL_EN, PAYMENT_STATUS_LABEL, systemTextLabel, PAYOUT_STATUS_LABEL, arDate, arDateTime, money, moneyLabel, num } from "@/lib/format";
 import {
   Badge,
   Button,
@@ -399,7 +399,7 @@ export default function MoneyPage() {
                           <td className={`tabular bold ${Number(en.amountEgp) < 0 ? "muted" : "ok"}`} style={Number(en.amountEgp) < 0 ? undefined : { color: "var(--ok)" }}>
                             {Number(en.amountEgp) < 0 ? "−" : "+"}{moneyLabel(Math.abs(Number(en.amountEgp || 0)))}م
                           </td>
-                          <td className="small muted">{en.note || "—"}</td>
+                          <td className="small muted">{systemTextLabel(en.note, locale) || "—"}</td>
                         </tr>
                       ))}
                     </tbody>

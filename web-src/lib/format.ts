@@ -49,6 +49,37 @@ export function arDateTime(value: any): string {
   }
 }
 
+/** نصوص النظام المولّدة في الـAPI (ملاحظات الدفتر وأوصاف نيّات الدفع) — بتتعرض بالإنجليزي في وضع EN.
+ *  النص الحر اللي المدرس/الطالب كتبه (اسم كورس، ملاحظة) بيفضل زي ما هو. */
+export function systemTextLabel(text: any, locale?: string): string {
+  const raw = String(text || "");
+  if (!raw) return raw;
+  const en = (locale || (currentLocale() === "en-GB" ? "en" : "ar")) === "en";
+  if (!en) return raw;
+  const exact: Record<string, string> = {
+    "شحن محفظة": "Wallet top-up",
+    "مرتجع شحن": "Top-up refund",
+    "شراء كورس": "Course purchase",
+    "بيع": "Sale",
+    "عمولة": "Commission",
+    "تحويل": "Transfer",
+    "مرتجع": "Refund",
+    "تسوية": "Adjustment",
+  };
+  if (exact[raw]) return exact[raw];
+  let m = raw.match(/^شراء — (.+)$/);
+  if (m) return `Purchase — ${m[1]}`;
+  m = raw.match(/^اشتراك شهري — (.+)$/);
+  if (m) return `Monthly subscription — ${m[1]}`;
+  m = raw.match(/^شراء أداة — (.+)$/);
+  if (m) return `Tool purchase — ${m[1]}`;
+  m = raw.match(/^قسط (\d+) من (\d+)$/);
+  if (m) return `Instalment ${m[1]} of ${m[2]}`;
+  m = raw.match(/^رصيد إحالة (.+)$/);
+  if (m) return `Referral credit ${m[1]}`;
+  return raw;
+}
+
 export function percent(n: any): string {
   const sign = currentLocale() === "en-GB" ? "%" : "٪";
   return `${num(Math.round(Number(n || 0)))}${sign}`;
