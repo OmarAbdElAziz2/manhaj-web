@@ -5,11 +5,14 @@ import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage } from "@/lib/api";
 import { moneyLabel, num } from "@/lib/format";
 import { Badge, Button, Card, EmptyState, ErrorBox, Input, Loading, Notice, PageHeader, Stat } from "@/components/ui";
+import { useT } from "@/lib/i18n/provider";
 
 type Any = any;
 
 export default function AdminStatsPage() {
   const { ready, authed } = useRequireAuth(["platform_admin"]);
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
   const [data, setData] = useState<Any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Any>(null);
@@ -22,7 +25,7 @@ export default function AdminStatsPage() {
   useEffect(() => { if (ready && authed) load(); }, [ready, authed, load]);
 
   if (!ready || !authed) return <Loading />;
-  if (loading) return <Loading text="بجمع الإحصائيات…" />;
+  if (loading) return <Loading text={L("بجمع الإحصائيات…", "Gathering the statistics…")} />;
   if (error) return <ErrorBox message={errorMessage(error)} onRetry={load} />;
 
   const t = data?.totals || {};
@@ -33,26 +36,26 @@ export default function AdminStatsPage() {
 
   return (
     <div className="stack">
-      <PageHeader title="إحصائيات المنصة" subtitle="أرقام كلية ونشاط آخر ٣٠ يوم — من السيرفر مباشرة" actions={<Button variant="ghost" onClick={load}>تحديث</Button>} />
+      <PageHeader title={L("إحصائيات المنصة", "Platform statistics")} subtitle={L("أرقام كلية ونشاط آخر ٣٠ يوم — من السيرفر مباشرة", "Totals and the last 30 days of activity, straight from the server")} actions={<Button variant="ghost" onClick={load}>{L("تحديث", "Refresh")}</Button>} />
 
       <div className="stat-grid">
-        <Stat label="المدرسون" value={num(t.teachers)} hint={`${num(t.academies)} أكاديمية · ${num(t.teamMembers)} عضو فريق`} accent />
-        <Stat label="الطلاب" value={num(t.students)} hint={`${num(t.last30Students)} انضموا آخر ٣٠ يوم`} />
-        <Stat label="الكورسات" value={num(t.courses)} hint={`${num(t.publishedCourses)} منشور`} />
-        <Stat label="الاشتراكات" value={num(t.enrollments)} hint={`${num(t.contests)} مسابقة · ${num(t.meetings)} حصة`} />
-        <Stat label="الإيراد المحصّل" value={`${moneyLabel(t.revenue)}`} hint="مدفوعات مؤكدة" />
-        <Stat label="مستحق معلّق" value={`${moneyLabel(t.pending)}`} hint="فواتير مستنية تأكيد" />
-        <Stat label="حسابات جديدة" value={num(t.last30Signups)} hint="آخر ٣٠ يوم" />
-        <Stat label="أولياء أمور" value={num(t.parents)} hint="على المنصة" />
+        <Stat label={L("المدرسون", "Teachers")} value={num(t.teachers)} hint={L(`${num(t.academies)} أكاديمية · ${num(t.teamMembers)} عضو فريق`, `${num(t.academies)} academies · ${num(t.teamMembers)} team members`)} accent />
+        <Stat label={L("الطلاب", "Students")} value={num(t.students)} hint={L(`${num(t.last30Students)} انضموا آخر ٣٠ يوم`, `${num(t.last30Students)} joined in the last 30 days`)} />
+        <Stat label={L("الكورسات", "Courses")} value={num(t.courses)} hint={L(`${num(t.publishedCourses)} منشور`, `${num(t.publishedCourses)} published`)} />
+        <Stat label={L("الاشتراكات", "Enrolments")} value={num(t.enrollments)} hint={L(`${num(t.contests)} مسابقة · ${num(t.meetings)} حصة`, `${num(t.contests)} contests · ${num(t.meetings)} classes`)} />
+        <Stat label={L("الإيراد المحصّل", "Collected revenue")} value={`${moneyLabel(t.revenue)}`} hint={L("مدفوعات مؤكدة", "confirmed payments")} />
+        <Stat label={L("مستحق معلّق", "Pending")} value={`${moneyLabel(t.pending)}`} hint={L("فواتير مستنية تأكيد", "invoices awaiting confirmation")} />
+        <Stat label={L("حسابات جديدة", "New accounts")} value={num(t.last30Signups)} hint={L("آخر ٣٠ يوم", "last 30 days")} />
+        <Stat label={L("أولياء أمور", "Parents")} value={num(t.parents)} hint={L("على المنصة", "on the platform")} />
       </div>
 
       <Card>
-        <h3 style={{ marginTop: 0 }}>النشاط اليومي (٣٠ يوم)</h3>
+        <h3 style={{ marginTop: 0 }}>{L("النشاط اليومي (٣٠ يوم)", "Daily activity (30 days)")}</h3>
         <div className="row" style={{ gap: 3, alignItems: "flex-end", height: 120, overflowX: "auto", paddingBottom: 4 }}>
           {days.map((d) => {
             const h = Math.round(((d.signups + d.students) / maxDay) * 100);
             return (
-              <div key={d.date} title={`${d.date} — حسابات: ${d.signups} · طلاب: ${d.students} · إيراد: ${d.revenue}`} style={{ flex: "1 0 12px", display: "flex", flexDirection: "column", justifyContent: "flex-end", height: "100%" }}>
+              <div key={d.date} title={L(`${d.date} — حسابات: ${d.signups} · طلاب: ${d.students} · إيراد: ${d.revenue}`, `${d.date} — accounts: ${d.signups} · students: ${d.students} · revenue: ${d.revenue}`)} style={{ flex: "1 0 12px", display: "flex", flexDirection: "column", justifyContent: "flex-end", height: "100%" }}>
                 <div style={{ height: `${Math.max(3, h)}%`, background: h ? "var(--brand)" : "var(--line)", borderRadius: 4 }} />
               </div>
             );
@@ -60,17 +63,17 @@ export default function AdminStatsPage() {
         </div>
         <div className="row-between" style={{ marginTop: ".4rem" }}>
           <span className="tiny muted">{days[0]?.date}</span>
-          <span className="tiny muted">حسابات وطلاب جدد لكل يوم</span>
+          <span className="tiny muted">{L("حسابات وطلاب جدد لكل يوم", "new accounts and students per day")}</span>
           <span className="tiny muted">{days[days.length - 1]?.date}</span>
         </div>
       </Card>
 
       <Card>
-        <h3 style={{ marginTop: 0 }}>الأكاديميات</h3>
-        {tenants.length === 0 ? <EmptyState title="مفيش أكاديميات" /> : (
+        <h3 style={{ marginTop: 0 }}>{L("الأكاديميات", "Academies")}</h3>
+        {tenants.length === 0 ? <EmptyState title={L("مفيش أكاديميات", "No academies")} /> : (
           <div className="table-wrap">
             <table className="table">
-              <thead><tr><th>الأكاديمية</th><th>الباقة</th><th>طلاب</th><th>كورسات</th><th>إيراد</th><th></th></tr></thead>
+              <thead><tr><th>{L("الأكاديمية", "Academy")}</th><th>{L("الباقة", "Plan")}</th><th>{L("طلاب", "Students")}</th><th>{L("كورسات", "Courses")}</th><th>{L("إيراد", "Revenue")}</th><th></th></tr></thead>
               <tbody>
                 {tenants.map((x) => (
                   <tr key={x.id}>

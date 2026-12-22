@@ -4,11 +4,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, errorMessage } from "@/lib/api";
 import { useRequireAuth } from "@/lib/auth";
 import { Badge, Button, Card, Input, Loading, Notice, Select } from "@/components/ui";
+import { useT } from "@/lib/i18n/provider";
 
 type Any = any;
 
 export default function AdminFeaturesPage() {
   const { auth, ready } = useRequireAuth(["platform_admin"]);
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
   const [data, setData] = useState<Any>(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
@@ -30,7 +33,7 @@ export default function AdminFeaturesPage() {
     setErr(""); setMsg("");
     try {
       await api("/admin/features", { method: "PATCH", body: { featureId, enabled, scope, tenantId: tid } });
-      setMsg(enabled === null ? "رجعت للافتراضي." : enabled ? "الميزة اتفعّلت." : "الميزة اتقفلت.");
+      setMsg(enabled === null ? L("رجعت للافتراضي.", "Back to the default.") : enabled ? L("الميزة اتفعّلت.", "The feature is on.") : L("الميزة اتقفلت.", "The feature is off."));
       await load();
     } catch (e) { setErr(errorMessage(e)); } finally { setBusy(""); }
   };
@@ -56,24 +59,24 @@ export default function AdminFeaturesPage() {
     <div className="stack">
       <div className="page-head">
         <div>
-          <h1>مصفوفة الميزات</h1>
-          <p>شغّل أو اقفل أي ميزة للمنصة كلها أو لمدرس واحد. القفل بيوقف الـAPI فعلًا، مش الشاشة بس.</p>
+          <h1>{L("مصفوفة الميزات", "Feature matrix")}</h1>
+          <p>{L("شغّل أو اقفل أي ميزة للمنصة كلها أو لمدرس واحد. القفل بيوقف الـAPI فعلًا، مش الشاشة بس.", "Turn any feature on or off for the whole platform or for one teacher. The switch really blocks the API, not just the screen.")}</p>
         </div>
-        <Badge tone="brand">{Object.keys(groups).length} مجموعات · {data?.features?.length || 0} ميزة</Badge>
+        <Badge tone="brand">{Object.keys(groups).length} {L("مجموعات", "groups")} · {data?.features?.length || 0} {L("ميزة", "features")}</Badge>
       </div>
 
       {err && <Notice tone="error">{err}</Notice>}
       {msg && <Notice tone="ok">{msg}</Notice>}
 
       <Card>
-        <h2 className="card-title">ميزات المنصة</h2>
-        <p className="card-sub">العمود الأول للمنصة كلها. الباقات بتفتح افتراضيًا، والاستثناء بيكسب دايمًا.</p>
+        <h2 className="card-title">{L("ميزات المنصة", "Platform features")}</h2>
+        <p className="card-sub">{L("العمود الأول للمنصة كلها. الباقات بتفتح افتراضيًا، والاستثناء بيكسب دايمًا.", "The first column is for the whole platform. Plans open features by default, and an exception always wins.")}</p>
         <div className="table-wrap" style={{ marginTop: ".7rem" }}>
           <table className="table">
             <thead>
               <tr>
-                <th>الميزة</th>
-                <th>المنصة كلها</th>
+                <th>{L("الميزة", "Feature")}</th>
+                <th>{L("المنصة كلها", "Whole platform")}</th>
                 {(data?.plans || []).map((p: Any) => <th key={p.slug}>{p.name}</th>)}
               </tr>
             </thead>
@@ -91,15 +94,15 @@ export default function AdminFeaturesPage() {
                         </td>
                         <td>
                           <div className="row" style={{ gap: ".3rem" }}>
-                            <Button size="sm" variant={g === true ? "primary" : "ghost"} disabled={busy.endsWith(f.id)} onClick={() => setFeature(f.id, true, "global")}>تشغيل</Button>
-                            <Button size="sm" variant={g === false ? "primary" : "ghost"} disabled={busy.endsWith(f.id)} onClick={() => setFeature(f.id, false, "global")}>قفل</Button>
-                            <Button size="sm" variant="ghost" disabled={busy.endsWith(f.id) || g === undefined} onClick={() => setFeature(f.id, null, "global")}>افتراضي</Button>
+                            <Button size="sm" variant={g === true ? "primary" : "ghost"} disabled={busy.endsWith(f.id)} onClick={() => setFeature(f.id, true, "global")}>{L("تشغيل", "On")}</Button>
+                            <Button size="sm" variant={g === false ? "primary" : "ghost"} disabled={busy.endsWith(f.id)} onClick={() => setFeature(f.id, false, "global")}>{L("قفل", "Off")}</Button>
+                            <Button size="sm" variant="ghost" disabled={busy.endsWith(f.id) || g === undefined} onClick={() => setFeature(f.id, null, "global")}>{L("افتراضي", "Default")}</Button>
                           </div>
-                          <div className="tiny muted">{g === undefined ? "افتراضي الباقة" : g ? "مفعّلة للكل" : "مقفولة للكل"}</div>
+                          <div className="tiny muted">{g === undefined ? L("افتراضي الباقة", "Plan default") : g ? L("مفعّلة للكل", "On for everyone") : L("مقفولة للكل", "Off for everyone")}</div>
                         </td>
                         {(data?.plans || []).map((p: Any) => (
                           <td key={p.slug} style={{ textAlign: "center" }}>
-                            {(p.features || []).includes(f.id) ? <Badge tone="ok">مفتوحة</Badge> : <span className="tiny muted">—</span>}
+                            {(p.features || []).includes(f.id) ? <Badge tone="ok">{L("مفتوحة", "Open")}</Badge> : <span className="tiny muted">—</span>}
                           </td>
                         ))}
                       </tr>
@@ -115,15 +118,15 @@ export default function AdminFeaturesPage() {
       <Card>
         <div className="row-between">
           <div>
-            <h2 className="card-title">استثناءات المدرس</h2>
-            <p className="card-sub">افتح ميزة لمدرس مش في باقته، أو اقفل ميزة عن مدرس معيّن.</p>
+            <h2 className="card-title">{L("استثناءات المدرس", "Teacher exceptions")}</h2>
+            <p className="card-sub">{L("افتح ميزة لمدرس مش في باقته، أو اقفل ميزة عن مدرس معيّن.", "Open a feature for a teacher whose plan lacks it, or close one for a particular teacher.")}</p>
           </div>
-          <Badge>{tenants.length} أكاديمية</Badge>
+          <Badge>{tenants.length} {L("أكاديمية", "academies")}</Badge>
         </div>
         <div className="row" style={{ marginTop: ".7rem", flexWrap: "wrap" }}>
-          <Input placeholder="ابحث باسم الأكاديمية أو الرابط" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 320 }} />
+          <Input placeholder={L("ابحث باسم الأكاديمية أو الرابط", "Search by academy name or link")} value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 320 }} />
           <Select value={tenantId} onChange={(e) => setTenantId(e.target.value)} style={{ maxWidth: 320 }}>
-            <option value="">اختار أكاديمية…</option>
+            <option value="">{L("اختار أكاديمية…", "Pick an academy…")}</option>
             {tenants.map((t: Any) => <option key={t.id} value={t.id}>{t.name} — {t.slug} ({t.plan})</option>)}
           </Select>
         </div>
@@ -132,7 +135,7 @@ export default function AdminFeaturesPage() {
           <div className="stack-sm" style={{ marginTop: ".9rem" }}>
             <div className="row-between">
               <strong>{selected.name}</strong>
-              <span className="tiny muted">باقة {selected.plan} · {selected.status}</span>
+              <span className="tiny muted">{L("باقة", "Plan")} {selected.plan} · {selected.status}</span>
             </div>
             <div className="grid-3">
               {(data?.features || []).map((f: Any) => {
@@ -142,13 +145,13 @@ export default function AdminFeaturesPage() {
                     <div className="row-between">
                       <strong className="small">{f.name}</strong>
                       <Badge tone={ov === true ? "ok" : ov === false ? "danger" : "default"}>
-                        {ov === true ? "مفتوحة له" : ov === false ? "مقفولة له" : "بالباقة"}
+                        {ov === true ? L("مفتوحة له", "Open for them") : ov === false ? L("مقفولة له", "Closed for them") : L("بالباقة", "By plan")}
                       </Badge>
                     </div>
                     <div className="row" style={{ gap: ".3rem", marginTop: ".35rem" }}>
-                      <Button size="sm" variant="ghost" onClick={() => setFeature(f.id, true, "tenant", selected.id)}>فتح</Button>
-                      <Button size="sm" variant="ghost" onClick={() => setFeature(f.id, false, "tenant", selected.id)}>قفل</Button>
-                      <Button size="sm" variant="ghost" disabled={ov === undefined} onClick={() => setFeature(f.id, null, "tenant", selected.id)}>بالباقة</Button>
+                      <Button size="sm" variant="ghost" onClick={() => setFeature(f.id, true, "tenant", selected.id)}>{L("فتح", "Open")}</Button>
+                      <Button size="sm" variant="ghost" onClick={() => setFeature(f.id, false, "tenant", selected.id)}>{L("قفل", "Close")}</Button>
+                      <Button size="sm" variant="ghost" disabled={ov === undefined} onClick={() => setFeature(f.id, null, "tenant", selected.id)}>{L("بالباقة", "By plan")}</Button>
                     </div>
                   </div>
                 );
