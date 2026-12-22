@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRequireAuth } from "@/lib/auth";
-import { api, errorMessage, go } from "@/lib/api";
+import { api, errorMessage, go, BASE_PATH } from "@/lib/api";
 import { moneyLabel, num } from "@/lib/format";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notice, PageHeader, Select, Stat } from "@/components/ui";
 import { CalculatorTool, ConjugateTool, EquationsTool, ExperimentTool, GrapherTool, IrabTool, PeriodicTool, PointsTool, ProblemsTool, QuranPlanTool, SpeakTool, TashkeelTool, TimelineTool, UnitsTool, VocabTool } from "@/components/tools-extra";
@@ -40,8 +40,12 @@ export default function ToolsPage() {
   const buy = async (toolId: string) => {
     setBusy(toolId); setMsg("");
     try {
-      await api(`/tools/${toolId}/buy`, { method: "POST", body: {} });
-      setMsg("الطلب اتسجل — أول ما إدارة المنصة تأكده الأداة بتفتح لوحدها.");
+      const key = `tool:${toolId}:${Date.now()}`;
+      const res = await api<any>(`/tools/${toolId}/buy`, { method: "POST", body: { idempotencyKey: key } });
+      const id = res?.intent?._id || res?.intent?.id;
+      if (res?.checkoutUrl && /^https?:\/\//.test(String(res.checkoutUrl))) { window.location.href = res.checkoutUrl; return; }
+      if (id) { window.location.href = `${BASE_PATH}/pay/?i=${id}`; return; }
+      setMsg("اتعمل طلب الشراء — كمّله من صفحة الدفع.");
       await load();
     } catch (e) { setMsg(errorMessage(e)); } finally { setBusy(""); }
   };

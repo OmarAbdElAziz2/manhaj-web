@@ -33,6 +33,8 @@ export default function MoneyPage() {
   const [notice, setNotice] = useState<{ tone: "ok" | "error" | "warn"; text: string } | null>(null);
 
   const [wallet, setWallet] = useState<any>(null);
+  const [topupAmount, setTopupAmount] = useState("100");
+  const [topupBusy, setTopupBusy] = useState(false);
   const [coupons, setCoupons] = useState<any[]>([]);
   const [invoices, setInvoices] = useState<any[]>([]);
   const [courses, setCourses] = useState<any[]>([]);
@@ -188,6 +190,23 @@ export default function MoneyPage() {
 
   const entries: any[] = wallet?.entries || [];
   const payouts: any[] = wallet?.payouts || [];
+  const topup = async () => {
+    const amount = Number(topupAmount);
+    if (!Number.isFinite(amount) || amount < 50) { setNotice({ tone: "error", text: "أقل مبلغ للشحن ٥٠ جنيه." }); return; }
+    setTopupBusy(true); setNotice(null);
+    try {
+      const res = await api<any>("/wallet/topup", { method: "POST", body: { amount, idempotencyKey: newIdempotencyKey("topup") } });
+      const id = res?.intent?._id || res?.intent?.id;
+      if (res?.checkoutUrl && /^https?:\/\//.test(String(res.checkoutUrl))) { window.location.href = res.checkoutUrl; return; }
+      if (id) { window.location.href = `${"/manhaj-web"}/pay/?i=${id}`; return; }
+      setNotice({ tone: "error", text: "مقدرناش نعمل طلب الشحن." });
+    } catch (e: any) {
+      setNotice({ tone: "error", text: errorMessage(e) });
+    } finally {
+      setTopupBusy(false);
+    }
+  };
+
   const available = Number(wallet?.available || 0);
 
   return (
@@ -226,6 +245,16 @@ export default function MoneyPage() {
           )}
 
           <div className="grid-2" style={{ alignItems: "start" }}>
+            <Card>
+              <h2 className="card-title">شحن المحفظة</h2>
+              <p className="card-sub" style={{ marginBottom: ".8rem" }}>تشحن رصيد من بوابة الدفع — الرصيد بيزيد بعد تأكيد الدفع وبيتسجل في الدفتر.</p>
+              <div className="stack-sm">
+                <Field label="المبلغ (ج.م)" hint="أقل مبلغ ٥٠ جنيه">
+                  <Input dir="ltr" type="number" min={50} step={10} value={topupAmount} onChange={(e) => setTopupAmount(e.target.value)} />
+                </Field>
+                <Button onClick={topup} disabled={topupBusy}>{topupBusy ? "بيجهّز الدفع…" : "اشحن وادفع"}</Button>
+              </div>
+            </Card>
             <Card>
               <h2 className="card-title">طلب تحويل</h2>
               <p className="card-sub" style={{ marginBottom: ".8rem" }}>
