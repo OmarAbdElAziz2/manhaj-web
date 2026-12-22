@@ -72,7 +72,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = useCallback(async (body: any) => {
     const res = await api<any>("/auth/login", { method: "POST", body, token: null });
-    return finishAuth(res);
+    const stored = finishAuth(res);
+    // الاسم الحقيقي من البروفايل — من غير ما نستنى الرد عشان الدخول مايتأخرش
+    api<any>("/profile", { token: res.token })
+      .then((p) => {
+        const name = p?.user?.name || p?.name || "";
+        if (name) {
+          setStoredAuth({ ...stored, name });
+          setAuth({ ...stored, name });
+        }
+      })
+      .catch(() => {});
+    return stored;
   }, [finishAuth]);
 
   const signup = useCallback(async (body: any) => {

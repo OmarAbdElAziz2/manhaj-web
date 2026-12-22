@@ -64,7 +64,7 @@ export default function ParentsPage() {
     <div className="stack">
       <PageHeader
         title="أولياء الأمور"
-        subtitle={`${num(counts.all)} ولي أمر · ${num(counts.linked)} مربوط بطالب`}
+        subtitle={loading ? "…" : `${num(counts.all)} ولي أمر · ${num(counts.linked)} مربوط بطالب`}
         actions={<Button variant="ghost" onClick={load}>تحديث</Button>}
       />
 

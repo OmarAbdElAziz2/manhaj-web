@@ -69,7 +69,7 @@ export default function CoursesPage() {
     <div className="stack">
       <PageHeader
         title="الكورسات"
-        subtitle={`${num(courses.length)} كورس · ${num(courses.filter((c) => c.published).length)} منشور`}
+        subtitle={loading ? "…" : `${num(courses.length)} كورس · ${num(courses.filter((c) => c.published).length)} منشور`}
         actions={
           <>
             <Button variant="ghost" onClick={load}>تحديث</Button>
