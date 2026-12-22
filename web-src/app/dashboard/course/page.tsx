@@ -7,10 +7,13 @@ import { useRequireAuth } from "@/lib/auth";
 import { api, errorMessage } from "@/lib/api";
 import { money, moneyLabel } from "@/lib/format";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notice, PageHeader, Textarea } from "@/components/ui";
+import { useT } from "@/lib/i18n/provider";
 
 type NoticeState = { tone: "ok" | "error" | "warn"; text: string } | null;
 
 function CourseEditorInner() {
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
   const params = useSearchParams();
   const id = params.get("id") || "";
   const { auth, ready, authed } = useRequireAuth(["teacher"]);
@@ -62,7 +65,7 @@ function CourseEditorInner() {
   const addChapter = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newChapter.trim()) return;
-    const ok = await tree({ op: "add", level: "chapter", title: newChapter.trim() }, "الباب اتضاف.");
+    const ok = await tree({ op: "add", level: "chapter", title: newChapter.trim() }, L("الباب اتضاف.", "Chapter added."));
     if (ok) setNewChapter("");
   };
 
@@ -70,7 +73,7 @@ function CourseEditorInner() {
     e.preventDefault();
     const title = (unitDrafts[chapterId] || "").trim();
     if (!title) return;
-    const ok = await tree({ op: "add", level: "unit", title, parentId: chapterId }, "الوحدة اتضافت.");
+    const ok = await tree({ op: "add", level: "unit", title, parentId: chapterId }, L("الوحدة اتضافت.", "Unit added."));
     if (ok) setUnitDrafts((d) => ({ ...d, [chapterId]: "" }));
   };
 
@@ -78,7 +81,7 @@ function CourseEditorInner() {
     e.preventDefault();
     const title = (lessonDrafts[unitId] || "").trim();
     if (!title) return;
-    const ok = await tree({ op: "add", level: "lesson", title, parentId: unitId }, "الدرس اتضاف.");
+    const ok = await tree({ op: "add", level: "lesson", title, parentId: unitId }, L("الدرس اتضاف.", "Lesson added."));
     if (ok) setLessonDrafts((d) => ({ ...d, [unitId]: "" }));
   };
 
@@ -89,20 +92,20 @@ function CourseEditorInner() {
 
   const saveContent = async () => {
     if (!editLesson) return;
-    const ok = await tree({ op: "setContent", level: "lesson", id: editLesson._id, content }, "محتوى الدرس اتحفظ.");
+    const ok = await tree({ op: "setContent", level: "lesson", id: editLesson._id, content }, L("محتوى الدرس اتحفظ.", "Lesson content saved."));
     if (ok) setEditLesson(null);
   };
 
   if (!ready || !authed) return <Loading />;
   if (!id) {
-    return <EmptyState title="اختار كورس" action={<Link href="/dashboard/courses/" className="btn btn-primary">رجوع للكورسات</Link>}>افتح محرر المحتوى من صفحة الكورسات.</EmptyState>;
+    return <EmptyState title={L("اختار كورس", "Pick a course")} action={<Link href="/dashboard/courses/" className="btn btn-primary">{L("رجوع للكورسات", "Back to the courses")}</Link>}>{L("افتح محرر المحتوى من صفحة الكورسات.", "Open the content editor from the courses page.")}</EmptyState>;
   }
-  if (loading) return <Loading text="بجيب المحتوى…" />;
+  if (loading) return <Loading text={L("بجيب المحتوى…", "Loading the content…")} />;
   if (error || !course) {
     return (
       <div className="stack">
-        <ErrorBox message={error ? errorMessage(error) : "الكورس غير موجود."} onRetry={load} />
-        <div><Link href="/dashboard/courses/" className="btn btn-ghost">ارجع للكورسات</Link></div>
+        <ErrorBox message={error ? errorMessage(error) : L("الكورس غير موجود.", "The course doesn't exist.")} onRetry={load} />
+        <div><Link href="/dashboard/courses/" className="btn btn-ghost">{L("ارجع للكورسات", "Back to the courses")}</Link></div>
       </div>
     );
   }
@@ -114,15 +117,15 @@ function CourseEditorInner() {
   return (
     <div className="stack">
       <PageHeader
-        title={course.title || "محرر الكورس"}
-        subtitle={`${course.grade || ""} · ${moneyLabel(course.price)} · ${chapters.length} باب · ${units.length} وحدة · ${lessons.length} درس`}
+        title={course.title || L("محرر الكورس", "Course editor")}
+        subtitle={`${course.grade || ""} · ${moneyLabel(course.price)} · ${chapters.length} ${L("باب", "chapters")} · ${units.length} ${L("وحدة", "units")} · ${lessons.length} ${L("درس", "lessons")}`}
         actions={
           <>
-            <Link href="/dashboard/courses/" className="btn btn-ghost btn-sm">كل الكورسات</Link>
+            <Link href="/dashboard/courses/" className="btn btn-ghost btn-sm">{L("كل الكورسات", "All courses")}</Link>
             {course.published && auth?.tenantSlug && (
-              <Link href={`/course/?id=${id}&tenant=${auth.tenantSlug}`} className="btn btn-ghost btn-sm" target="_blank">صفحته العامة</Link>
+              <Link href={`/course/?id=${id}&tenant=${auth.tenantSlug}`} className="btn btn-ghost btn-sm" target="_blank">{L("صفحته العامة", "Its public page")}</Link>
             )}
-            <Badge tone={course.published ? "ok" : "default"}>{course.published ? "منشور" : "مسودة"}</Badge>
+            <Badge tone={course.published ? "ok" : "default"}>{course.published ? L("منشور", "Published") : L("مسودة", "Draft")}</Badge>
           </>
         }
       />
@@ -132,16 +135,16 @@ function CourseEditorInner() {
       <div className="grid-2" style={{ alignItems: "start", gridTemplateColumns: "minmax(0, 1.35fr) minmax(260px, .65fr)" }}>
         <div className="stack">
           <Card>
-            <h2 className="card-title">الأبواب والوحدات والدروس</h2>
-            <p className="card-sub">المحتوى هنا محفوظ على السيرفر. الدروس الجديدة بتبدأ غير منشورة لحد ما تنشرها.</p>
+            <h2 className="card-title">{L("الأبواب والوحدات والدروس", "Chapters, units and lessons")}</h2>
+            <p className="card-sub">{L("المحتوى هنا محفوظ على السيرفر. الدروس الجديدة بتبدأ غير منشورة لحد ما تنشرها.", "The content here is saved on the server. New lessons start unpublished until you publish them.")}</p>
             <form onSubmit={addChapter} className="row" style={{ marginTop: ".8rem" }}>
-              <Input value={newChapter} onChange={(e) => setNewChapter(e.target.value)} placeholder="اسم باب جديد، مثال: الباب الأول" style={{ flex: 1 }} />
-              <Button type="submit" disabled={busy === "tree" || !newChapter.trim()}>+ باب</Button>
+              <Input value={newChapter} onChange={(e) => setNewChapter(e.target.value)} placeholder={L("اسم باب جديد، مثال: الباب الأول", "New chapter name, e.g. Chapter one")} style={{ flex: 1 }} />
+              <Button type="submit" disabled={busy === "tree" || !newChapter.trim()}>{L("+ باب", "+ Chapter")}</Button>
             </form>
           </Card>
 
           {chapters.length === 0 ? (
-            <EmptyState title="مفيش أبواب لسه">ابدأ بإضافة أول باب من فوق، وبعدها ضيف وحدات ودروس.</EmptyState>
+            <EmptyState title={L("مفيش أبواب لسه", "No chapters yet")}>{L("ابدأ بإضافة أول باب من فوق، وبعدها ضيف وحدات ودروس.", "Start by adding the first chapter above, then add units and lessons.")}</EmptyState>
           ) : (
             chapters.map((ch: any) => {
               const chUnits = units.filter((u: any) => String(u.chapterId) === String(ch._id));
@@ -149,13 +152,13 @@ function CourseEditorInner() {
                 <Card key={ch._id}>
                   <div className="row-between" style={{ marginBottom: ".7rem" }}>
                     <div className="row">
-                      <span className="avatar">ب</span>
+                      <span className="avatar">{L("ب", "C")}</span>
                       <strong>{ch.title}</strong>
                     </div>
                     <div className="row">
-                      <Button size="sm" variant="ghost" disabled={busy === "tree"} onClick={() => tree({ op: "move", level: "chapter", id: ch._id, direction: "up" }, "اتحرك لفوق.")}>↑</Button>
-                      <Button size="sm" variant="ghost" disabled={busy === "tree"} onClick={() => tree({ op: "move", level: "chapter", id: ch._id, direction: "down" }, "اتحرك لتحت.")}>↓</Button>
-                      <Button size="sm" variant="danger" disabled={busy === "tree"} onClick={() => tree({ op: "delete", level: "chapter", id: ch._id }, "الباب اتحذف.")}>حذف</Button>
+                      <Button size="sm" variant="ghost" disabled={busy === "tree"} onClick={() => tree({ op: "move", level: "chapter", id: ch._id, direction: "up" }, L("اتحرك لفوق.", "Moved up."))}>↑</Button>
+                      <Button size="sm" variant="ghost" disabled={busy === "tree"} onClick={() => tree({ op: "move", level: "chapter", id: ch._id, direction: "down" }, L("اتحرك لتحت.", "Moved down."))}>↓</Button>
+                      <Button size="sm" variant="danger" disabled={busy === "tree"} onClick={() => tree({ op: "delete", level: "chapter", id: ch._id }, L("الباب اتحذف.", "Chapter deleted."))}>{L("حذف", "Delete")}</Button>
                     </div>
                   </div>
 
@@ -165,41 +168,41 @@ function CourseEditorInner() {
                       <div key={u._id} className="card card-flat" style={{ padding: ".85rem", background: "var(--surface-2)", marginBottom: ".7rem" }}>
                         <div className="row-between">
                           <div className="row">
-                            <span className="avatar avatar-accent">و</span>
+                            <span className="avatar avatar-accent">{L("و", "U")}</span>
                             <strong className="small">{u.title}</strong>
                           </div>
                           <div className="row">
-                            <Button size="sm" variant="ghost" disabled={busy === "tree"} onClick={() => tree({ op: "move", level: "unit", id: u._id, direction: "up" }, "الوحدة اتحركت.")}>↑</Button>
-                            <Button size="sm" variant="ghost" disabled={busy === "tree"} onClick={() => tree({ op: "move", level: "unit", id: u._id, direction: "down" }, "الوحدة اتحركت.")}>↓</Button>
-                            <Button size="sm" variant="danger" disabled={busy === "tree"} onClick={() => tree({ op: "delete", level: "unit", id: u._id }, "الوحدة اتحذفت.")}>حذف</Button>
+                            <Button size="sm" variant="ghost" disabled={busy === "tree"} onClick={() => tree({ op: "move", level: "unit", id: u._id, direction: "up" }, L("الوحدة اتحركت.", "Unit moved."))}>↑</Button>
+                            <Button size="sm" variant="ghost" disabled={busy === "tree"} onClick={() => tree({ op: "move", level: "unit", id: u._id, direction: "down" }, L("الوحدة اتحركت.", "Unit moved."))}>↓</Button>
+                            <Button size="sm" variant="danger" disabled={busy === "tree"} onClick={() => tree({ op: "delete", level: "unit", id: u._id }, L("الوحدة اتحذفت.", "Unit deleted."))}>{L("حذف", "Delete")}</Button>
                           </div>
                         </div>
 
                         <div style={{ margin: ".6rem 0" }}>
                           {unitLessons.length === 0 ? (
-                            <p className="tiny muted">مفيش دروس في الوحدة دي.</p>
+                            <p className="tiny muted">{L("مفيش دروس في الوحدة دي.", "No lessons in this unit.")}</p>
                           ) : (
                             unitLessons.map((l: any) => (
                               <div key={l._id} className="card card-flat" style={{ padding: ".6rem .75rem", marginBottom: ".4rem" }}>
                                 <div className="row-between">
                                   <div className="row" style={{ gap: ".45rem" }}>
-                                    <Badge tone={l.published ? "ok" : "default"}>{l.published ? "منشور" : "مسودة"}</Badge>
-                                    {l.free && <Badge tone="accent">مجاني</Badge>}
+                                    <Badge tone={l.published ? "ok" : "default"}>{l.published ? L("منشور", "Published") : L("مسودة", "Draft")}</Badge>
+                                    {l.free && <Badge tone="accent">{L("مجاني", "Free")}</Badge>}
                                     <span className="small bold">{l.title}</span>
                                   </div>
                                   <div className="row" style={{ gap: ".25rem" }}>
-                                    <Button size="sm" variant="ghost" disabled={busy === "tree"} onClick={() => tree({ op: "move", level: "lesson", id: l._id, direction: "up" }, "الدرس اتحرك.")}>↑</Button>
-                                    <Button size="sm" variant="ghost" disabled={busy === "tree"} onClick={() => tree({ op: "move", level: "lesson", id: l._id, direction: "down" }, "الدرس اتحرك.")}>↓</Button>
-                                    <Button size="sm" variant="soft" onClick={() => openContent(l)}>المحتوى</Button>
+                                    <Button size="sm" variant="ghost" disabled={busy === "tree"} onClick={() => tree({ op: "move", level: "lesson", id: l._id, direction: "up" }, L("الدرس اتحرك.", "Lesson moved."))}>↑</Button>
+                                    <Button size="sm" variant="ghost" disabled={busy === "tree"} onClick={() => tree({ op: "move", level: "lesson", id: l._id, direction: "down" }, L("الدرس اتحرك.", "Lesson moved."))}>↓</Button>
+                                    <Button size="sm" variant="soft" onClick={() => openContent(l)}>{L("المحتوى", "Content")}</Button>
                                     <Button
                                       size="sm"
                                       variant={l.published ? "ghost" : "primary"}
                                       disabled={busy === "tree"}
-                                      onClick={() => tree({ op: "publishLesson", level: "lesson", id: l._id, published: !l.published }, l.published ? "اتلغى النشر." : "الدرس اتنشر.")}
+                                      onClick={() => tree({ op: "publishLesson", level: "lesson", id: l._id, published: !l.published }, l.published ? L("اتلغى النشر.", "Unpublished.") : L("الدرس اتنشر.", "Lesson published."))}
                                     >
-                                      {l.published ? "إلغاء النشر" : "نشر"}
+                                      {l.published ? L("إلغاء النشر", "Unpublish") : L("نشر", "Publish")}
                                     </Button>
-                                    <Button size="sm" variant="danger" disabled={busy === "tree"} onClick={() => tree({ op: "delete", level: "lesson", id: l._id }, "الدرس اتحذف.")}>حذف</Button>
+                                    <Button size="sm" variant="danger" disabled={busy === "tree"} onClick={() => tree({ op: "delete", level: "lesson", id: l._id }, L("الدرس اتحذف.", "Lesson deleted."))}>{L("حذف", "Delete")}</Button>
                                   </div>
                                 </div>
                                 {l.content && <p className="tiny muted" style={{ marginTop: ".35rem" }}>{String(l.content).slice(0, 120)}{String(l.content).length > 120 ? "…" : ""}</p>}
@@ -212,10 +215,10 @@ function CourseEditorInner() {
                           <Input
                             value={lessonDrafts[u._id] || ""}
                             onChange={(e) => setLessonDrafts((d) => ({ ...d, [u._id]: e.target.value }))}
-                            placeholder="عنوان درس جديد"
+                            placeholder={L("عنوان درس جديد", "New lesson title")}
                             style={{ flex: 1, padding: ".5rem .7rem" }}
                           />
-                          <Button type="submit" size="sm" variant="soft" disabled={busy === "tree" || !(lessonDrafts[u._id] || "").trim()}>+ درس</Button>
+                          <Button type="submit" size="sm" variant="soft" disabled={busy === "tree" || !(lessonDrafts[u._id] || "").trim()}>{L("+ درس", "+ Lesson")}</Button>
                         </form>
                       </div>
                     );
@@ -225,10 +228,10 @@ function CourseEditorInner() {
                     <Input
                       value={unitDrafts[ch._id] || ""}
                       onChange={(e) => setUnitDrafts((d) => ({ ...d, [ch._id]: e.target.value }))}
-                      placeholder="اسم وحدة جديدة، مثال: الوحدة ١ — الفيزياء الذرية"
+                      placeholder={L("اسم وحدة جديدة، مثال: الوحدة ١ — الفيزياء الذرية", "New unit name, e.g. Unit 1 — Atomic physics")}
                       style={{ flex: 1, padding: ".5rem .7rem" }}
                     />
-                    <Button type="submit" size="sm" variant="soft" disabled={busy === "tree" || !(unitDrafts[ch._id] || "").trim()}>+ وحدة</Button>
+                    <Button type="submit" size="sm" variant="soft" disabled={busy === "tree" || !(unitDrafts[ch._id] || "").trim()}>{L("+ وحدة", "+ Unit")}</Button>
                   </form>
                 </Card>
               );
@@ -240,30 +243,30 @@ function CourseEditorInner() {
           {editLesson && (
             <Card>
               <div className="row-between" style={{ marginBottom: ".5rem" }}>
-                <h2 className="card-title">محتوى: {editLesson.title}</h2>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditLesson(null)}>إغلاق</button>
+                <h2 className="card-title">{L("محتوى:", "Content:")} {editLesson.title}</h2>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditLesson(null)}>{L("إغلاق", "Close")}</button>
               </div>
-              <Field label="نص الدرس / المذكرة">
-                <Textarea value={content} onChange={(e) => setContent(e.target.value)} rows={12} placeholder="اكتب شرح الدرس هنا..." />
+              <Field label={L("نص الدرس / المذكرة", "Lesson text / notes")}>
+                <Textarea value={content} onChange={(e) => setContent(e.target.value)} rows={12} placeholder={L("اكتب شرح الدرس هنا...", "Write the lesson explanation here...")} />
               </Field>
               <div className="form-actions">
-                <Button onClick={saveContent} disabled={busy === "tree"}>حفظ المحتوى</Button>
+                <Button onClick={saveContent} disabled={busy === "tree"}>{L("حفظ المحتوى", "Save the content")}</Button>
               </div>
             </Card>
           )}
 
           <Card>
-            <h2 className="card-title">إعدادات الكورس</h2>
+            <h2 className="card-title">{L("إعدادات الكورس", "Course settings")}</h2>
             <dl className="kv" style={{ marginTop: ".6rem" }}>
-              <dt>الحالة</dt><dd>{course.published ? "منشور" : "مسودة"}</dd>
-              <dt>السعر</dt><dd>{moneyLabel(course.price)}</dd>
-              <dt>الصف</dt><dd>{course.grade || "—"}</dd>
-              <dt>المادة</dt><dd>{course.subject || "—"}</dd>
-              <dt>عدد الدروس</dt><dd>{lessons.length}</dd>
-              <dt>الامتحانات</dt><dd>{course.exams?.length || "—"}</dd>
+              <dt>{L("الحالة", "Status")}</dt><dd>{course.published ? L("منشور", "Published") : L("مسودة", "Draft")}</dd>
+              <dt>{L("السعر", "Price")}</dt><dd>{moneyLabel(course.price)}</dd>
+              <dt>{L("الصف", "Grade")}</dt><dd>{course.grade || "—"}</dd>
+              <dt>{L("المادة", "Subject")}</dt><dd>{course.subject || "—"}</dd>
+              <dt>{L("عدد الدروس", "Lessons")}</dt><dd>{lessons.length}</dd>
+              <dt>{L("الامتحانات", "Exams")}</dt><dd>{course.exams?.length || "—"}</dd>
             </dl>
             <p className="tiny muted" style={{ marginTop: ".7rem" }}>
-              رفع الفيديو وملفات PDF مش موصول بتخزين حقيقي في النسخة الحالية. المحتوى النصي والدروس والامتحانات شغالين على السيرفر.
+              {L("رفع الفيديو وملفات PDF مش موصول بتخزين حقيقي في النسخة الحالية. المحتوى النصي والدروس والامتحانات شغالين على السيرفر.", "Video and PDF uploads aren't wired to real storage in the current version. Text content, lessons and exams all work on the server.")}
             </p>
           </Card>
         </div>
