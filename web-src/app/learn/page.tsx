@@ -10,6 +10,13 @@ import { Course, lessonsOf, priceLabel, sortByOrder } from "@/lib/course";
 
 type Any = any;
 
+function firstLessonId(course: Any): string {
+  const lessons = (course?.lessons || []) as Any[];
+  if (!lessons.length) return "";
+  const sorted = [...lessons].sort((a, b) => (a.order || 0) - (b.order || 0));
+  return String(sorted[0]?._id || "");
+}
+
 export default function LearnHome() {
   const { auth, ready } = useRequireAuth(["student"]);
   const [data, setData] = useState<{ courses: Course[]; enrollments: Any[]; meetings: Any[]; assignments: Any }>({
@@ -121,8 +128,10 @@ export default function LearnHome() {
                         <Badge tone="warn">بانتظار تأكيد الدفع</Badge>
                       ) : nl ? (
                         <Link className="btn btn-primary btn-sm" href={`/learn/lesson/?id=${nl._id}`}>كمّل: {nl.title}</Link>
-                      ) : (
+                      ) : Math.round(enrollment.progressPct || 0) >= 100 ? (
                         <Badge tone="ok">خلصت الكورس</Badge>
+                      ) : (
+                        <Link className="btn btn-ghost btn-sm" href={`/learn/lesson/?id=${firstLessonId(course)}`}>ابدأ من أول درس</Link>
                       )}
                     </div>
                   );
