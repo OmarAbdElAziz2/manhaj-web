@@ -123,7 +123,7 @@ export default function RescuePage() {
           <div className="stack-sm" style={{ marginTop: ".6rem" }}>
             {(s.byCourse || []).map((r: Any) => (
               <div key={r.course} className="row-between small">
-                <span>{r.course}</span>
+                <span>{r.course === "من غير كورس" ? L("من غير كورس", "No course") : r.course}</span>
                 <strong>{r.count}</strong>
               </div>
             ))}
