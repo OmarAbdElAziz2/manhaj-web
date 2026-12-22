@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, Card, Field, Input, Notice, Select } from "@/components/ui";
+import { api, errorMessage } from "@/lib/api";
 
 type Any = any;
 
@@ -78,37 +79,58 @@ const fmt = (v: number) => {
 /* ============ أدوات ============ */
 
 export function PointsTool({ students }: { students: Any[] }) {
-  const key = "mh_points_v1";
-  const [scores, setScores] = useState<Record<string, number>>({});
-  const [name, setName] = useState("");
-  useEffect(() => { try { setScores(JSON.parse(localStorage.getItem(key) || "{}")); } catch {} }, []);
-  const save = (next: Record<string, number>) => { setScores(next); try { localStorage.setItem(key, JSON.stringify(next)); } catch {} };
-  const roster = useMemo(() => {
-    const names = new Set<string>([...students.map((s) => String(s.name || "")).filter(Boolean), ...Object.keys(scores)]);
-    return [...names];
-  }, [students, scores]);
-  const sorted = [...roster].sort((a, b) => (scores[b] || 0) - (scores[a] || 0));
+  const [rows, setRows] = useState<{ studentId: string; name: string; points: number }[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [reason, setReason] = useState("مشاركة");
+
+  const load = useCallback(async () => {
+    try {
+      const res = await api<Any>("/behavior-points");
+      setRows(res.totals || []);
+      setErr("");
+    } catch (e: any) {
+      setErr(errorMessage(e));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const award = async (studentId: string, points: number) => {
+    setBusy(true);
+    try {
+      await api("/behavior-points", { method: "POST", body: { studentId, points, reason } });
+      await load();
+    } catch (e: any) {
+      setErr(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (loading) return <p className="small muted">بجيب نقاط الطلاب…</p>;
+
   return (
     <div className="stack-sm">
-      <p className="small muted" style={{ marginTop: 0 }}>اضغط على الطالب عشان تزوّدله نقطة، والترتيب بيتحدث لوحده. النقط محفوظة على الجهاز ده.</p>
-      <div className="row" style={{ gap: ".4rem" }}>
-        <Input placeholder="اسم طالب جديد" value={name} onChange={(e) => setName(e.target.value)} />
-        <Button onClick={() => { const n = name.trim(); if (!n) return; save({ ...scores, [n]: scores[n] || 0 }); setName(""); }}>ضيف</Button>
-      </div>
+      <p className="small muted" style={{ marginTop: 0 }}>النقط بتتخزن على السيرفر، فبتظهر من أي جهاز وبتتحسب في ترتيب الطلاب.</p>
+      {err && <p className="small" style={{ color: "#b3261e" }}>{err}</p>}
+      <Input placeholder="سبب النقطة (مشاركة، واجب…)" value={reason} onChange={(e) => setReason(e.target.value)} />
       <div style={{ display: "grid", gap: ".35rem" }}>
-        {sorted.length === 0 && <p className="small muted">مفيش طلاب لسه.</p>}
-        {sorted.map((n, idx) => (
-          <div key={n} className="row-between" style={{ background: "var(--surface-2)", borderRadius: 10, padding: ".45rem .6rem" }}>
-            <span className="small">{idx + 1}. {n}</span>
+        {rows.length === 0 && <p className="small muted">مفيش طلاب لسه.</p>}
+        {rows.map((r, idx) => (
+          <div key={r.studentId} className="row-between" style={{ background: "var(--surface-2)", borderRadius: 10, padding: ".45rem .6rem" }}>
+            <span className="small">{idx + 1}. {r.name}</span>
             <span className="row" style={{ gap: ".3rem", alignItems: "center" }}>
-              <b className="tabular">{scores[n] || 0}</b>
-              <Button size="sm" onClick={() => save({ ...scores, [n]: (scores[n] || 0) + 1 })}>+1</Button>
-              <Button size="sm" variant="ghost" onClick={() => save({ ...scores, [n]: (scores[n] || 0) - 1 })}>−1</Button>
+              <b className="tabular">{r.points}</b>
+              <Button size="sm" disabled={busy} onClick={() => award(r.studentId, 1)}>+1</Button>
+              <Button size="sm" variant="ghost" disabled={busy} onClick={() => award(r.studentId, -1)}>−1</Button>
             </span>
           </div>
         ))}
       </div>
-      {sorted.length > 0 && <Button variant="ghost" onClick={() => save({})}>تصفير الكل</Button>}
     </div>
   );
 }

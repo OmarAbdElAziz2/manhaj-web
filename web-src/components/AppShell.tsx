@@ -144,6 +144,7 @@ function navFor(role?: string, tenantSlug?: string): { group?: string; items: Na
         { href: "/admin/billing", label: "الاشتراكات والفواتير", icon: "money" },
         { href: "/admin/plans", label: "الباقات والميزات", icon: "grid" },
         { href: "/admin/features", label: "مصفوفة الميزات", icon: "shield" },
+        { href: "/admin/payments", label: "إعدادات الدفع", icon: "money" },
         { href: "/admin/tool-pricing", label: "أسعار الأدوات", icon: "trophy" },
         { href: "/status", label: "حالة المنصة", icon: "shield" },
       ],
