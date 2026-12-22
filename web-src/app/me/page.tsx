@@ -49,6 +49,24 @@ export default function MePage() {
     setPartial("");
     // طلب واحد مجمّع لصفحة حسابي (أسرع بكتير من ٤ طلبات)
     if (auth?.role !== "parent") {
+      // نعرض آخر نسخة محفوظة فورًا (لو حديثة) وبعدين نحدّثها في الخلفية
+      const CACHE_KEY = "manhaj.me.overview";
+      try {
+        const raw = sessionStorage.getItem(CACHE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed?.at && Date.now() - parsed.at < 10 * 60 * 1000 && parsed.data) {
+            const o = parsed.data;
+            setProfile(o.profile || null);
+            setCourses(o.courses || []);
+            setEnrollments(o.enrollments || []);
+            setInvoices(o.invoices || []);
+            setExams(o.exams || []);
+            setAttempts(o.attempts || []);
+            setLoading(false);
+          }
+        }
+      } catch {}
       try {
         const o = await api<any>("/me/overview", { noCache: true });
         setProfile(o.profile || null);
@@ -58,6 +76,7 @@ export default function MePage() {
         setExams(o.exams || []);
         setAttempts(o.attempts || []);
         setLoading(false);
+        try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), data: o })); } catch {}
         return;
       } catch {}
     }
