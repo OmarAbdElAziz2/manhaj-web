@@ -7,6 +7,7 @@ import { useRequireAuth } from "@/lib/auth";
 import { API_BASE, api, errorMessage, getToken } from "@/lib/api";
 import { arDate, num } from "@/lib/format";
 import { Guard } from "@/components/Guard";
+import { useT } from "@/lib/i18n/provider";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Loading, Notice, PageHeader, Select, Textarea } from "@/components/ui";
 
 type Any = any;
@@ -43,6 +44,14 @@ const STYLE_HINT: Record<string, string> = {
   minimal: "أبيض وأسود ومساحة واسعة",
   quran: "زخرفة إسلامية هادئة",
 };
+const STYLE_HINT_EN: Record<string, string> = {
+  classic: "A double frame and two signatures",
+  modern: "Colour ribbons and soft corners",
+  kids: "Playful colours and stars",
+  gold: "A gold frame and a raised seal",
+  minimal: "Black and white with plenty of space",
+  quran: "Quiet Islamic ornament",
+};
 
 /** ينزّل PDF من السيرفر بالتوكن بتاع الجلسة */
 async function downloadPdf(path: string, filename: string, setBusy?: (v: string) => void) {
@@ -61,6 +70,8 @@ async function downloadPdf(path: string, filename: string, setBusy?: (v: string)
 }
 
 export default function CertificatesPage() {
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
   const { ready, authed, denied } = useRequireAuth(["teacher"]);
   const [data, setData] = useState<Any>(null);
   const [certs, setCerts] = useState<Any[]>([]);
@@ -101,7 +112,7 @@ export default function CertificatesPage() {
         footer: "حرر في {{date}}", sealText: "ختم الأكاديمية",
       }});
       setEdit(res.template);
-      setMsg("القالب اتعمل — عدّل النصوص والتوقيع من تحت.");
+      setMsg(L("القالب اتعمل — عدّل النصوص والتوقيع من تحت.", "The template is created — edit the text and the signature below."));
       await load();
     } catch (e) { setMsg(errorMessage(e)); } finally { setBusy(""); }
   };
@@ -111,19 +122,19 @@ export default function CertificatesPage() {
     setBusy("save"); setMsg("");
     try {
       await api(`/certificate-templates/${edit.id}`, { method: "PATCH", body: edit });
-      setMsg("القالب اتحفظ."); await load();
+      setMsg(L("القالب اتحفظ.", "The template is saved.")); await load();
     } catch (e) { setMsg(errorMessage(e)); } finally { setBusy(""); }
   };
 
   const removeTemplate = async (id: string) => {
-    if (!window.confirm("تحذف القالب؟ الشهادات اللي اتصدرت بيه بتفضل زي ما هي.")) return;
+    if (!window.confirm(L("تحذف القالب؟ الشهادات اللي اتصدرت بيه بتفضل زي ما هي.", "Delete the template? Certificates already issued with it stay as they are."))) return;
     try { await api(`/certificate-templates/${id}`, { method: "DELETE" }); await load(); }
     catch (e) { setMsg(errorMessage(e)); }
   };
 
   const pickSignature = (file: File | null) => {
     if (!file) return;
-    if (file.size > 200 * 1024) { setMsg("صورة التوقيع كبيرة — أقل من ٢٠٠ كيلوبايت."); return; }
+    if (file.size > 200 * 1024) { setMsg(L("صورة التوقيع كبيرة — أقل من ٢٠٠ كيلوبايت.", "The signature image is too big — under 200 KB.")); return; }
     const r = new FileReader();
     r.onload = () => setEdit((e: Any) => ({ ...e, signatureUrl: String(r.result || "") }));
     r.readAsDataURL(file);
@@ -156,8 +167,8 @@ export default function CertificatesPage() {
     catch (e) { setMsg(errorMessage(e)); } finally { setBusy(""); }
   };
 
-  if (!ready || !authed || denied) return <Guard ready={ready} authed={authed} denied={denied} roleLabel="المدرس">{null}</Guard>;
-  if (loading) return <Loading text="بجيب الشهادات…" />;
+  if (!ready || !authed || denied) return <Guard ready={ready} authed={authed} denied={denied} roleLabel={L("المدرس", "Teacher")}>{null}</Guard>;
+  if (loading) return <Loading text={L("بجيب الشهادات…", "Loading the certificates…")} />;
   if (error) return <ErrorBox message={errorMessage(error)} onRetry={load} />;
 
   const styles: Any[] = data?.styles || [];
@@ -166,28 +177,28 @@ export default function CertificatesPage() {
 
   return (
     <div className="stack">
-      <PageHeader title="الشهادات" subtitle="قوالب جاهزة، تعديل كامل، توقيع وختم، وإصدار جماعي بضغطة" actions={<Button variant="ghost" onClick={load}>تحديث</Button>} />
+      <PageHeader title={L("الشهادات", "Certificates")} subtitle={L("قوالب جاهزة، تعديل كامل، توقيع وختم، وإصدار جماعي بضغطة", "Ready templates, full editing, a signature and a seal, and bulk issuing in one click")} actions={<Button variant="ghost" onClick={load}>{L("تحديث", "Refresh")}</Button>} />
 
       {msg && <Notice>{msg}</Notice>}
 
       <Card>
-        <h3 style={{ marginTop: 0 }}>مكتبة الأشكال</h3>
-        <p className="small muted" style={{ marginTop: 0 }}>اختار شكل وابدأ منه — بعدها تعدّل كل حاجة: النصوص، الألوان، اللوجو، التوقيع والختم.</p>
+        <h3 style={{ marginTop: 0 }}>{L("مكتبة الأشكال", "The style library")}</h3>
+        <p className="small muted" style={{ marginTop: 0 }}>{L("اختار شكل وابدأ منه — بعدها تعدّل كل حاجة: النصوص، الألوان، اللوجو، التوقيع والختم.", "Pick a style and start from it — then edit everything: the text, the colours, the logo, the signature and the seal.")}</p>
         <div className="grid-3">
           {styles.map((s) => (
             <div key={s.id} style={{ border: `2px solid ${s.brandColor}22`, borderRadius: 12, padding: ".6rem", background: "#fff" }}>
               <div style={{ height: 54, borderRadius: 8, background: `linear-gradient(135deg, ${s.brandColor}, ${s.accentColor})`, display: "grid", placeItems: "center", color: "#fff", fontWeight: 700, fontSize: ".85rem" }}>{s.name}</div>
               <div className="small bold" style={{ marginTop: ".4rem" }}>{s.name}</div>
-              <div className="tiny muted">{STYLE_HINT[s.id] || s.desc}</div>
-              <Button size="sm" variant="ghost" onClick={() => createFrom(s)} disabled={busy === "create"} style={{ marginTop: ".35rem" }}>استخدم الشكل</Button>
+              <div className="tiny muted">{locale === "ar" ? (STYLE_HINT[s.id] || s.desc) : (STYLE_HINT_EN[s.id] || s.desc)}</div>
+              <Button size="sm" variant="ghost" onClick={() => createFrom(s)} disabled={busy === "create"} style={{ marginTop: ".35rem" }}>{L("استخدم الشكل", "Use this style")}</Button>
             </div>
           ))}
         </div>
       </Card>
 
       <Card>
-        <h3 style={{ marginTop: 0 }}>قوالبي ({num(templates.length)})</h3>
-        {templates.length === 0 ? <EmptyState title="مفيش قوالب لسه">اختار شكل من فوق وابدأ.</EmptyState> : (
+        <h3 style={{ marginTop: 0 }}>{L("قوالبي", "My templates")} ({num(templates.length)})</h3>
+        {templates.length === 0 ? <EmptyState title={L("مفيش قوالب لسه", "No templates yet")}>{L("اختار شكل من فوق وابدأ.", "Pick a style above and start.")}</EmptyState> : (
           <div className="stack" style={{ gap: ".5rem" }}>
             {templates.map((t) => (
               <div key={t.id} style={{ border: "1px solid var(--line)", borderRadius: 12, padding: ".6rem .7rem" }}>
@@ -196,15 +207,15 @@ export default function CertificatesPage() {
                     <div className="row" style={{ gap: ".4rem" }}>
                       <strong>{t.name}</strong>
                       <Badge tone="brand">{t.style}</Badge>
-                      <Badge>{t.orientation === "portrait" ? "A4 رأسي" : "A4 أفقي"}</Badge>
-                      {t.rule !== "manual" && <Badge tone="ok">{t.rule === "course_complete" ? "عند إتمام الكورس" : t.rule === "exam_pass" ? `نجاح ${t.rulePassPercent}%` : "ترتيب مسابقة"}</Badge>}
+                      <Badge>{t.orientation === "portrait" ? L("A4 رأسي", "A4 portrait") : L("A4 أفقي", "A4 landscape")}</Badge>
+                      {t.rule !== "manual" && <Badge tone="ok">{t.rule === "course_complete" ? L("عند إتمام الكورس", "On course completion") : t.rule === "exam_pass" ? L(`نجاح ${t.rulePassPercent}%`, `Pass mark ${t.rulePassPercent}%`) : L("ترتيب مسابقة", "Contest rank")}</Badge>}
                     </div>
-                    <div className="tiny muted">{t.title} · اتصدر بيه {num(t.issued)} شهادة</div>
+                    <div className="tiny muted">{t.title} · {L("اتصدر بيه", "issued")} {num(t.issued)} {L("شهادة", "certificates")}</div>
                   </div>
                   <div className="row" style={{ gap: ".3rem", flexWrap: "wrap" }}>
-                    <Button size="sm" variant="ghost" onClick={() => setEdit(t)}>تعديل</Button>
-                    <Button size="sm" onClick={() => { setIssueFor(t); setIssueCourse(t.ruleCourseId || ""); }}>إصدار</Button>
-                    <Button size="sm" variant="danger" onClick={() => removeTemplate(t.id)}>حذف</Button>
+                    <Button size="sm" variant="ghost" onClick={() => setEdit(t)}>{L("تعديل", "Edit")}</Button>
+                    <Button size="sm" onClick={() => { setIssueFor(t); setIssueCourse(t.ruleCourseId || ""); }}>{L("إصدار", "Issue")}</Button>
+                    <Button size="sm" variant="danger" onClick={() => removeTemplate(t.id)}>{L("حذف", "Delete")}</Button>
                   </div>
                 </div>
               </div>
@@ -215,38 +226,38 @@ export default function CertificatesPage() {
 
       {edit && (
         <Card>
-          <div className="row-between"><h3 style={{ margin: 0 }}>تعديل القالب</h3><Button variant="ghost" onClick={() => setEdit(null)}>إغلاق</Button></div>
+          <div className="row-between"><h3 style={{ margin: 0 }}>{L("تعديل القالب", "Edit the template")}</h3><Button variant="ghost" onClick={() => setEdit(null)}>{L("إغلاق", "Close")}</Button></div>
           <div className="grid-2" style={{ marginTop: ".6rem" }}>
             <div className="stack-sm">
-              <Field label="اسم القالب"><Input value={edit.name || ""} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
-              <Field label="الشكل">
+              <Field label={L("اسم القالب", "Template name")}><Input value={edit.name || ""} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
+              <Field label={L("الشكل", "Style")}>
                 <Select value={edit.style || "classic"} onChange={(e) => setEdit({ ...edit, style: e.target.value })}>
                   {styles.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </Select>
               </Field>
-              <Field label="الاتجاه">
+              <Field label={L("الاتجاه", "Orientation")}>
                 <Select value={edit.orientation || "landscape"} onChange={(e) => setEdit({ ...edit, orientation: e.target.value })}>
-                  <option value="landscape">A4 أفقي</option>
-                  <option value="portrait">A4 رأسي</option>
+                  <option value="landscape">{L("A4 أفقي", "A4 landscape")}</option>
+                  <option value="portrait">{L("A4 رأسي", "A4 portrait")}</option>
                 </Select>
               </Field>
-              <Field label="العنوان"><Input value={edit.title || ""} onChange={(e) => setEdit({ ...edit, title: e.target.value })} /></Field>
-              <Field label="سطر توضيحي"><Input value={edit.subtitle || ""} onChange={(e) => setEdit({ ...edit, subtitle: e.target.value })} /></Field>
-              <Field label="نص الشهادة" hint="متاح: {{student}} {{academy}} {{course}} {{date}} {{score}} {{teacher}}">
+              <Field label={L("العنوان", "Title")}><Input value={edit.title || ""} onChange={(e) => setEdit({ ...edit, title: e.target.value })} /></Field>
+              <Field label={L("سطر توضيحي", "A line of explanation")}><Input value={edit.subtitle || ""} onChange={(e) => setEdit({ ...edit, subtitle: e.target.value })} /></Field>
+              <Field label={L("نص الشهادة", "Certificate text")} hint={L("متاح: {{student}} {{academy}} {{course}} {{date}} {{score}} {{teacher}}", "Available: {{student}} {{academy}} {{course}} {{date}} {{score}} {{teacher}}")}>
                 <Textarea rows={3} value={edit.body || ""} onChange={(e) => setEdit({ ...edit, body: e.target.value })} />
               </Field>
-              <Field label="التذييل"><Input value={edit.footer || ""} onChange={(e) => setEdit({ ...edit, footer: e.target.value })} /></Field>
+              <Field label={L("التذييل", "Footer")}><Input value={edit.footer || ""} onChange={(e) => setEdit({ ...edit, footer: e.target.value })} /></Field>
             </div>
             <div className="stack-sm">
               <div className="row" style={{ gap: ".5rem" }}>
-                <Field label="لون الهوية">
+                <Field label={L("لون الهوية", "Brand colour")}>
                   <input type="color" value={edit.brandColor || "#0e5c4a"} onChange={(e) => setEdit({ ...edit, brandColor: e.target.value })} style={{ width: 60, height: 38, border: "1px solid var(--line)", borderRadius: 10 }} />
                 </Field>
-                <Field label="لون التمييز">
+                <Field label={L("لون التمييز", "Accent colour")}>
                   <input type="color" value={edit.accentColor || "#c8912f"} onChange={(e) => setEdit({ ...edit, accentColor: e.target.value })} style={{ width: 60, height: 38, border: "1px solid var(--line)", borderRadius: 10 }} />
                 </Field>
               </div>
-              <Field label="اللوجو">
+              <Field label={L("اللوجو", "Logo")}>
                 <div className="row" style={{ gap: ".4rem", alignItems: "center" }}>
                   {edit.logoUrl && <img src={edit.logoUrl} alt="" style={{ height: 34 }} />}
                   <label className="btn btn-ghost btn-sm" style={{ cursor: "pointer" }}>
@@ -258,43 +269,43 @@ export default function CertificatesPage() {
                   </label>
                 </div>
               </Field>
-              <Field label="التوقيع" hint="وقّع بإصبعك على الموبايل أو بالماوس، أو ارفع صورة توقيعك">
+              <Field label={L("التوقيع", "Signature")} hint={L("وقّع بإصبعك على الموبايل أو بالماوس، أو ارفع صورة توقيعك", "Sign with your finger on a phone or with the mouse, or upload a picture of your signature")}>
                 <div className="row" style={{ gap: ".4rem", alignItems: "center", flexWrap: "wrap" }}>
                   {edit.signatureUrl && <img src={edit.signatureUrl} alt="" style={{ height: 38, background: "#fff", borderRadius: 6, border: "1px solid var(--line)" }} />}
-                  <Button size="sm" onClick={() => setSignOpen(true)}>وقّع دلوقتي</Button>
+                  <Button size="sm" onClick={() => setSignOpen(true)}>{L("وقّع دلوقتي", "Sign now")}</Button>
                   <label className="btn btn-ghost btn-sm" style={{ cursor: "pointer" }}>
                     ارفع صورة
                     <input type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => pickSignature(e.target.files?.[0] || null)} />
                   </label>
-                  {edit.signatureUrl && <Button size="sm" variant="ghost" onClick={() => setEdit({ ...edit, signatureUrl: "" })}>شيل</Button>}
+                  {edit.signatureUrl && <Button size="sm" variant="ghost" onClick={() => setEdit({ ...edit, signatureUrl: "" })}>{L("شيل", "Remove")}</Button>}
                 </div>
               </Field>
-              <Field label="اسم الموقّع"><Input value={edit.signatureName || ""} onChange={(e) => setEdit({ ...edit, signatureName: e.target.value })} /></Field>
-              <Field label="نص الختم"><Input value={edit.sealText || ""} onChange={(e) => setEdit({ ...edit, sealText: e.target.value })} /></Field>
-              <Field label="إظهار QR للتحقق">
+              <Field label={L("اسم الموقّع", "Signer name")}><Input value={edit.signatureName || ""} onChange={(e) => setEdit({ ...edit, signatureName: e.target.value })} /></Field>
+              <Field label={L("نص الختم", "Seal text")}><Input value={edit.sealText || ""} onChange={(e) => setEdit({ ...edit, sealText: e.target.value })} /></Field>
+              <Field label={L("إظهار QR للتحقق", "Show a QR to verify")}>
                 <Select value={edit.showQr === false ? "no" : "yes"} onChange={(e) => setEdit({ ...edit, showQr: e.target.value === "yes" })}>
-                  <option value="yes">نعم — كود يفتح صفحة تحقق</option>
-                  <option value="no">لا</option>
+                  <option value="yes">{L("نعم — كود يفتح صفحة تحقق", "Yes — a code that opens a verification page")}</option>
+                  <option value="no">{L("لا", "No")}</option>
                 </Select>
               </Field>
-              <Field label="شرط الإصدار">
+              <Field label={L("شرط الإصدار", "Issuing rule")}>
                 <Select value={edit.rule || "manual"} onChange={(e) => setEdit({ ...edit, rule: e.target.value })}>
-                  <option value="manual">يدوي</option>
-                  <option value="course_complete">عند إتمام كورس</option>
-                  <option value="exam_pass">عند النجاح في امتحان</option>
-                  <option value="contest_rank">ترتيب مسابقة</option>
+                  <option value="manual">{L("يدوي", "Manual")}</option>
+                  <option value="course_complete">{L("عند إتمام كورس", "On course completion")}</option>
+                  <option value="exam_pass">{L("عند النجاح في امتحان", "On passing an exam")}</option>
+                  <option value="contest_rank">{L("ترتيب مسابقة", "Contest rank")}</option>
                 </Select>
               </Field>
               {(edit.rule === "course_complete" || edit.rule === "exam_pass") && (
-                <Field label="الكورس المرتبط">
+                <Field label={L("الكورس المرتبط", "Linked course")}>
                   <Select value={edit.ruleCourseId || ""} onChange={(e) => setEdit({ ...edit, ruleCourseId: e.target.value })}>
-                    <option value="">— بدون —</option>
+                    <option value="">{L("— بدون —", "— none —")}</option>
                     {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
                   </Select>
                 </Field>
               )}
               <div className="row" style={{ gap: ".4rem" }}>
-                <Button onClick={saveTemplate} disabled={busy === "save"}>{busy === "save" ? "بيحفظ…" : "حفظ القالب"}</Button>
+                <Button onClick={saveTemplate} disabled={busy === "save"}>{busy === "save" ? L("بيحفظ…", "Saving…") : L("حفظ القالب", "Save the template")}</Button>
                 <Button variant="ghost" onClick={() => setPreview({
                   serial: "PREVIEW", issuedAt: new Date().toISOString(),
                   studentName: students[0]?.name || "اسم الطالب", academyName: "أكاديميتك",
