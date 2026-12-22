@@ -110,8 +110,11 @@ export default function CertificatesPage() {
         name: locale === "ar" ? `شهادة ${style.name}` : `Certificate — ${style.nameEn || style.name}`,
         nameEn: `Certificate — ${style.nameEn || style.name}`,
         style: style.id,
-        title: "شهادة إتمام", body: "تشهد أكاديمية {{academy}} بأن الطالب {{student}} قد أتم بنجاح {{course}}.",
-        footer: "حرر في {{date}}", sealText: "ختم الأكاديمية",
+        title: L("شهادة إتمام", "Certificate of completion"),
+        body: L("تشهد أكاديمية {{academy}} بأن الطالب {{student}} قد أتم بنجاح {{course}}.",
+          "{{academy}} certifies that the student {{student}} has successfully completed {{course}}."),
+        footer: L("حرر في {{date}}", "Issued on {{date}}"),
+        sealText: L("ختم الأكاديمية", "Academy seal"),
       }});
       setEdit(res.template);
       setMsg(L("القالب اتعمل — عدّل النصوص والتوقيع من تحت.", "The template is created — edit the text and the signature below."));
