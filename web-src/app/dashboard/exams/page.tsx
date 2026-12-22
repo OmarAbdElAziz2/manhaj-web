@@ -24,6 +24,10 @@ export default function ExamsPage() {
   const [formError, setFormError] = useState<any>(null);
   const [form, setForm] = useState({ courseId: "", scope: "lesson", scopeId: "", title: "", durationMin: "20", shuffle: false, tabSwitchBlock: true });
   const [questions, setQuestions] = useState<QDraft[]>([emptyQ()]);
+  const [tagExam, setTagExam] = useState<any>(null);
+  const [allSkills, setAllSkills] = useState<any[]>([]);
+  const [tagMap, setTagMap] = useState<Record<number, string[]>>({});
+  const [tagBusy, setTagBusy] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -129,6 +133,31 @@ export default function ExamsPage() {
       setNotice({ tone: "error", text: errorMessage(e) });
     }
   };
+
+  const openTagger = async (ex: any) => {
+    setTagExam(ex);
+    setTagMap({});
+    try {
+      const [sk, qs] = await Promise.all([api<any>("/skills"), Promise.resolve(null)]);
+      setAllSkills(sk.skills || []);
+      const map: Record<number, string[]> = {};
+      for (const row of sk.questionSkills || []) {
+        if (String(row.examId) === String(ex._id)) map[Number(row.qIndex)] = (row.skillIds || []).map(String);
+      }
+      setTagMap(map);
+    } catch (e) { setError(e); }
+  };
+
+  const saveQuestionTags = async (qIndex: number, skillIds: string[]) => {
+    if (!tagExam) return;
+    setTagBusy(`${qIndex}`);
+    setTagMap((prev) => ({ ...prev, [qIndex]: skillIds }));
+    try {
+      await api("/skills", { method: "PUT", body: { examId: tagExam._id, qIndex, skillIds } });
+      setNotice({ tone: "ok", text: "ربط السؤال اتحفظ." });
+    } catch (e) { setError(e); } finally { setTagBusy(""); }
+  };
+
 
   if (!ready || !authed) return <Loading />;
 
@@ -308,11 +337,51 @@ export default function ExamsPage() {
                   <Link href={`/dashboard/exam/?id=${ex._id}`} className="btn btn-primary btn-sm">فتح الباني</Link>
                   {!ex.published && <Button size="sm" variant="soft" onClick={() => publish(ex._id)}>نشر</Button>}
                   {ex.published && <Button size="sm" variant="ghost" onClick={() => publish(ex._id, true)}>نسخة جديدة</Button>}
+                  <Button size="sm" variant="ghost" onClick={() => openTagger(ex)}>ربط الأسئلة بالمهارات</Button>
                 </div>
               </Card>
             );
           })}
         </div>
+      )}
+
+      {tagExam && (
+        <Card>
+          <div className="row-between">
+            <h2 className="card-title">ربط أسئلة «{tagExam.title}» بالمهارات</h2>
+            <Button variant="ghost" onClick={() => setTagExam(null)}>إغلاق</Button>
+          </div>
+          {allSkills.length === 0 && <p className="small muted" style={{ marginTop: ".4rem" }}>لسه مفيش مهارات — ضيفها من صفحة «خريطة الإتقان» الأول.</p>}
+          <div className="stack-sm" style={{ marginTop: ".6rem" }}>
+            {(tagExam.questions || []).map((q: any, i: number) => (
+              <div key={i} className="item-edit">
+                <div className="row-between">
+                  <strong className="small">سؤال {i + 1}: {String(q.text || "").slice(0, 90)}</strong>
+                  {tagBusy === String(i) && <span className="tiny muted">بيحفظ…</span>}
+                </div>
+                <div className="row" style={{ gap: ".5rem", flexWrap: "wrap", marginTop: ".35rem" }}>
+                  {allSkills.map((sk: any) => {
+                    const picked = (tagMap[i] || []).includes(String(sk._id));
+                    return (
+                      <label key={sk._id} className="tiny row" style={{ gap: ".3rem" }}>
+                        <input
+                          type="checkbox"
+                          checked={picked}
+                          onChange={(e) => {
+                            const cur = tagMap[i] || [];
+                            const next = e.target.checked ? [...cur, String(sk._id)] : cur.filter((x) => x !== String(sk._id));
+                            saveQuestionTags(i, next);
+                          }}
+                        />
+                        {sk.name}
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
       )}
     </div>
   );
