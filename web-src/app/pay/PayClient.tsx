@@ -6,20 +6,23 @@ import { useSearchParams } from "next/navigation";
 import { api, errorMessage, getStoredAuth, BASE_PATH } from "@/lib/api";
 import { Badge, Button, Card, ErrorBox, Loading, Notice } from "@/components/ui";
 import { moneyLabel } from "@/lib/format";
+import { useT } from "@/lib/i18n/provider";
 
 type Any = any;
 
-const STATUS_LABEL: Record<string, string> = {
-  pending: "بانتظار الدفع",
-  authorized: "متحقق منه",
-  paid: "مدفوع",
-  failed: "فشل",
-  refunded: "مسترجع",
-  expired: "انتهت صلاحيته",
-  canceled: "ملغي",
+const STATUS_LABEL: Record<string, { ar: string; en: string }> = {
+  pending: { ar: "بانتظار الدفع", en: "Awaiting payment" },
+  authorized: { ar: "متحقق منه", en: "Authorised" },
+  paid: { ar: "مدفوع", en: "Paid" },
+  failed: { ar: "فشل", en: "Failed" },
+  refunded: { ar: "مسترجع", en: "Refunded" },
+  expired: { ar: "انتهت صلاحيته", en: "Expired" },
+  canceled: { ar: "ملغي", en: "Cancelled" },
 };
 
 export default function PayClient() {
+  const { locale } = useT();
+  const L = (a: string, e: string) => (locale === "ar" ? a : e);
   const params = useSearchParams();
   const intentId = params.get("i") || "";
   const [intent, setIntent] = useState<Any>(null);
@@ -30,7 +33,7 @@ export default function PayClient() {
   const auth = getStoredAuth();
 
   const load = useCallback(async () => {
-    if (!intentId) { setErr("مفيش عملية دفع في اللينك."); setLoading(false); return; }
+    if (!intentId) { setErr(L("مفيش عملية دفع في اللينك.", "There's no payment in this link.")); setLoading(false); return; }
     try {
       const res = await api<Any>(`/payments/intents/${intentId}`);
       setIntent(res.intent);
@@ -48,7 +51,7 @@ export default function PayClient() {
     setBusy(true); setErr(""); setMsg("");
     try {
       const res = await api<Any>(`/payments/mock/${intent.providerRef}/settle`, { method: "POST", body: { status: "paid" } });
-      setMsg(res?.duplicated ? "الدفعة دي كانت متسجلة قبل كده — مفيش تحصيل مكرر." : "تم الدفع ✓");
+      setMsg(res?.duplicated ? L("الدفعة دي كانت متسجلة قبل كده — مفيش تحصيل مكرر.", "This payment was already recorded — nothing was charged twice.") : L("تم الدفع ✓", "Paid ✓"));
       // الحالة بترجع من رد الـsettle نفسه — مش من قراءة ممكن تكون متخزنة
       if (res?.intent) setIntent({ ...res.intent, amount: res.intent.amount ?? (res.intent.amountPiastres || 0) / 100 });
       await load();
@@ -63,8 +66,8 @@ export default function PayClient() {
     return (
       <div className="page-narrow" style={{ padding: "2rem 1rem" }}>
         <Card>
-          <h1 className="card-title">محتاج تسجل دخول الأول</h1>
-          <Link className="btn btn-primary" href={`/auth/?next=${encodeURIComponent(`/pay/?i=${intentId}`)}`}>دخول</Link>
+          <h1 className="card-title">{L("محتاج تسجل دخول الأول", "You need to sign in first")}</h1>
+          <Link className="btn btn-primary" href={`/auth/?next=${encodeURIComponent(`/pay/?i=${intentId}`)}`}>{L("دخول", "Sign in")}</Link>
         </Card>
       </div>
     );
@@ -79,9 +82,9 @@ export default function PayClient() {
     <div className="page-narrow" style={{ padding: "2rem 1rem" }}>
       <Card>
         <div className="row-between">
-          <h1 className="card-title" style={{ margin: 0 }}>إتمام الدفع</h1>
+          <h1 className="card-title" style={{ margin: 0 }}>{L("إتمام الدفع", "Complete the payment")}</h1>
           <Badge tone={intent?.status === "paid" ? "ok" : intent?.status === "pending" ? "warn" : "danger"}>
-            {STATUS_LABEL[intent?.status || ""] || intent?.status}
+            {STATUS_LABEL[intent?.status || ""] ? L(STATUS_LABEL[intent?.status || ""].ar, STATUS_LABEL[intent?.status || ""].en) : intent?.status}
           </Badge>
         </div>
 
@@ -93,37 +96,37 @@ export default function PayClient() {
             <p className="small" style={{ margin: 0 }}>{intent.description}</p>
             {Number(intent.discount || 0) > 0 && (
               <p className="small muted" style={{ margin: 0 }}>
-                خصم كوبون {intent.couponCode ? `(${intent.couponCode})` : ""}: {moneyLabel(intent.discount)}
+                {L("خصم كوبون", "Coupon discount")} {intent.couponCode ? `(${intent.couponCode})` : ""}: {moneyLabel(intent.discount)}
               </p>
             )}
             <p style={{ fontSize: "1.6rem", fontWeight: 700, margin: ".2rem 0" }}>{moneyLabel(intent.amount)}</p>
 
             {intent.status === "paid" ? (
               <div className="stack-sm">
-                <Notice tone="ok">الدفعة اتسجلت والصلاحية اتفعلت. الفاتورة موجودة في حسابك.</Notice>
-                {courseLink && <Link className="btn btn-primary btn-block" href={courseLink}>ارجع للكورس</Link>}
-                <Link className="btn btn-ghost btn-block" href="/learn/">كورساتي</Link>
+                <Notice tone="ok">{L("الدفعة اتسجلت والصلاحية اتفعلت. الفاتورة موجودة في حسابك.", "The payment was recorded and access is active. The receipt is in your account.")}</Notice>
+                {courseLink && <Link className="btn btn-primary btn-block" href={courseLink}>{L("ارجع للكورس", "Back to the course")}</Link>}
+                <Link className="btn btn-ghost btn-block" href="/learn/">{L("كورساتي", "My courses")}</Link>
               </div>
             ) : intent.status === "pending" ? (
               <div className="stack-sm">
                 {intent.provider === "mock" ? (
                   <>
-                    <Notice tone="warn">ده وضع تجريبي (test) — مفيش فلوس بتتحصل. الزرار ده بيمشي على نفس مسار تأكيد الدفع الموقّع.</Notice>
+                    <Notice tone="warn">{L("ده وضع تجريبي (test) — مفيش فلوس بتتحصل. الزرار ده بيمشي على نفس مسار تأكيد الدفع الموقّع.", "This is test mode — no money is charged. This button runs through the same signed payment-confirmation path.")}</Notice>
                     <Button className="btn-block" onClick={payMock} disabled={busy}>
-                      {busy ? "بيتم الدفع…" : "ادفع الآن (تجريبي)"}
+                      {busy ? L("بيتم الدفع…", "Paying…") : L("ادفع الآن (تجريبي)", "Pay now (test)")}
                     </Button>
                   </>
                 ) : intent.checkoutUrl ? (
-                  <a className="btn btn-primary btn-block" href={intent.checkoutUrl}>روح لصفحة الدفع</a>
+                  <a className="btn btn-primary btn-block" href={intent.checkoutUrl}>{L("روح لصفحة الدفع", "Go to the checkout")}</a>
                 ) : (
-                  <Notice tone="warn">الدفع بيتم عن طريق الأكاديمية — كلّم المدرس لو محتاج مساعدة.</Notice>
+                  <Notice tone="warn">{L("الدفع بيتم عن طريق الأكاديمية — كلّم المدرس لو محتاج مساعدة.", "Payment is handled by the academy — contact your teacher if you need help.")}</Notice>
                 )}
-                {courseLink && <Link className="btn btn-ghost btn-block" href={courseLink}>رجوع</Link>}
+                {courseLink && <Link className="btn btn-ghost btn-block" href={courseLink}>{L("رجوع", "Back")}</Link>}
               </div>
             ) : (
               <div className="stack-sm">
-                <Notice tone="error">العملية دي مش مكتملة. تقدر تعمل طلب جديد.</Notice>
-                {courseLink && <Link className="btn btn-primary btn-block" href={courseLink}>رجوع للكورس</Link>}
+                <Notice tone="error">{L("العملية دي مش مكتملة. تقدر تعمل طلب جديد.", "This payment isn't complete. You can start a new one.")}</Notice>
+                {courseLink && <Link className="btn btn-primary btn-block" href={courseLink}>{L("رجوع للكورس", "Back to the course")}</Link>}
               </div>
             )}
           </div>
