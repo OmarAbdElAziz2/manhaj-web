@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { useT } from "@/lib/i18n/provider";
 
 type Variant = "primary" | "ghost" | "soft" | "danger";
 
@@ -153,12 +154,13 @@ export function Avatar({ name, accent }: { name?: string; accent?: boolean }) {
 }
 
 export function Logo({ small }: { small?: boolean }) {
+  const { locale } = useT();
   return (
     <Link href="/" className="row" style={{ gap: ".55rem" }}>
       <span className="logo-mark" style={small ? { width: 32, height: 32, fontSize: ".95rem", borderRadius: 10 } : undefined}>م</span>
       <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.25 }}>
-        <strong style={{ fontSize: small ? ".95rem" : "1.05rem" }}>منهاج</strong>
-        {!small && <span className="tiny muted">أكاديمية المدرس</span>}
+        <strong style={{ fontSize: small ? ".95rem" : "1.05rem" }}>{locale === "ar" ? "منهاج" : "Manhaj"}</strong>
+        {!small && <span className="tiny muted">{locale === "ar" ? "أكاديمية المدرس" : "Teacher academy"}</span>}
       </span>
     </Link>
   );

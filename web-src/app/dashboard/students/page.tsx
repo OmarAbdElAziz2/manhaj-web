@@ -98,7 +98,8 @@ export default function StudentsPage() {
   };
 
   const statusTone = (s: string) => (s === "active" ? "ok" : s === "paused" ? "warn" : "default");
-  const statusLabel = (s: string) => (s === "active" ? "نشط" : s === "paused" ? "موقوف" : "سايب");
+  const statusLabel = (s: string) =>
+    s === "active" ? L("نشط", "Active") : s === "paused" ? L("موقوف", "Paused") : L("سايب", "Left");
 
   const cohortName = useMemo(() => {
     const m = new Map(cohorts.map((c) => [c.id, c.name]));

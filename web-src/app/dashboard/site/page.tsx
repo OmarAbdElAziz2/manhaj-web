@@ -249,7 +249,7 @@ export default function SiteEditor() {
               </div>
               <div className="add-row" style={{ marginTop: ".7rem" }}>
                 {Object.entries(SECTION_LABEL).map(([type, l]) => (
-                  <button className="add-btn" key={type} onClick={() => addSection(type)}>+ {l.name}</button>
+                  <button className="add-btn" key={type} onClick={() => addSection(type)}>+ {(locale === "ar" ? l : SECTION_LABEL_EN[type])?.name || type}</button>
                 ))}
               </div>
             </Card>

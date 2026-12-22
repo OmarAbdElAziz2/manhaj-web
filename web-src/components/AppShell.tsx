@@ -17,7 +17,7 @@ const GROUP_KEYS: Record<string, string> = {
   "المال": "group.money", "الموقع": "group.site", "مساحة الطالب": "group.studentarea", "ولي الأمر": "group.parent", "منهاج": "group.manhaj", "المنصة": "group.platform", "الفريق": "group.team",
 };
 
-type NavItem = { href: string; label: string; icon: string; exact?: boolean; key?: string };
+type NavItem = { href: string; label: string; labelEn?: string; icon: string; exact?: boolean; key?: string };
 
 /** كل صفحة مربوطة بميزة — لو الميزة مقفولة في الباقة، اللينك بيختفي */
 const FEATURE_BY_HREF: Record<string, string> = {
@@ -178,15 +178,15 @@ function mobileNavFor(role?: string, tenantSlug?: string): NavItem[] {
   const storeHref = tenantSlug ? `/s/?t=${tenantSlug}` : "/plans";
   if (role === "teacher") {
     return [
-      { href: "/dashboard", label: "نظرة", icon: "home", exact: true },
+      { href: "/dashboard", label: "نظرة", labelEn: "Overview", icon: "home", exact: true },
       { href: "/dashboard/courses", key: "nav.courses", label: "الكورسات", icon: "book" },
       { href: "/dashboard/exams", key: "nav.exams", label: "الامتحانات", icon: "exam" },
       { href: "/dashboard/students", key: "nav.students", label: "الطلاب", icon: "users" },
-      { href: "/dashboard/assignments", label: "واجبات", icon: "clip" },
-      { href: "/dashboard/meetings", key: "nav.meetings", label: "حصص", icon: "video" },
+      { href: "/dashboard/assignments", label: "واجبات", labelEn: "Homework", icon: "clip" },
+      { href: "/dashboard/meetings", key: "nav.meetings", label: "حصص", labelEn: "Classes", icon: "video" },
       { href: "/dashboard/team", key: "nav.team", label: "الفريق", icon: "users" },
       { href: "/dashboard/site", key: "nav.site", label: "موقعي", icon: "globe" },
-      { href: "/dashboard/subscription", label: "الباقة", icon: "shield" },
+      { href: "/dashboard/subscription", label: "الباقة", labelEn: "Plan", icon: "shield" },
     ];
   }
   if (role === "student") {
@@ -256,6 +256,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const roleLabel = (r: string) => (locale === "ar" ? (ROLE_LABEL[r] || r) : ({ teacher: "Teacher", student: "Student", parent: "Guardian", platform_admin: "Platform admin", team: "Team" } as any)[r] || r);
   const [featureBlock, setFeatureBlock] = useState<FeatureBlock | null>(null);
   useEffect(() => subscribeFeatureBlock(setFeatureBlock), []);
+  React.useEffect(() => {
+    try { document.title = locale === "ar" ? "منهاج — أكاديمية المدرس" : "Manhaj — Teacher academy"; } catch {}
+  }, [locale]);
   const router = useRouter();
   const pathname = usePathname();
   const role = auth?.role;
@@ -368,7 +371,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {!isClosed && g.items.map((item) => (
                   <Link key={item.href} href={item.href} className={`nav-item ${isActive(pathname, item) ? "active" : ""}`} title={t(item.key || item.label)}>
                     <Icon name={item.icon} />
-                    <span>{t(item.key || item.label)}</span>
+                    <span>{item.key ? t(item.key) : (locale === "ar" ? item.label : (item.labelEn || item.label))}</span>
                   </Link>
                 ))}
               </React.Fragment>
@@ -466,7 +469,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           ) : children}
         </main>
-        <nav className="mobile-nav" aria-label="تنقل رئيسي">
+        <nav className="mobile-nav" aria-label={locale === "ar" ? "تنقل رئيسي" : "Main navigation"}>
           {mobile.map((item) => (
             <Link key={item.href} href={item.href} className={isActive(pathname, item) ? "active" : ""}>
               <Icon name={item.icon} />

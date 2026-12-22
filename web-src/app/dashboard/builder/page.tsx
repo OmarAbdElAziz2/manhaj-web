@@ -297,7 +297,7 @@ export default function BuilderPage() {
                   onClick={() => op({ op: "publishCourse", published: !course.published })}
                   disabled={busy}
                 >
-                  {course.published ? "إرجاع لمسودة" : "نشر الكورس"}
+                  {course.published ? L("إرجاع لمسودة", "Back to draft") : L("نشر الكورس", "Publish the course")}
                 </Button>
               </div>
             </div>
@@ -379,7 +379,7 @@ export default function BuilderPage() {
                                   onSave={(title) => op({ op: "updateUnit", id: u._id, title })}
                                 />
                                 <Badge tone={u.drip === "sequential" ? "brand" : "default"}>
-                                  {u.drip === "sequential" ? "بالترتيب" : "مفتوحة"}
+                                  {u.drip === "sequential" ? L("بالترتيب", "Sequential") : L("مفتوحة", "Open")}
                                 </Badge>
                                 <div className="node-actions">
                                   <button className="icon-btn" title={L("لأعلى", "Move up")} onClick={() => nudge("unit", u._id, -1)} disabled={ui === 0}>↑</button>
@@ -424,7 +424,7 @@ export default function BuilderPage() {
                             </div>
                           );
                         })}
-                        <button className="add-btn wide" onClick={() => addNode("unit", ch._id)}>+ وحدة في «{ch.title}»</button>
+                        <button className="add-btn wide" onClick={() => addNode("unit", ch._id)}>+ {L("وحدة في", "unit in")} «{ch.title}»</button>
                       </div>
                     </Card>
                   );
