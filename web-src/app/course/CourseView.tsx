@@ -23,6 +23,7 @@ export default function CoursePage() {
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
   const [coupon, setCoupon] = useState("");
+  const [buyMode, setBuyMode] = useState<"full" | "monthly">("full");
   const [busy, setBusy] = useState(false);
   const auth = getStoredAuth();
 
@@ -67,7 +68,9 @@ export default function CoursePage() {
     setErr("");
     setMsg("");
     try {
-      const price = Number(course?.price || 0);
+      const monthlyPrice = Number(course?.monthlyPrice || 0);
+      const useMonthly = buyMode === "monthly" && monthlyPrice > 0;
+      const price = useMonthly ? monthlyPrice : Number(course?.price || 0);
       if (price <= 0) {
         await api("/enrollments", { method: "POST", body: { courseId: id } });
         setMsg("اتسجلت في الكورس ✓ — تقدر تبدأ فورًا.");
@@ -79,7 +82,7 @@ export default function CoursePage() {
       const key = `course:${id}:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
       const res = await api<Any>("/payments/intent", {
         method: "POST",
-        body: { kind: "course", courseId: id, couponCode: coupon.trim() || undefined, idempotencyKey: key },
+        body: { kind: useMonthly ? "course_monthly" : "course", courseId: id, couponCode: coupon.trim() || undefined, idempotencyKey: key },
       });
       if (res?.checkoutUrl && /^https?:\/\//.test(String(res.checkoutUrl))) { window.location.href = res.checkoutUrl; return; }
       const intentId = res?.intent?._id || res?.intent?.id;
@@ -153,6 +156,16 @@ export default function CoursePage() {
                 <Button className="btn-block" onClick={enroll} disabled={busy}>
                   {busy ? "لحظة…" : price > 0 ? "ادفع وافتح الكورس" : "اشترك مجانًا"}
                 </Button>
+                {Number(course.monthlyPrice || 0) > 0 && price > 0 && (
+                  <div className="row" style={{ gap: ".4rem", marginBottom: ".4rem" }}>
+                    <Button variant={buyMode === "full" ? "primary" : "ghost"} size="sm" onClick={() => setBuyMode("full")}>
+                      دفعة واحدة
+                    </Button>
+                    <Button variant={buyMode === "monthly" ? "primary" : "ghost"} size="sm" onClick={() => setBuyMode("monthly")}>
+                      شهري ({num(course.monthlyPrice)} {sym})
+                    </Button>
+                  </div>
+                )}
                 {price > 0 && (
                   <Field label="عندك كوبون؟" hint="بيتخصم من المبلغ على صفحة الدفع">
                     <Input value={coupon} onChange={(e) => setCoupon(e.target.value)} placeholder="كود الخصم" />
