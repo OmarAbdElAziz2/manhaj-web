@@ -274,17 +274,23 @@ export default function CoursePage() {
 
 function normalize(raw: Any): Any {
   if (!raw) return null;
-  const chapters = (raw.chapters || []).map((ch: Any) => ({
-    title: ch.title,
-    units: (ch.units || []).length
-      ? ch.units.map((u: Any) => ({
-          title: u.title,
-          lessons: (u.lessons || []).map((l: Any) => ({ ...l, id: l.id || l._id })),
-        }))
-      : [{
-          title: "دروس",
-          lessons: (raw.lessons || []).filter((l: Any) => String(l.unitId) === String(ch._id)).map((l: Any) => ({ ...l, id: l._id })),
-        }],
-  }));
+  const unitsRaw: Any[] = raw.units || [];
+  const lessonsRaw: Any[] = raw.lessons || [];
+  const withId = (l: Any) => ({ ...l, id: l.id || l._id });
+  const lessonsOfUnit = (unitId: Any) => lessonsRaw.filter((l: Any) => String(l.unitId) === String(unitId)).map(withId);
+  const unitNode = (u: Any) => ({ title: u.title, lessons: (u.lessons || []).length ? u.lessons.map(withId) : lessonsOfUnit(u._id) });
+  const chaptersRaw: Any[] = raw.chapters || [];
+  const chapters = chaptersRaw.map((ch: Any) => {
+    // الكورس بيخزّن الوحدات والدروس في مصفوفتين مسطحتين مربوطين بـchapterId وunitId
+    const chUnits = unitsRaw.filter((u: Any) => String(u.chapterId) === String(ch._id));
+    if ((ch.units || []).length) return { title: ch.title, units: ch.units.map(unitNode) };
+    if (chUnits.length) return { title: ch.title, units: chUnits.map(unitNode) };
+    return { title: ch.title, units: [{ title: "دروس", lessons: lessonsOfUnit(ch._id) }] };
+  });
+  // كورس من غير أبواب: نعرض وحداته زي ما هي بدل ما الصفحة تطلع فاضية
+  if (!chapters.length && (unitsRaw.length || lessonsRaw.length)) {
+    if (unitsRaw.length) chapters.push({ title: "", units: unitsRaw.map(unitNode) });
+    else chapters.push({ title: "", units: [{ title: "دروس", lessons: lessonsRaw.map(withId) }] });
+  }
   return { ...raw, chapters };
 }
