@@ -277,18 +277,36 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [offMeta, setOffMeta] = React.useState<Record<string, { name: string; plans: string[] }>>({});
   React.useEffect(() => {
     if (!ready || !auth || (role !== "teacher" && role !== "team")) return;
-    api<any>("/features")
-      .then((r) => {
-        const offRows = (r.features || []).filter((f: any) => !f.enabled);
-        setOff(offRows.map((f: any) => String(f.id)));
-        const meta: Record<string, { name: string; plans: string[] }> = {};
-        offRows.forEach((f: any) => { meta[String(f.id)] = { name: f.name || String(f.id), plans: f.plans || [] }; });
-        setOffMeta(meta);
-      })
-      .catch(() => {});
-    api<any>("/plans", { token: null })
-      .then((r) => setPlanNames(Object.fromEntries((r.plans || []).map((p: any) => [p.slug, p.name]))))
-      .catch(() => {});
+    // كاش للجلسة: مفيش داعي نعيد جلب الميزات والباقات في كل صفحة
+    const CACHE = "manhaj.shell.features";
+    const applyFeatures = (r: any) => {
+      const offRows = (r.features || []).filter((f: any) => !f.enabled);
+      setOff(offRows.map((f: any) => String(f.id)));
+      const meta: Record<string, { name: string; plans: string[] }> = {};
+      offRows.forEach((f: any) => { meta[String(f.id)] = { name: f.name || String(f.id), plans: f.plans || [] }; });
+      setOffMeta(meta);
+    };
+    let cached: any = null;
+    try {
+      const raw = sessionStorage.getItem(CACHE);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.at && Date.now() - parsed.at < 5 * 60 * 1000) cached = parsed;
+      }
+    } catch {}
+    if (cached) {
+      if (cached.features) applyFeatures(cached.features);
+      if (cached.plans) setPlanNames(cached.plans);
+    } else {
+      Promise.all([api<any>("/features").catch(() => null), api<any>("/plans", { token: null }).catch(() => null)])
+        .then(([fr, pr]) => {
+          const plans = pr ? Object.fromEntries((pr.plans || []).map((p: any) => [p.slug, p.name])) : null;
+          if (fr) applyFeatures(fr);
+          if (plans) setPlanNames(plans);
+          try { sessionStorage.setItem(CACHE, JSON.stringify({ at: Date.now(), features: fr || null, plans })); } catch {}
+        })
+        .catch(() => {});
+    }
   }, [ready, auth, role]);
   const [planNames, setPlanNames] = React.useState<Record<string, string>>({});
   const keep = (items: NavItem[]) => items.filter((i) => {
