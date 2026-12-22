@@ -100,6 +100,15 @@ export async function api<T = any>(path: string, opts: ApiOptions = {}): Promise
   } catch {
     data = null;
   }
+  if (res.status === 401 && typeof window !== "undefined") {
+    // الجلسة خلصت: بنقفلها محليًا ونرجّع المستخدم لصفحة الدخول مع رسالة واضحة
+    try { window.localStorage.removeItem(STORAGE_KEY); } catch {}
+    const here = window.location.pathname + window.location.search;
+    if (!here.startsWith(BASE_PATH + "/auth")) {
+      window.location.href = `${BASE_PATH}/auth/?expired=1&next=${encodeURIComponent(here.replace(BASE_PATH, ""))}`;
+    }
+    throw new ApiError("UNAUTHENTICATED", 401, data);
+  }
   if (!res.ok || data?.ok === false) {
     const code = data?.error || `HTTP_${res.status}`;
     throw new ApiError(code, res.status, data, data?.fields);

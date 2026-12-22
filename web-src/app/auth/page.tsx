@@ -19,6 +19,7 @@ export default function AuthPage() {
   const router = useRouter();
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [next, setNext] = useState("");
+  const [expired, setExpired] = useState(false);
   const [form, setForm] = useState({
     name: "", academyName: "", slug: "", email: "", phone: "", password: "", tenantSlug: "",
   });
@@ -31,6 +32,7 @@ export default function AuthPage() {
     if (typeof window === "undefined") return;
     const q = new URLSearchParams(window.location.search);
     setNext(q.get("next") || "");
+    if (q.get("expired") === "1") setExpired(true);
     const as = q.get("as");
     if (as === "signup") setMode("signup");
     setBlocked(q.get("blocked") || "");
@@ -128,6 +130,9 @@ export default function AuthPage() {
               </Button>
             </div>
           </Notice>
+        )}
+        {expired && !err && (
+          <Notice tone="warn">الجلسة خلصت. سجّل الدخول تاني وهترجع لنفس الصفحة اللي كنت فيها.</Notice>
         )}
         {err && <Notice tone="error">{err}</Notice>}
 

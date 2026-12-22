@@ -21,6 +21,7 @@ export default function StoreClient() {
   const [mode, setMode] = useState<"login" | "signup" | "parent">("signup");
   const [form, setForm] = useState({ name: "", email: "", phone: "", password: "" });
   const [busy, setBusy] = useState(false);
+  const busyRef = React.useRef(false);
   const [authMsg, setAuthMsg] = useState("");
   const [needCode, setNeedCode] = useState(false);
   const [code, setCode] = useState("");
@@ -83,6 +84,9 @@ export default function StoreClient() {
     const domPass = (document.getElementById("stu-password") as HTMLInputElement | null)?.value || "";
     const email = form.email || domEmail;
     const password = form.password || domPass;
+    if (busyRef.current) return;      // ضغطة تانية بالسريع مايعملش حساب تاني
+    busyRef.current = true;
+    setBusy(true);
     try {
       const scope = (code.trim() || slug).trim();
       const body: Any = mode === "login"
@@ -102,7 +106,17 @@ export default function StoreClient() {
       setTimeout(() => { go(`${home}/`); }, 600);
       setForm({ name: "", email: "", phone: "", password: "" });
     } catch (e: any) {
-      if (e?.code === "AMBIGUOUS_EMAIL") {
+      if (e?.code === "EMAIL_TAKEN") {
+        setAuthMsg("الإيميل ده مسجل بالفعل في الأكاديمية — جرّب تدخل بيه أو استخدم إيميل تاني.");
+      } else if (e?.code === "EMAIL_INVALID") {
+        setAuthMsg("الإيميل مش صحيح — اكتب إيميل زي name@example.com.");
+      } else if (e?.code === "PASSWORD_TOO_SHORT") {
+        setAuthMsg("الباسورد لازم ٦ حروف على الأقل.");
+      } else if (e?.code === "PHONE_INVALID") {
+        setAuthMsg("رقم الموبايل مش صحيح.");
+      } else if (e?.code === "NAME_INVALID") {
+        setAuthMsg("اكتب اسمك كامل (٣ حروف على الأقل).");
+      } else if (e?.code === "AMBIGUOUS_EMAIL") {
         setNeedCode(true);
         setAuthMsg("الإيميل ده متسجل في أكتر من أكاديمية — اكتب كود الأكاديمية تحت.");
       } else if (e?.code === "WRONG_TENANT") {
@@ -111,6 +125,7 @@ export default function StoreClient() {
         setAuthMsg(errorMessage(e));
       }
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
