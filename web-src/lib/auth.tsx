@@ -127,7 +127,10 @@ export function useRequireAuth(roles?: string[]) {
     if (!ready) return;
     if (!auth) {
       const next = encodeURIComponent(pathname || "/");
-      router.replace(`/auth/?next=${next}`);
+      // مسارات الإدارة ليها بوابة دخول خاصة — مانوديهاش لفورم المدرسين
+      const p = pathname || "/";
+      const loginPath = p.startsWith("/admin") ? "/admin/" : "/auth/";
+      router.replace(`${loginPath}?next=${next}`);
       return;
     }
     if (roles && roles.length && auth.role && !roles.includes(auth.role)) {

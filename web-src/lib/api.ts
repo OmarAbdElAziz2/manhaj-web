@@ -156,8 +156,12 @@ export async function api<T = any>(path: string, opts: ApiOptions = {}): Promise
     // الجلسة خلصت: بنقفلها محليًا ونرجّع المستخدم لصفحة الدخول مع رسالة واضحة
     try { window.localStorage.removeItem(STORAGE_KEY); } catch {}
     const here = window.location.pathname + window.location.search;
-    if (!here.startsWith(BASE_PATH + "/auth")) {
-      window.location.href = `${BASE_PATH}/auth/?expired=1&next=${encodeURIComponent(here.replace(BASE_PATH, ""))}`;
+    const rel = here.replace(BASE_PATH, "");
+    if (!rel.startsWith("/auth") && !rel.startsWith("/admin")) {
+      window.location.href = `${BASE_PATH}/auth/?expired=1&next=${encodeURIComponent(rel)}`;
+    } else if (rel.startsWith("/admin") && !rel.startsWith("/admin/?")) {
+      // جلسة الإدارة خلصت: بوابة الإدارة هي اللي تعرض الدخول، مش فورم المدرسين
+      window.location.href = `${BASE_PATH}/admin/?expired=1&next=${encodeURIComponent(rel)}`;
     }
     throw new ApiError("UNAUTHENTICATED", 401, data);
   }
