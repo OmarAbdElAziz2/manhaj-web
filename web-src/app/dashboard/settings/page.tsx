@@ -305,8 +305,8 @@ export default function SettingsPage() {
               <Field label="المستخدم">
                 <Select value={targetUser} onChange={(e) => { setTargetUser(e.target.value); setConfirmAll(false); setAllMsg(null); }}>
                   <option value="">اختار طالب…</option>
-                  {students.filter((st) => st.userId).map((st) => (
-                    <option key={String(st._id)} value={String(st.userId)}>{st.name}</option>
+                  {students.map((st) => (
+                    <option key={String(st._id)} value={String(st.userId || st.id || st._id)}>{st.name}</option>
                   ))}
                 </Select>
               </Field>
