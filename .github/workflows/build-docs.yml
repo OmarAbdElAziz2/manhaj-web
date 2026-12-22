@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "web-src/**"
+      - "postdeploy.sh"
+      - ".github/workflows/build-docs.yml"
   workflow_dispatch:
 
 permissions:
