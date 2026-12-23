@@ -83,14 +83,14 @@ export default function AdminFeaturesPage() {
             <tbody>
               {Object.entries(groups).map(([group, list]) => (
                 <>
-                  <tr key={group}><td colSpan={2 + (data?.plans?.length || 0)} style={{ background: "var(--surface-2)", fontWeight: 700 }}>{group}</td></tr>
+                  <tr key={group}><td colSpan={2 + (data?.plans?.length || 0)} style={{ background: "var(--surface-2)", fontWeight: 700 }}>{L(group, list[0]?.groupEn || group)}</td></tr>
                   {list.map((f: Any) => {
                     const g = data?.global?.[f.id];
                     return (
                       <tr key={f.id}>
                         <td>
                           <strong className="small">{L(f.name, f.nameEn || f.name)}</strong>
-                          <div className="tiny muted">{f.desc}</div>
+                          <div className="tiny muted">{L(f.desc, f.descEn || f.desc)}</div>
                         </td>
                         <td>
                           <div className="row" style={{ gap: ".3rem" }}>
