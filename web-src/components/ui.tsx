@@ -157,7 +157,7 @@ export function Logo({ small }: { small?: boolean }) {
   const { locale } = useT();
   return (
     <Link href="/" className="row" style={{ gap: ".55rem" }}>
-      <span className="logo-mark" style={small ? { width: 32, height: 32, fontSize: ".95rem", borderRadius: 10 } : undefined}>م</span>
+      <span className="logo-mark" style={small ? { width: 32, height: 32, fontSize: ".95rem", borderRadius: 10 } : undefined}>{locale === "ar" ? "م" : "M"}</span>
       <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.25 }}>
         <strong style={{ fontSize: small ? ".95rem" : "1.05rem" }}>{locale === "ar" ? "منهاج" : "Manhaj"}</strong>
         {!small && <span className="tiny muted">{locale === "ar" ? "أكاديمية المدرس" : "Teacher academy"}</span>}
