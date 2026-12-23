@@ -199,7 +199,7 @@ export default function AdminBillingPage() {
                   {invoices.slice(0, 12).map((inv) => (
                     <tr key={String(inv._id)}>
                       <td className="small muted">{arDate(inv.createdAt || inv.issuedAt)}</td>
-                      <td>{inv.title || L("اشتراك", "Subscription")}</td>
+                      <td>{locale === "ar" ? (inv.title || L("اشتراك", "Subscription")) : (inv.titleEn || systemTextLabel(inv.title, locale) || L("اشتراك", "Subscription"))}</td>
                       <td className="tabular">{moneyLabel(inv.amount)}</td>
                       <td><Badge tone={inv.status === "paid" ? "ok" : "warn"}>{(locale === "ar" ? PAYMENT_STATUS_LABEL[inv.status] : PAYMENT_STATUS_LABEL_EN[inv.status]) || inv.status || "—"}</Badge></td>
                     </tr>
